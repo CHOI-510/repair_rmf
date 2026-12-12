@@ -11,17 +11,30 @@ L1 안정 지점은 태그 `rmf-l1-stable-20261212` (두 저장소). 상태 · �
 - 모든 기능은 선택 활성화(기본 off), `move_backend` 기본값 `fsm`, `repair_interfaces` 수정 금지, main push · force push · PR merge 금지.
 - 예약 · 인터락 해제 조건(RMF 종결 + move_to 비활성 + pose · odom 정지)을 약화하지 않는다.
 
-## 1. 고정 SHA
+## 1. 고정 SHA (2차 고정 · 2026-12-12 밤)
 
-| 대상 | 저장소 · 브랜치 | SHA | 판정 |
-|---|---|---|---|
-| L1 본체 | 두 저장소 태그 rmf-l1-stable-20261212 | 태그 참조 | CPU/Fake PASS · Isaac 이동 미검증 |
-| L1 검증 도구 | repair_rmf agent/l1-validation | e1df6a6900f0ff28ceb0f07f6eb10692a40df1db | 도구. 본체 결합 검증 일부 미실행 |
-| L2 교통 | agent/l2-traffic | c1947fd46d5e5a9f56269d44a35856edc5da7e13 | PARTIAL · crossing **FAIL** |
-| L3 작업 | agent/l3-task-management | 3cada25584e95b7c75731daa7ec9f1825a92dab1 | PARTIAL · duplicate **FAIL** |
-| L3 Benchmark | agent/l3-benchmark | 6a7b3f1b33f071095fcd8191acc51cef6310bd30 | S03 RMF · S07 BLOCKED |
-| 시각화 | agent/rmf-visualization | 85d8dca6189c53c875106143e46f0ac625b749d8 | 읽기 전용 · Fake fleet 연동 미검증 |
-| 로드맵 | docs-roadmap | cfd4115b519eb6a0403cb1e4893c0be4b9a44c9a | 문서 |
+| 대상 | SHA | 1차 고정과 차이 |
+|---|---|---|
+| L1 안정 (태그 rmf-l1-stable-20261212 · 불변) | repair_rmf 3a42bcb · 협동3 5a53689 | 없음 |
+| L1 검증 도구 | e1df6a6 | 없음 |
+| L2 교통 | 2078ec05ca055fc680e64c55c999a58232d8a0e6 | c1947fd → itinerary 기반 Fake · 분리 출구 교차로 3/3 · 양방향 병목은 계속 **FAIL** |
+| L3 작업 | 1c7210e4bcf5512f28efbb198183a6cb934458b7 | 3cada25 → SQLite 요청 원장 · 중복 publish 방지 · crash window 독립 검증 완료 |
+| Benchmark | 6a7b3f1b33f071095fcd8191acc51cef6310bd30 | 없음 |
+| 시각화 | 171b6a76b2d9e7fd9551b30ae42a4e0dc9d1fe89 | 85d8dca → 갱신 (본체 변경 없음) |
+
+고정 뒤 올라온 것(다음 라운드, 섞지 않음): l1-validation 508f74e · l2-traffic ee3338c · negotiation-repro 7a7fe74.
+
+### 2차 구현 상태 (agent/l23-integration · 협동3 feat-26-rmf-l23)
+
+| 항목 | 상태 | 남은 것 |
+|---|---|---|
+| C2 요청 원장 | **구현 · CPU/Fake PASS** | [HANDOFF_L23](HANDOFF_L23.md) |
+| C3 다중 로봇 adapter | **구현 · CPU/Fake PASS**, 동시 이동 1대 | crossing 해결 뒤 제한 해제 |
+| C5 자동 배정 · Compose | 미구현 (인터락 우회 문제) | HANDOFF |
+| C4 Lane Closure | 미구현 (zone↔lane 실측 없음) | HANDOFF |
+| C1 계측 호출 | 미적용 (독립 모듈 원격에 없음) | HANDOFF |
+
+아래 3절은 1차 작성본이다. 완료 · 변경된 항목은 위 표와 HANDOFF 가 우선한다.
 
 ## 2. 의존 순서
 

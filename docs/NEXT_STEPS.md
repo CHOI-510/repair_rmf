@@ -97,3 +97,7 @@ PoC 3 첫 관측 때 할 일: TF_POSE 전환 로그의 tf_stamp · sim_now · ag
 
 - repair_rmf: 3a42bcb1bfff41bf010a858bbf95ed783ca17262
 - 협동3: 5a536899443a129df97344d06e6197abee050447
+
+## 2026-12-12 밤 · L2/L3 본체 통합 (agent/l23-integration)
+
+C2 요청 원장 · C3 다중 로봇(동시 이동 1대) CPU/Fake PASS. C1 · C4 · C5 는 미구현. [HANDOFF_L23](HANDOFF_L23.md)

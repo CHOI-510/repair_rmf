@@ -10,6 +10,7 @@ import rmf_adapter
 from action_msgs.msg import GoalStatus
 from geometry_msgs.msg import PoseWithCovarianceStamped
 from rclpy.action import ActionClient
+from rclpy.clock import Clock, ClockType
 from rclpy.node import Node
 from rclpy.signals import SignalHandlerOptions
 from repair_interfaces.action import MoveTo
@@ -43,7 +44,8 @@ def tf_detail(state):
 
     age = None if state.clock is None or state.stamp is None else state.clock - state.stamp
     return (f'tf_stamp={fmt(state.stamp)} sim_now={fmt(state.clock)} age={fmt(age)} '
-            f'wall_since_clock={fmt(now - state.clock_wall)} wall_since_tf={fmt(now - state.advanced)}')
+            f'wall_since_clock={fmt(now - state.clock_wall)} wall_since_tf={fmt(now - state.advanced)} '
+            f'odom_stamp={fmt(state.odom_stamp)} wall_since_odom={fmt(now - state.odom_advanced)}')
 
 
 class FakeFleet(Node):
@@ -73,8 +75,11 @@ class FakeFleet(Node):
         self.observe_applied = False
         self.reported_offline = False
         self.stale_reason = ''
-        if self.get_parameter('use_sim_time').value:
-            raise ValueError('PoC 1 uses wall time for the fake server and RMF')
+        self.last_tick = time.monotonic()
+        self.tick_gap = 0.0
+        sim_time = bool(self.get_parameter('use_sim_time').value)
+        if sim_time and source != 'tf':
+            raise ValueError('use_sim_time needs pose_source:=tf (the amcl Fake server runs on wall time)')
         if not 0.0 < self.soc <= 1.0 or not all(
             math.isfinite(value) and value > 0.0
             for value in (self.pose_timeout, self.goal_timeout)
@@ -93,6 +98,8 @@ class FakeFleet(Node):
         )
         if self.adapter is None:
             raise RuntimeError('RMF traffic schedule unavailable')
+        if sim_time:
+            self.adapter.node.use_sim_time()  # schedule must also run with use_sim_time
         self.adapter.start()
         self.fleet = self.adapter.add_easy_fleet(config)
         if self.fleet is None:
@@ -100,12 +107,13 @@ class FakeFleet(Node):
             raise RuntimeError('RMF rejected the fleet configuration')
         self.action = ActionClient(self, MoveTo, f'/{ROBOT}/move_to')
         if source == 'tf':
-            self.tf = tf_pose.attach(self, ROBOT)
+            self.tf = tf_pose.attach(self, ROBOT, require_odom=True)
         else:
             self.create_subscription(
                 PoseWithCovarianceStamped, f'/{ROBOT}/amcl_pose', self.on_pose, 10
             )
-        self.create_timer(0.1, self.tick)
+        # steady clock: a sim-time timer would stop with /clock and never report clock_stopped
+        self.create_timer(0.1, self.tick, clock=Clock(clock_type=ClockType.STEADY_TIME))
 
     def on_pose(self, msg):
         stamp_ns = msg.header.stamp.sec * 1_000_000_000 + msg.header.stamp.nanosec
@@ -130,11 +138,12 @@ class FakeFleet(Node):
 
     def tick(self):
         now = time.monotonic()
+        self.tick_gap, self.last_tick = now - getattr(self, 'last_tick', now), now
         if self.tf:
             reason = self.tf.stale_reason()
             if reason != self.stale_reason:
                 self.stale_reason = reason
-                detail = f' {tf_detail(self.tf)}' if reason else ''
+                detail = f' {tf_detail(self.tf)} tick_gap={self.tick_gap:.3f}' if reason else ''
                 self.get_logger().info(f'TF_POSE {reason or "fresh"}{detail}')
             if reason:
                 self.pose_received = -math.inf
@@ -294,13 +303,17 @@ class FakeFleet(Node):
         self.get_logger().info(
             f'ACTION_RESULT task={motion.task_id} status={response.status} success={response.result.success}'
         )
+        terminal = response.status in (
+            GoalStatus.STATUS_SUCCEEDED, GoalStatus.STATUS_CANCELED, GoalStatus.STATUS_ABORTED
+        )
         if motion.stopping:
-            self.motion = None
+            if terminal:
+                self.motion = None
+            else:
+                self.get_logger().error('Stop unconfirmed: non-terminal result, keeping the slot')
         elif response.status == GoalStatus.STATUS_SUCCEEDED and response.result.success:
             motion.result = True
-        elif response.status in (
-            GoalStatus.STATUS_SUCCEEDED, GoalStatus.STATUS_CANCELED, GoalStatus.STATUS_ABORTED
-        ):
+        elif terminal:
             self.fail(motion, 'move_to_failed')
             self.motion = None
         else:

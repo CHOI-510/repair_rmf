@@ -7,7 +7,7 @@ S01만 현재 자동 실행한다. S02–S08, S11은 양쪽 구현이 동일한 
 - 각 backend는 독립 프로세스, 새 DB, 같은 초기 상태와 준비 조건을 사용한다. 동일한 협동3 제어 진입점에서 backend만 전환한다.
 - S01: `fake.graph.yaml` L1의 두 정점, 협동3 `locations.yaml`의 charge_A(-15.5, -7.7 m)와 charge_B(-12.5, -7.7 m). RMF에서 charge_B는 같은 좌표의 test_goal이다. Fake MoveTo 직선 모델 0.8 m/s, 10 Hz, 가속도 및 물리 충돌 모델 N/A, 실패 확률 0.0. RMF 계획상 선속도/가속도 0.8 m/s·0.8 m/s², footprint 반경 0.67 m, vicinity 0.87 m. Fake의 물리 footprint는 N/A다.
 - S02와 S07–S08은 S01과 같은 설정이다. S03–S06, S09–S11의 실제 graph·map·waypoint는 L2 측정 지도에서 공유 manifest로 확정한다. 아래 A–D는 확정 전 논리 위치다. 속도와 가속도, footprint는 후보 기준을 양쪽에서 같게 설정하고 적용 값과 파일 해시를 보존한다. Isaac은 Nav2와 실제 footprint를 별도 확인한다.
-- 시작 시 로봇 등록, 위치, 이전 goal 부재, 활성 zone/closure 해제 상태를 확인한다. 요청 간격은 monotonic 기준이며 동시 요청은 발행한 실제 시간차를 보존한다.
+- 시작 시 로봇 등록, 위치, 이전 goal 부재, 활성 zone/closure 해제 상태를 확인한다. S01은 양쪽 관제 준비 뒤 DDS 발견 안정화 시간 3 s를 적용한다. RMF 요청 및 상태 토픽이 관측돼야 요청한다. 요청 간격은 monotonic 기준이며 동시 요청은 발행한 실제 시간차를 보존한다.
 - smoke 1회 뒤 backend별 3회, 순서 교차 권장. 고정 입력에서는 seed N/A. 랜덤 장애를 추가하는 경우 양쪽에서 같은 seed와 장애 시퀀스를 적용한다. Run 결과는 성공, 실패, 취소, timeout, 미종결을 구별한다.
 
 | ID | 로봇/작업 | 처음 → 목표 및 요청 순서 | 장애 및 시간 제한 | 성공 기준 |

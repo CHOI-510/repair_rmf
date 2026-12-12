@@ -15,6 +15,8 @@ python3 -B benchmark.py /tmp/poc6.jsonl --mode historical --out /tmp/l3-history-
 
 ## Fake S01
 
+아래 명령은 repair_rmf 저장소 루트에서 실행한다.
+
 기준 소스의 별도 스냅샷을 준비하고 ROS Jazzy/RMF 설치 후 빌드한다. `RMF_SOURCE`, `COOP_SOURCE`, `RUN_DIR`은 절대 경로를 사용한다. 기존 워크스페이스의 build/install/log 및 팀 서비스와 분리한다.
 
 ```bash

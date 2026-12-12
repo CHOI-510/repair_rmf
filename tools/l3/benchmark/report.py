@@ -151,6 +151,6 @@ def generate(runs, mode, out):
         flat.append(entry)
     with (out / "comparison.csv").open("w") as stream:
         fields = list(flat[0]) if flat else ["group", *axes, "metric", "delta", "percent", "verdict"]
-        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(flat)

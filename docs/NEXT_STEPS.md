@@ -23,15 +23,19 @@ PARTIAL. 협동3 브랜치 feat-26-rmf-level1 에 move_backend:=fsm(기본) · r
 
 ## TF 위치 소스 · PoC 2 · 2026-12-12 17:30
 
-구현: pose_source:=tf(adapter) · rmf_pose_source:=tf(협동3 관제). sim time 대비 TF stamp, stamp 전진(wall 1 s), /clock 정지 · 역행, 초기 amcl_pose 1건을 확인한다. 로봇별 /robotN/tf · tf_static 구독. 기본값은 amcl(Fake) 그대로. 단위 테스트: 협동3 117개, repair_rmf 10개(motion 4 + TF 6). PoC 2 는 PARTIAL.
+구현: pose_source:=tf(adapter) · rmf_pose_source:=tf(협동3 관제). sim time 대비 TF stamp, stamp 전진(wall 1 s), /clock 정지 · 역행, 초기 amcl_pose 1건을 확인한다. 로봇별 /robotN/tf · tf_static 구독. 기본값은 amcl(Fake) 그대로. 단위 테스트: 협동3 117개, repair_rmf 10개(motion 4 + TF 6). 17:30 시점에는 PARTIAL.
 
-### TODO (PoC 2 PASS · PoC 3 전)
+### 2026-12-12 17:45 · PoC 2 PASS (관측 전용)
 
-1. footprint: fake.fleet.yaml 0.3/0.5 를 Nav2 footprint(외접 반경 0.67 m)에 맞춘 Isaac 용 fleet 설정으로 분리하고 Fake 회귀 재실행.
-2. 실측: clock reset 후 재측위 · 재동기화, amcl_pose 없는 상태에서 미등록.
-3. odom 수신 중단을 별도 사유로 구분 (지금은 tf_stale 로 함께 잡힘). /robotN/odom 시각 감시 추가.
-4. 정지 판정에 odom 속도 결합 (지금은 TF 위치 변화 + move_to 종결 + RMF 작업 종결).
-5. 측위 유효성: amcl_pose 1건 수신만 본다. covariance · scan 정합 기준을 정해 감시.
-6. stale 때 RMF fleet state 가 마지막 위치를 계속 내보내는 것을 decommission · 상태 표시로 알리기.
-7. 관제 rmf_pose_source:=tf 를 Isaac 에서 확인.
-8. 실이동 전: RMF use_sim_time(adapter 는 현재 wall time 만 허용), goal_timeout 12 s 와 fake SOC 재설정, 실측 nav graph(PoC 5).
+footprint 0.67/0.87, stale 시 fleet state offline, 측위 전 미등록, clock pause · reset 을 실측했다. repair_rmf 12개 · 협동3 117개 · Fake E2E PASS. [수치](LEVEL1_HANDOFF.md)
+
+### TODO (PoC 3 전, 순서대로)
+
+1. 순간 tf_stale 오탐: max_age 0.5 s(sim)는 1.8배속에서 wall 0.28 s 다. 부하 때 0.1 s offline 이 1회 있었다. 빈도를 재고 임계값 · 유예를 정한다 (이동 중이면 작업 취소).
+2. clock reset 후 Nav2 재시작이 필요하다. 운영 절차 또는 lifecycle reset 자동화를 정한다.
+3. 실이동 전: RMF use_sim_time(adapter 는 현재 wall time 만 허용), goal_timeout 12 s 와 fake SOC 재설정, Isaac 용 fleet · nav graph 분리 (PoC 5).
+4. odom 수신 중단을 별도 사유로 구분 (지금은 tf_stale).
+5. 정지 판정에 odom 속도 결합.
+6. 측위 유효성: amcl_pose 1건 수신만 본다. covariance · scan 정합 기준을 정한다.
+7. 관제 노드 전체(move_backend:=rmf, rmf_pose_source:=tf)를 Isaac 에서 확인.
+8. task_state_relay 종료 시 KeyboardInterrupt traceback 정리 (동작 영향 없음).

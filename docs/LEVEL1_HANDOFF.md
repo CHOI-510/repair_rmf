@@ -1,14 +1,14 @@
 # RMF Level 1 재개 기록
 
-2026-12-12 17:30 갱신 (이슈 #26, 협동3 저장소). PoC 6 을 Fake 기준으로 먼저 구현한 뒤, PoC 2 는 이동 없이 관측만 했다. 이슈 #26 은 Level 1 이 PARTIAL 이므로 열어 둔다.
+2026-12-12 17:45 갱신 (이슈 #26, 협동3 저장소). PoC 6 을 Fake 기준으로 먼저 구현한 뒤, PoC 2 는 이동 명령 없이 관측 전용으로 PASS 했다. 이슈 #26 은 Level 1 이 PARTIAL 이므로 열어 둔다.
 
 ## 상태
 
 | 단계 | 상태 | 근거 · 범위 |
 |---|---|---|
 | PoC 1 Fake 한 대 | PASS | 이전 세션의 E2E 5 · 단위 4 ([NEXT_STEPS](NEXT_STEPS.md)). 이번에는 재실행하지 않음 (adapter.py 무변경) |
-| PoC 2 Isaac 상태 | PARTIAL | TF pose 로 RMF 관측 전용 등록 · 갱신, pause · 소스 중단 감지, 좌표 대조 확인. 남은 것: footprint 불일치, clock reset · 측위 전 미등록의 실측 |
-| PoC 3 Isaac 이동 | BLOCKED | PoC 2 남은 항목(특히 footprint) 필요. 이동 명령은 낸 적 없음 |
+| PoC 2 Isaac 상태 | PASS (관측 전용) | 측위 전 미등록, level · pose · footprint, 소스 중단, clock pause · reset 을 실측. 조건: clock reset 뒤에는 Nav2 재시작 필요 |
+| PoC 3 Isaac 이동 | BLOCKED | 별도 승인 필요. 이동 명령은 낸 적 없음 |
 | PoC 4 두 대 교통 | BLOCKED | 미착수 |
 | PoC 5 정비소 graph | BLOCKED | 실측 없음. 기존 fake.graph.yaml(charge_A ↔ test_goal) 재사용 |
 | PoC 6 move_backend | PARTIAL | Fake robot1 의 소환 · 복귀 · 비상정지만. 아래 '미검증' 참조 |
@@ -23,7 +23,7 @@
 
 | 검사 | 결과 |
 |---|---|
-| 협동3 ./test.sh | PASS · 117개 (TF freshness 6개 포함) |
+| 협동3 ./test.sh | PASS · 117개 (TF freshness 6개 포함) · repair_rmf 12개 |
 | RMF 없는 호스트에서 빌드 + ./test.sh --smoke (기본 fsm, Fake 4대, T001 SUCCESS) | PASS |
 | 컨테이너 --network none (TF 추가 · adapter 수정 뒤 17:26 재실행도 PASS): fsm 과 rmf 각각 소환 → 복귀 → 비상정지 정지 → 해제 후 도착 | PASS |
 
@@ -100,6 +100,23 @@ git clone -b feat-26-rmf-level1 https://github.com/CHOI-510/rokey10_b2_3rd_proje
 - 협동3 관제의 rmf_pose_source:=tf 는 단위 테스트만. Isaac 에서는 adapter 쪽만 확인했다 (판정 클래스는 같은 내용).
 
 관측 중 고친 것: 등록 직후 update_handle.more() 가 None 이라 observe_only 에서 adapter 가 죽던 문제. 컨테이너 ↔ 호스트 DDS 는 --network host 만으로는 수신이 안 됐고 --pid host --ipc host 를 더해야 했다.
+
+### 2026-12-12 17:35–17:44 stale 표시 수정 · PoC 2 판정 (이동 명령 없음)
+
+새 클론에서 아래 '재현' 블록을 ROS 를 source 하지 않은 셸에 그대로 실행해 확인했다(17:36 첫 실행에서 빠져 있던 source 와 순서를 고친 뒤).
+
+| 시험 | 관측 |
+|---|---|
+| 측위 전 미등록 (set_initial_pose: false) | 25초 동안 not_localized · 미등록. /robot1/initialpose 발행 2.4초 뒤 등록 |
+| Isaac 일시정지 8초 | 1.06초 clock_stopped → 1.47초 fleet state offline. 재개 0.06초 fresh, 0.5초 안에 idle |
+| 관제 rmf_pose_source:=tf (RmfIo 관측만) | 1.0초 clock_stopped(pose None), 재개 뒤 fresh |
+| clock reset (Isaac 만 재시작) | offline → sim clock 역행 후 not_localized · offline 유지 |
+| reset 뒤 initialpose 만 | 복구 안 됨: AMCL 이 reset 전 TF buffer 때문에 scan 을 버림 |
+| reset 뒤 Nav2 재시작 + initialpose | adapter 재시작 없이 2.6초 뒤 fresh · idle |
+| footprint | fleet 0.67 · vicinity 0.87 (Nav2 외접 반경 0.6685). 설정 · 단위 테스트 확인 |
+| pose 오차 (장면 실제 위치 대비) | set_initial_pose 시 1.6 cm, initialpose(분산 0.25 m²) 뒤 6.7–6.9 cm (이동 없이 1회 갱신) |
+
+위 17:25 표의 '판정 PARTIAL 인 이유' 중 footprint · 미실측 · stale 표시는 이 절에서 해결했다. PASS 는 관측 전용 범위다. 일시정지 시험 중 한 번, 관제 관측 프로세스가 시작하는 순간 adapter 에 0.1초짜리 tf_stale → offline 이 있었다. 이동 중이면 작업이 취소되므로 PoC 3 전에 확인한다. 협동3 관제 노드 전체를 Isaac 에 붙인 시험과 이동은 하지 않았다.
 
 ### 재현 (위에서부터 순서대로)
 

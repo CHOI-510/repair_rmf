@@ -13,7 +13,7 @@ stop() {
 }
 case $cmd in
   up)
-    start isaac env ROS_DOMAIN_ID=141 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST ISAAC_LOG_PATH="$logs/run_sim.log" \
+    start isaac env PYTHONUNBUFFERED=1 ROS_DOMAIN_ID=141 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST ISAAC_LOG_PATH="$logs/run_sim.log" \
       "$src/isaacpjt/repair_shop/run_isaac.sh" --headless --robots robot1 "$@"
     for _ in $(seq 180); do
       grep -q '\[run_sim\] 로봇' "$logs/isaac.log" && break

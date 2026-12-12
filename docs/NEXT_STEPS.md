@@ -19,4 +19,4 @@
 
 ## PoC 6 (Fake) 결과 · 2026-12-12
 
-PARTIAL. 협동3 브랜치 feat-26-rmf-level1 에 move_backend:=fsm(기본) · reservations(별칭) · rmf 를 연결했다. 단위 111개, RMF 미설치 smoke(T001), 격리 컨테이너의 fsm · rmf 소환 · 복귀 · 비상정지가 통과했다. PoC 2 는 시간 제한으로 BLOCKED. [범위와 재개 지점](LEVEL1_HANDOFF.md)
+PARTIAL. 협동3 브랜치 feat-26-rmf-level1 에 move_backend:=fsm(기본) · reservations(별칭) · rmf 를 연결했다. 단위 111개, RMF 미설치 smoke(T001), 격리 컨테이너의 fsm · rmf 소환 · 복귀 · 비상정지가 통과했다. PoC 2 는 이동 없는 관측으로 PARTIAL: /clock · scan · odom · TF · lifecycle 정상, amcl_pose 는 정지 중 주기 발행 없음(request_nomotion_update 에는 응답). [관측값과 재개 지점](LEVEL1_HANDOFF.md)

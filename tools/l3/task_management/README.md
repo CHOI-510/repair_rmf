@@ -64,3 +64,27 @@ bash /l3/verify_fake.sh /evidence/run-concurrent concurrent
 `concurrent`, `fault`, `offline`, `stale`, `cost_robot1`, `timeout`, `duplicate`,
 `regression`을 지원한다. `duplicate`는 Core의 재수락 재현 케이스로,
 동일 booking의 Core 시작이 두 번 관측되면 실패한다.
+
+## 영속 제출 및 복구
+
+같은 RMF 배포에 대해 모든 제출 프로세스가 동일 SQLite 파일 및 scope를 사용한다.
+새 업무는 새 application request ID로 제출한다. 명령에 동일한 ID와 payload를
+다시 전달하면 작업을 재발행하지 않고 저장된 결과를 반환하거나 기존 booking을 관측한다.
+동일 ID의 다른 payload 또는 scope는 거절한다. DB는 컨테이너 수명보다 오래 유지되는
+로컬 볼륨에 두고 Git에 저장하지 않는다.
+
+```bash
+python3 task_client.py --environment fake --send \
+  --ledger /evidence/requests.sqlite --ledger-scope codex3-fake-153 \
+  --request-id work-001 --fleet l3_fake --robot robot1 service
+```
+
+응답을 잃었다면 같은 명령에 `--reconcile`을 붙여 상태 릴레이만 조회한다.
+실험 relay는 최근 100개 메시지를 보관하므로 오래된 작업이나 relay 재시작 이후에는
+확인 가능한 증거가 없을 수 있다. 라벨 일치 후보가 없거나 여럿이면 불확실 상태를
+유지한다. 완료·실패·취소를 포함한 기존 업무의 의도적 재실행에는 새 ID를 발행한다.
+`--ledger` 없이 실행하는 명령은 원래의 raw client 경로다.
+3차 회귀를 재현하려면 위 Docker 명령의 `suite=recovery`를 지정한다.
+
+CLI가 실행 중이거나 같은 요청을 다시 조회할 때만 원장이 Core 상태로 갱신된다.
+상태 릴레이가 없는 배포의 경우 이미 기록된 booking은 보존되며 새 실행을 발행하지 않는다.

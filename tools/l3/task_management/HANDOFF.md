@@ -32,3 +32,19 @@ Docker init 오류와 이전 10초 이동 재계획 진단은 REPORT의 반복 �
 장비 예약 복구 및 Isaac 검증은 Claude 계약에 따라 이어간다.
 README의 Docker 실행에 `concurrent`, `fault`, `offline`, `stale`, `cost_robot1`,
 `timeout`, `duplicate`, `regression`을 개별 지정한다.
+
+## 3차 CPU 검증 재개
+
+부모 SHA `3cada25`, 원장 구현 SHA `17aca59da152ddbf2e7bb8abc6e08dba0e13c8a4`.
+최종 `wave3-20261212T125509-recovery` 종료 코드 0.
+C는 booking 증거가 없어 보류됐고, D와 Direct 응답 유실은 재전송 없이 최초 booking을 복구했다.
+
+- 같은 ID의 재요청은 원장과 같은 배포 scope를 사용한다. C/D의 불확실 단계는
+  자동 재전송이 차단된다. 저장된 booking이나 신뢰된 상태 릴레이의 상관 라벨이
+  있을 때만 상태를 확인한다.
+- 다른 payload, 완료·활성·동시 재요청, 취소 및 Fake 장비 실패 뒤 동일 키,
+  프로세스 재시작은 REPORT와 3차 matrix에 결과를 남겼다.
+- 재개 명령은 `python3 -m unittest discover -s tools/l3/task_management -v`와
+  README의 Docker `suite=recovery`다.
+- 다음은 Claude 관제 진입점 및 DB 통합, Dispatcher 영구 request↔booking 매핑,
+  릴레이/전체 Core 재시작, 기존 장비 정지·예약 해제 조건의 검증이다.

@@ -120,3 +120,74 @@ source /opt/ros/jazzy/setup.bash
 export ROS_DOMAIN_ID=153 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 bash /l3/verify_fake.sh /evidence/run-concurrent concurrent
 ```
+
+## 3차 CPU 검증 · 영속 요청과 복구
+
+부모 커밋은 `3cada25584e95b7c75731daa7ec9f1825a92dab1`이다.
+Jazzy RMF Core 2.7.2, rmf_api_msgs 0.3.1, 동일 Fake 로봇 2대를 도메인 153,
+Docker `--network none`에서 실행했다. SQLite는 같은 로컬 볼륨에 두고, 동일
+업무를 각기 독립된 CLI 프로세스에서 제출·재시도했다. Core 자체 재시작은 하지 않았다.
+
+### 확인한 범위
+
+- SQLite 트랜잭션의 단일 claim이 공유 원장의 동일 application 키에 대해
+  최대 한 번의 publish 시도를 허용한다. RMF 수락·실행 자체까지 포함한
+  exactly-once 보장은 제공하지 않는다. claim 뒤 실제 publish 직전에 종료되면
+  업무가 시작되지 않은 상태에서도 원장이 재전송을 보류할 수 있다.
+- raw 경로에서 재현한 RMF의 동일 Direct ID 재수락은 2차 FAIL 그대로다.
+  원장을 거친 완료·실행 중 재요청과 동시 요청에서는 Core 시작 횟수 1회를 확인했다.
+  payload 또는 Direct/Dispatcher 종류가 바뀌면 같은 application 키를 거절한다.
+- 요청 종류와 scope가 같은 재조회는 최초 booking을 반환한다.
+  실패한 Fake 장비 동작 및 외부 취소는 RMF `canceled`로 보존됐고, 같은 키의
+  재요청에 새 작업을 발행하지 않았다. RMF `failed` 및 API `rejected` 종결의
+  고정 동작은 SQLite 단위 테스트로 검증했다.
+- 이전 booking의 결과와 종결 후 늦은 상태는 원장에서 단위 테스트했다.
+  늦은 Fake 이동 결과 폐기를 확인하는 기존 실제 Core 회귀도 PASS였다.
+- 설치된 `GetDispatchStates` 스키마는 task ID로 조회하며 원래 ROS 요청 ID를
+  제공하지 않는다. `task_discovery_request`는 실행 이력 조회가 아니다.
+  응답을 놓친 경우 증거가 있는 예약에 한해서만 읽기 전용 복구한다.
+
+### 최종 실험
+
+`wave3-20261212T125509-recovery`는 **PASS**였다. 32개 하위 실행을 실제 Core에
+대해 수행했고 Docker suite는 79초 wall time, 종료 코드 0이었다.
+표의 시작 횟수는 해당 booking에 대한 Fleet Adapter 로그 집계다.
+
+| 구간 | 판정 | 관측 |
+| --- | --- | --- |
+| A · 등록 전 / B · 등록 후 claim 전 | PASS | 재시작 후 최초 전송, 각 Core 시작 1회 |
+| C · publish 직후 종료 | PASS · 안전 보류 | 기본 재시도 및 읽기 전용 조회 후에도 상관 booking 증거 없음. Core 시작 0회, 새 publish 없음 |
+| D · RMF 수락 / booking 저장 전 | PASS · 조건부 복구 | 기본 재시도는 보류. 명시적 조회에서 유일한 상태 라벨로 `compose.dispatch-0` 복구, Core 시작 1회 |
+| E · booking 저장 / 응답 전 | PASS | 저장 booking 재조회, 기존 Core 시작 1회 |
+| F · 종결 상태 저장 전후 / G · 재시작 | PASS | 종결 전의 booking은 관측으로, 이미 종결된 booking은 캐시로 복구, Core 시작 각 1회 |
+| 실제 Core 응답 폐기 주입 | PASS | Direct 작업은 한 번 실행됐다. 읽기 전용 조회가 wire UUID·라벨·fleet/robot을 대조해 최초 booking을 복구 |
+| 실행 중/동시 재요청과 충돌 | PASS | 동시 프로세스 2개 중 publish 1회, Core 시작 1회. payload·요청 종류 변경 거절 |
+| 취소·장비 timeout 뒤 재시도 | PASS | 두 건 모두 기존 canceled booking 반환, 추가 실행 없음 |
+
+설치 스키마와 원장 단위 테스트는 6/6 PASS였다.
+`wave3-20261212T124816-concurrent`에서 busy 배정, 큐, 외부 취소 및 늦은 Fake
+결과 처리가 PASS였고 `wave3-20261212T125115-regression`에서 자동 배정·Direct
+Compose·Custom Action 성공 및 실패가 PASS였다. 나머지 2차 결과는 해당 기록을 유지한다.
+
+### 비교 및 한계
+
+첫 recovery 실행은 응답 상관 ID 처리 오류로 timeout을 기록했다. CLI에서 원장
+wire ID로 응답을 조회하도록 수정했다. 이후 `wave3-20261212T124854-recovery`는
+C/D의 불확실 보류를 포함한 A–G 매트릭스를 통과했다. 추가 실행에서 C에 외부
+수신을 요구하던 단정을 제거했다. publish 호출 뒤 프로세스를 잃으면 DDS 아래쪽에서
+전달되지 않을 수 있으며, 수신이 관측되지 않아도 자동 재전송하지 않는다.
+Dispatcher 라벨을 충분히 대조하지 못한 실행도 원본 로그와 함께 남겼다.
+
+후보별 비용 범위는 2차와 동일한 PARTIAL이다. 별도 단독 입찰은 한 경매의 후보별
+비용이 아니다. 운영 DB 통합, 전체 Dispatcher·Fleet·relay 재시작, 영구 상태 이력,
+장비 물리 정지와 실제 장비 및 Isaac 검증은 NOT TESTED다. 시각은 UNIX wall 초이며
+속도나 물리값은 N/A다.
+
+### 재현과 증거
+
+README의 기존 Docker 명령에서 `suite=recovery`를 지정한다.
+회귀는 `suite=regression` 및 `suite=concurrent`로 실행한다.
+`evidence/wave3_metadata.json`, `wave3_cases.csv`, `wave3_measurements.csv`에
+실행·장애 주입·원장 단계와 Core 시작 횟수를 기록했다. 원본 stdout/stderr,
+SQLite DB, 검토한 소스 스냅샷과 diff는 metadata의 실행 노트북 로컬 경로에 있다.
+공유 아티팩트는 요약만 포함한다.

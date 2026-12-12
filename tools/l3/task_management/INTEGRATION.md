@@ -52,3 +52,43 @@ Fake 복합 경로는 정비소 경로와 별개의 3개 실험 waypoint를 사�
 - 후보별 원래 점수는 현재 관측한 Core 로그에 없다. 동일한 요청을 로봇 하나씩
   commission했을 때의 fleet 입찰 값을 기록했다. 같은 경매의 후보별 비용이 필요하면
   TaskPlanner 평가 지점의 구조화 출력이나 현재 버전의 별도 진단 인터페이스가 필요하다.
+
+## 3차 적용 계약 · 영속 요청 키와 복구
+
+원장 구현 적용 SHA는 `17aca59da152ddbf2e7bb8abc6e08dba0e13c8a4`다.
+
+- 진입점은 협동3 `control_node.py::on_work_request`다. RMF 모드에서 업무 키와
+  기존 관제 작업 행, 재고 차감 및 예약 의도를 관제 DB의 트랜잭션으로 묶는다.
+  그 뒤 원장의 단일 제출 claim을 획득한 실행자만 외부 요청을 전송한다.
+  독립 SQLite는 검증용으로, 운영에서 DB를 분리하면 트랜잭션 경계와 재시작 복구를
+  별도 검증해야 한다. 운영 저장소는 하나의 업무 키에 하나의 원본 행을 보장한다.
+- FSM 모드는 기존 Allocator 및 `ScenarioRunner`가 소유한다. RMF 모드의 자동
+  배정은 Dispatcher가 소유하고, Direct는 명시된 fleet·robot으로만 전달한다.
+  접수 후 backend와 배포 scope를 고정한다. 불확실·실행 중에는 다른 backend로
+  넘기거나 새 키로 암묵적으로 재시도하지 않는다.
+- API는 application ID, payload hash, 요청 종류와 최초 제출 시각을 저장한다.
+  전송은 원장이 발급한 wire UUID로 상관화한다. RMF booking ID는 관측된
+  실제 ID를 바인딩한다. phase/event ID와 MoveTo goal UUID는 별도 실행 단위다.
+  애플리케이션 오류, Core 상태, 예약 해제 조건을 별도로 유지한다.
+- `new`는 미전송이며 안전하게 claim할 수 있다. `submitting`은 내구성 claim을
+  기록한 뒤의 모호한 구간이며 재시작 후 `uncertain`으로 취급한다.
+  유효한 수락 또는 확실한 라벨 관측 뒤 `accepted`, underway 관측 뒤
+  `executing`, 취소·실패·완료·확정 거절 뒤 `terminal`로 보존한다.
+  종결 상태나 booking 대응을 늦은 상태가 덮어쓰지 못한다.
+- A/B에서는 최초 제출이 가능하다. C/D의 claim 이후에는 같은 payload를 재발행하지
+  않는다. 신뢰된 relay에서 동일 라벨의 예약이 하나로 확인되는 경우에만 읽기 전용
+  복구를 시도한다. Direct는 wire UUID와 요청한 fleet·robot도 함께 확인한다.
+  E/F/G에서 booking이 저장된 요청은 저장된 예약에 대한 상태 조회 또는 캐시 반환만
+  수행한다. 증거가 없거나 모호하면 사람이 관제·RMF 기록을 대조할 때까지 보류한다.
+- 설치된 `GetDispatchStates`의 조회 키는 생성된 task ID다. 응답에는 최초 ROS
+  request ID가 없다. `task_discovery_request`는 지원 작업 탐색용이다.
+  표준 상태 스키마의 booking labels와 배포별로 격리한 신뢰된 상태 relay를
+  활용하며, relay 유실이나 전체 RMF 재시작이 예상되면 장기 작업 이력 저장을 추가한다.
+  동일 scope에서 Dispatcher booking ID를 재사용하지 않도록 배포를 관리한다.
+- 같은 키의 취소·실패 결과는 캐시하고, 업무 재실행은 명시적인 새 키로 받는다.
+  Cancel API와 실제 정지·장비 예약 해제는 별도 확인이 필요하다.
+  불확실한 작업은 다음 위험 동작 및 예약 해제를 계속 막는다.
+
+통합 전 `python3 -m unittest discover -s tools/l3/task_management -v`와 README의
+격리 Docker에서 `suite=recovery`, `suite=regression`, `suite=concurrent`를 실행한다.
+파일시스템 전원 장애, DB 유실, 운영 장기 상태 이력과 다중 관제 인스턴스 전환은 별도 검증한다.

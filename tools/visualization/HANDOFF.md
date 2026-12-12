@@ -44,4 +44,40 @@ cd "$HOME/rmf_ws/OpenRMF_Jazzy_Demo"
 
 Schedule instance 하나, 기존 CPU headless Office 환경, 별도 localhost API/Dashboard/trajectory 포트와 동일 ROS domain 및 clock이 필요하다. 프로젝트 고유 Docker 격리를 먼저 준비하고 Alpha 체크아웃의 `docs/RMF_WEB.md`의 `server_uri`와 bundle 점검을 적용한다. 준비된 분리 세션이 없으면 보조 창 Fixture와 Replay를 사용한다.
 
-남은 작업은 실제 협동3 Fake fleet와의 연동, Codex 2 실시간 수집 연결, 공식 Web 브라우저 로그인 및 정비소 연동, verified Isaac graph와 관측 확인이다. 현재까지의 검증과 실패 이력은 [REPORT](REPORT.md)에 있다.
+정비소 실제 주행 graph, 교차 협상 및 장비 상태의 전체 수집, 공식 Web의 live 정비소 연동, Isaac은 추가 확인이 필요하다. 현재까지의 검증과 실패 이력은 [REPORT](REPORT.md)에 있다.
+
+## 2차 CPU/Fake 재현
+
+시작점은 `85d8dca`. 참조 원격은 L1 `f92cda7`, L2 `c1947fd`, L3 작업 `3cada25`, Benchmark `4cc869d`. runner는 임시 사본의 domain guard, 로컬 포트, 관측 배선만 조정해 재사용했다. 다른 worktree나 프로젝트 소스에 쓰지 않았다.
+
+```sh
+source /opt/ros/jazzy/setup.bash
+source /path/to/existing/combined-install/local_setup.bash
+export RMW_IMPLEMENTATION=rmw_fastrtps_cpp PYTHONDONTWRITEBYTECODE=1
+export PYTHONPATH="$PWD:${PYTHONPATH:-}"
+python3 tools/visualization/tests/core_live.py control \
+  --source /path/to/pinned/fake_probe.py --out /path/to/runtime/control
+python3 tools/visualization/tests/core_live.py l2 \
+  --source /path/to/pinned/tools/l2/verify.py --out /path/to/runtime/disjoint
+python3 tools/visualization/tests/core_live.py l3 \
+  --source /path/to/pinned/tools/l3/task_management/verify_fake.sh --out /path/to/runtime/l3
+```
+
+새 런타임 디렉터리를 선택한다. Schedule WS·closure 검증에는 분리된 컨테이너에서 L2에 `--scenario lane-closed --trajectory-port 18556`을 추가한다. 이번 검증은 기존 Jazzy API 이미지에 `--network none`을 사용했고, 호스트 Jazzy 설치·combined overlay·공유 라이브러리를 읽기 전용으로 마운트했다. 브라우저가 있는 호스트에서 `--browser`는 실제 Core 등록과 완료 렌더링을 확인한다.
+
+### Isaac 관측 및 진단
+
+앞의 Live Isaac 명령에 관제 overlay가 있으면 `--control-status`, 지도 후보 검토가 필요하면 `--locations`를 추가한다. 같은 RMW와 155/LOCALHOST에서 observer를 준비한 호스트나 동일 격리 Docker namespace에 실행한다. Docker에서 브라우저 접속을 열 때는 호스트 loopback만 게시한다. Isaac은 기존 시뮬레이션의 관측 전용 구성을 유지한다.
+
+```sh
+ros2 topic info /clock --verbose
+ros2 topic info /robot1/tf --verbose
+ros2 topic info /robot1/tf_static --verbose
+ros2 topic info /robot1/amcl_pose --verbose
+ros2 topic info /fleet_states --verbose
+ros2 topic info /repair_rmf/task_states --verbose
+ros2 topic info /rmf_traffic/participants --verbose
+curl -fsS http://localhost:8155/api/state
+```
+
+Fleet 이름, 기존 graph·map level, ROS namespace를 대조한다. pose 수신 실패 시 초기 측위, TF frame, sim clock 진행을 확인한다. Reset 뒤 새 초기 측위와 TF가 필요하다. Tasks만 비어 있으면 relay destination 및 envelope를 확인한다. Schedule RETRYING은 visualizer와 Schedule 연결 및 port/level을 확인한다. observer는 Ctrl+C로 끝내고, 시험 시에는 자체 runner가 시작한 프로세스만 정리한다.

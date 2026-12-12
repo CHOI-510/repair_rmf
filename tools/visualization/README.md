@@ -60,3 +60,25 @@ PYTHONDONTWRITEBYTECODE=1 python3 tools/visualization/tests/browser_smoke.py
 ```
 
 HTTP 테스트는 loopback 바인딩 권한이 필요하다. 환경 변수 `VIZ_HTTP_TEST`를 생략하면 상태·입력 단위 테스트만 실행한다. 브라우저 테스트는 설치된 Chrome과 Python websockets를 사용한다. 테스트는 임시 프로필과 동적 loopback 포트를 사용하고 종료 시 서버와 브라우저를 정리한다.
+
+## 2차 Live 및 Benchmark 연결
+
+| 추가 옵션 | 입력 |
+|---|---|
+| `--control-status` | 협동3 overlay의 `/control/status`. 로봇, 작업, 장소 점유·예약 보고, 장비 단계, ESTOP. |
+| `--task-topic /l3_task_state_updates` | L3 JSON envelope. 기본은 협동3의 `/repair_rmf/task_states`. |
+| `--events-topic /benchmark/events` | 실제 producer 채널의 `std_msgs/msg/String` v1 JSON 이벤트. |
+| `--pose-topic robot2=/cell_b/robot2/amcl_pose` | Fake 로봇 ID와 AMCL topic 매핑. |
+| `--rmf-pose` | AMCL이 없는 L3 실험의 Fake model pose. Live Isaac에서는 사용할 수 없다. |
+| `--locations /path/to/locations.yaml` | 장소와 정비소 구역 후보 rect. geometry 없는 구역은 그리지 않는다. |
+| `--benchmark /path/to/output` | 폴더의 `metrics.json`, `comparison.csv`, `manifest.json` 또는 각 파일. 상단 Benchmark 링크에서 공식 결과와 실행 이력을 확인한다. |
+
+Fleet 이름과 실행기의 graph를 전달한다. L3 실험 fleet은 `l3_fake`다. Backend 배지는 실행자가 지정한다. Core 등록과 위치 freshness, 관제, Schedule 연결을 각각 확인할 수 있다. Schedule visualizer는 격리된 네트워크 환경에서 실행하고 observer에 `--trajectory-port`로 해당 loopback 포트를 전달한다.
+
+Replay는 기존 L3 입력에 더해 Codex 4 이벤트 JSONL 및 L2 `result.json`을 읽는다. L2 결과 옆 `observations.json`에 협상 관측이 있을 때만 표시한다. L2 파일은 최종 스냅샷으로 표시하며, 시계와 epoch가 섞인 Benchmark JSONL은 나눈 뒤 재생한다.
+
+```sh
+bash tools/visualization/scripts/probe_official_browser.sh "$HOME/rmf_ws/OpenRMF_Jazzy_Demo"
+```
+
+기존 Fake 시나리오와 함께 실행하는 방법은 [HANDOFF](HANDOFF.md)에 있다.

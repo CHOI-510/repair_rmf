@@ -49,3 +49,25 @@
 3. Codex 2 관측의 협상 결과 및 양보 원인, 구역 holder/예약, closure fleet/graph ID, 장애/복구 식별자를 계약에 매핑한다. fleet WAITING과 YIELDING, closure와 물리 정지, 작업 취소 수락과 종료·정지 증거는 서로 다른 관측이다.
 4. 지도 원점, level, adapter 좌표 변환, waypoint/lane index를 사용 그래프와 대조한다. 다층 lane index가 실제 adapter의 생성 인덱스와 일치하는지 별도로 확인한다. Nav2 지도와 RMF 지도 간 변환이 있으면 producer에서 변환 후 제공한다.
 5. `repair_interfaces`와 기본 FSM 동작을 유지한다. 보조 창의 과거 표시나 연결 상태를 안전 판단과 장비 제어에 사용하지 않는다.
+
+## 2차 실제 입력 계약
+
+| 입력 | 처리 |
+|---|---|
+| `/rmf_traffic/participants` (`rmf_traffic_msgs/msg/Participants`) | 최근 Schedule 등록 스냅샷. participant owner/name을 선택 fleet/robot과 대조한다. 등록과 pose freshness는 독립이다. |
+| `/rmf_traffic/negotiation_notice`, `/rmf_traffic/negotiation_conclusion` | 충돌 버전 및 participant의 실제 메시지. 결론은 RESOLVED 또는 ABANDONED다. 검증된 명시적 양보 이벤트만 YIELDING으로 표시한다. |
+| `/control/status` (`SystemStatus`) | ROS stamp가 진행하는 스냅샷의 로봇, 작업, 장소, 장비, ESTOP. 위치는 AMCL/TF로 확인한다. OCCUPIED_REPORTED는 관제에 보고된 점유·예약·장비 holder 상태이며 전용 구역 잠금 근거는 별도로 받는다. 관제 YIELDING enum은 YIELDING_REPORTED다. |
+| `/l3_task_state_updates` 또는 기존 relay | `{type:"task_state_update",data:{...}}` 또는 data 객체. RMF booking/assignment 및 active/완료 phase와 활동 상태를 표시한다. |
+| `--events-topic` | Codex 4 v1 `run_id/event_type/timestamp/clock_type/clock_epoch/event_id/robot_id/task_id` 또는 정규화 JSON. 시계·epoch와 근거를 보존하고 같은 producer·대상의 지연 상태를 무시한다. topic 이름은 producer에 맞춰 지정한다. |
+| 공식 Schedule WS | Jazzy의 실제 60초 trajectory query 검증. 선택 fleet/robot의 spline knot를 표시하고 연결 실패 시 재시도한다. 수신 공백의 계획 표시는 만료된다. |
+
+L1은 request/start/arrival/cancel_requested/stop_confirmed/TF stale/clock pause 또는 reset/offline/recovered를 별도 이벤트로 전달한다. L2는 충돌 버전, lane update, zone holder/lock, reroute를 해당 producer에서 명시한다. L3는 duplicate/state_confusion/recovery 근거를 producer가 제공한다. 일반 대기·장비 대기·장애 정지는 각각 전달한다. 뒤늦은 non-terminal 작업은 terminal을 덮어쓸 수 없다. 재개를 확인한 Replay에서만 `confirmed_reopen`을 사용한다.
+
+### Claude 적용 순서
+
+1. 관제의 `repair_control/repair_control/status_monitor.py`에서 `StatusMonitor._tick()`의 기존 계약을 사용한다. `_locations()`의 합성된 위치 점유와 장비 잠금을 분리해 전달한다. 시연 backend 설정은 `control_node.py`에서 선택한 값과 맞춘다.
+2. `repair_rmf/adapter.py`의 `server_uri` 및 `task_state_relay.py`를 확인한다. 관제 요청과 RMF booking ID의 대응 관계가 필요하면 backend 또는 relay에서 명시한다.
+3. 독립 155/LOCALHOST 셸에서 `ros2 topic info /control/status --verbose`, `ros2 topic info /repair_rmf/task_states --verbose`, `ros2 topic info /rmf_traffic/participants --verbose`로 producer를 확인한다. 보조 화면은 localhost 8155에서 열고 `curl -fsS http://localhost:8155/api/state`와 화면의 source/age를 대조한다.
+4. 기존 관리자 GUI는 업무·장비 제어 창으로 유지한다. 시연 화면은 별도 탭으로 연결한다. 공식 관람용 세션에는 제어 권한을 부여하지 않는다.
+
+통합할 구현 커밋은 `f0cfc7512c6af85459af05f5d2be304b06877e42`다.

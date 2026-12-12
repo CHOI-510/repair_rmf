@@ -14,6 +14,8 @@ from rclpy.node import Node
 from rclpy.signals import SignalHandlerOptions
 from repair_interfaces.action import MoveTo
 
+from repair_rmf import tf_pose
+
 EFC = rmf_adapter.easy_full_control
 ROBOT = 'robot1'
 LEVEL = 'L1'
@@ -51,6 +53,12 @@ class FakeFleet(Node):
         self.soc = float(self.declare_parameter('fake_battery_soc', 1.0).value)
         self.pose_timeout = float(self.declare_parameter('pose_timeout_sec', 1.0).value)
         self.goal_timeout = float(self.declare_parameter('goal_timeout_sec', 12.0).value)
+        self.observe_only = bool(self.declare_parameter('observe_only', False).value)
+        source = self.declare_parameter('pose_source', 'amcl').value
+        if source not in ('amcl', 'tf'):
+            raise ValueError(f'pose_source must be amcl or tf: {source}')
+        self.tf = None
+        self.stale_reason = ''
         if self.get_parameter('use_sim_time').value:
             raise ValueError('PoC 1 uses wall time for the fake server and RMF')
         if not 0.0 < self.soc <= 1.0 or not all(
@@ -77,9 +85,12 @@ class FakeFleet(Node):
             self.adapter.stop()
             raise RuntimeError('RMF rejected the fleet configuration')
         self.action = ActionClient(self, MoveTo, f'/{ROBOT}/move_to')
-        self.create_subscription(
-            PoseWithCovarianceStamped, f'/{ROBOT}/amcl_pose', self.on_pose, 10
-        )
+        if source == 'tf':
+            self.tf = tf_pose.attach(self, ROBOT)
+        else:
+            self.create_subscription(
+                PoseWithCovarianceStamped, f'/{ROBOT}/amcl_pose', self.on_pose, 10
+            )
         self.create_timer(0.1, self.tick)
 
     def on_pose(self, msg):
@@ -105,6 +116,15 @@ class FakeFleet(Node):
 
     def tick(self):
         now = time.monotonic()
+        if self.tf:
+            reason = self.tf.stale_reason()
+            if reason != self.stale_reason:
+                self.stale_reason = reason
+                self.get_logger().info(f'TF_POSE {reason or "fresh"}')
+            if reason:
+                self.pose_received = -math.inf
+            else:
+                self.pose, self.pose_received = self.tf.pose, now
         ready = (
             not self.shutting_down
             and now - self.pose_received <= self.pose_timeout
@@ -131,12 +151,15 @@ class FakeFleet(Node):
                 self.get_logger().error('Robot enrollment rejected')
                 return
             self.get_logger().info(f'REGISTERED {ROBOT} pose={self.pose} soc={self.soc:.2f}')
+            if self.observe_only:
+                self.set_available(False)
+                self.get_logger().info('OBSERVE_ONLY: MoveTo goal 을 보내지 않음')
         if self.motion and not self.motion.stopping:
             if not ready:
                 self.fail(self.motion, 'stale_pose' if not fresh else 'action_unavailable')
             elif now >= self.motion.expires:
                 self.fail(self.motion, 'goal_timeout')
-        accepting = ready and not (self.motion and self.motion.stopping)
+        accepting = ready and not self.observe_only and not (self.motion and self.motion.stopping)
         if accepting != self.available:
             self.set_available(accepting)
         # Handles received from RMF threads are consumed only by this executor.
@@ -189,7 +212,8 @@ class FakeFleet(Node):
             return
         target = tuple(float(value) for value in destination.position)
         if (
-            not self.available
+            getattr(self, 'observe_only', False)
+            or not self.available
             or destination.map != LEVEL
             or destination.dock is not None
             or destination.speed_limit is not None

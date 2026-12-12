@@ -4,6 +4,7 @@
 
 ```bash
 source scripts/env_poc.sh
+export ROS_DOMAIN_ID=152
 export PYTHONPATH="$PWD:${PYTHONPATH:-}"
 python3 tools/l2/verify.py --evidence "$(mktemp -d /tmp/l2.XXXXXX)"
 ```
@@ -24,3 +25,15 @@ python3 tools/l2/check_map.py "$shop/repair_navigation/maps/shop.yaml" "$shop/re
 Level 3 소비자는 `data_kind=actual` 레코드만 집계한다. `fixtures/disjoint.example.json`은 형식 예시다. 좌표와 변위는 미터, 요청 시각은 Unix 초다. 변위는 샘플을 따라 잰 주행 거리와 구분된다. Activity ID, 협상 근거, 최소 거리와 복구 수치는 현재 수집하지 않는다.
 
 `--scenario`로 `disjoint`, `lane-closed`, `lane-reopen`, `crossing`, `cancel`, `offline`을 선택한다. 실행마다 새 evidence 폴더를 사용한다. crossing은 Action과 작업이 완료되어도 Fake footprint 간격 검사에 실패하면 종료 코드가 0이 아니다. 별도의 `observations.json`에 최소 표본 간격과 수신한 협상 메시지가 기록된다. 이 간격은 서로 다른 pose 메시지의 최근 표본을 비교한 값이다.
+
+### 3차 교통 실험
+
+`--network none`인 기존 이미지 안에서 `source scripts/env_poc.sh` 뒤 `export ROS_DOMAIN_ID=152`로 덮어쓴다. 외부로 내보낼 결과 경로는 별도 runtime 마운트로 지정한다.
+
+```bash
+export PYTHONPATH="$PWD:${PYTHONPATH:-}"
+python3 tools/l2/verify.py --scenario junction --timed --evidence "$(mktemp -d /tmp/l2-junction.XXXXXX)"
+python3 tools/l2/verify.py --scenario crossing --timed --evidence "$(mktemp -d /tmp/l2-bottleneck.XXXXXX)"
+```
+
+`junction`은 출구를 분리한 교차로이고 `crossing`은 양쪽 목표가 상대 로봇의 중간 waypoint인 기존 병목이다. `--timed`는 RMF itinerary 구간의 출발 및 이동 시각을 사용하는 실험 Fake를 활성화한다. 관측 파일은 itinerary set/delay, 실제 pose stamp, RMF 협상 이벤트 및 native traffic 대기 구간을 기록한다. 최소 중심 거리 기준은 footprint 두 개의 합 1.34 m이며, pose 시각을 맞추기 위해 최대 0.2초 떨어진 양쪽 표본만 선형 보간한다.

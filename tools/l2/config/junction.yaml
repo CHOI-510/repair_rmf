@@ -1,0 +1,19 @@
+building_name: repair_l2_junction
+doors: {}
+levels:
+  L1:
+    vertices:
+      - [-15.5, -7.7, {name: charge_A, is_charger: true, is_holding_point: true}]
+      - [-12.5, -7.7, {name: charge_B, is_charger: true, is_holding_point: true}]
+      - [-14.0, -4.7, {name: junction, is_passthrough_point: true}]
+      - [-12.5, -1.7, {name: northeast}]
+      - [-15.5, -1.7, {name: northwest}]
+    lanes:
+      - [0, 2, {}]
+      - [2, 0, {}]
+      - [1, 2, {}]
+      - [2, 1, {}]
+      - [2, 3, {}]
+      - [3, 2, {}]
+      - [2, 4, {}]
+      - [4, 2, {}]

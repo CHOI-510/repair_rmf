@@ -3,6 +3,7 @@ import math
 import queue
 import signal
 import sys
+import time
 from datetime import timedelta
 from pathlib import Path
 
@@ -15,6 +16,9 @@ from rclpy.node import Node
 from rclpy.signals import SignalHandlerOptions
 from repair_interfaces.action import MoveTo
 from std_srvs.srv import SetBool
+from rmf_traffic_msgs.msg import ItinerarySet
+from rclpy.qos import qos_profile_sensor_data
+from schedule_gate import trajectory_segment
 from repair_rmf.adapter import EFC, FakeFleet
 from repair_rmf.adapter import LEVEL
 
@@ -22,9 +26,16 @@ from repair_rmf.adapter import LEVEL
 class Robot(FakeFleet):
     # Bootstrap one existing motion state machine without its single-fleet constructor.
     # The upstream tick enrolls a hard-coded robot1, so enrollment is owned here.
-    def __init__(self, name, config, fleet):
+    def __init__(self, name, config, fleet, timed):
         Node.__init__(self, f'l2_{name}')
         self.name = name
+        self.timed = timed
+        self.pending = None
+        self.itineraries = {}
+        if timed:
+            self.plans = self.create_publisher(ItinerarySet, f"/{name}/l2_itinerary", 10)
+            self.create_subscription(ItinerarySet, '/rmf_traffic/itinerary_set',
+                                     self.on_itinerary, qos_profile_sensor_data)
         self.fleet = fleet
         self.robot_config = config.get_known_robot_configuration(name)
         if self.robot_config is None:
@@ -42,13 +53,53 @@ class Robot(FakeFleet):
         )
         self.create_timer(0.1, self.tick)
 
+    def on_itinerary(self, message):
+        previous = self.itineraries.get(message.participant)
+        if previous is None or message.itinerary_version > previous.itinerary_version:
+            self.itineraries[message.participant] = message
+
     def navigate(self, destination, execution):
         self.get_logger().info(f"RMF_WAYPOINT index={destination.graph_index} xy={destination.xy}")
+        if self.timed and execution.okay() and math.dist(self.pose[:2], destination.xy) > 0.13:
+            self.pending = (destination, execution, self.pose[:2], time.monotonic(), False)
+        else:
+            super().navigate(destination, execution)
+
+    def dispatch_pending(self):
+        if self.pending is None:
+            return
+        destination, execution, start, since, reported = self.pending
+        if not execution.okay():
+            self.pending = None
+            return
+        handle = self.update_handle.more()
+        participant = handle.unstable_get_participant()
+        plan = self.itineraries.get(participant.id)
+        departure = None
+        if plan is not None and plan.plan == participant.current_plan_id:
+            segment = trajectory_segment(plan, LEVEL, start, destination.xy)
+            departure = segment[0].time if segment else None
+        if departure is None or not self.available:
+            if time.monotonic() - since > self.goal_timeout:
+                self.pending = None
+                self.cancel_task(handle.current_task_id(), 'schedule_gate_unavailable')
+            return
+        now = self.get_clock().now().nanoseconds
+        if now < departure:
+            if not reported:
+                self.get_logger().info(
+                    f'RMF_PLANNED_WAIT participant={participant.id} plan={plan.plan} until_ns={departure}'
+                )
+                self.pending = (destination, execution, start, since, True)
+            return
+        self.pending = None
+        if reported:
+            self.get_logger().info(f'RMF_PLANNED_RESUME participant={participant.id} plan={plan.plan}')
+        self.plans.publish(plan)
         super().navigate(destination, execution)
 
     def tick(self):
         if self.update_handle is None:
-            import time
             import numpy as np
 
             if (self.shutting_down or time.monotonic() - self.pose_received > self.pose_timeout
@@ -67,6 +118,7 @@ class Robot(FakeFleet):
                 raise RuntimeError(f'enrollment rejected for {self.name}')
             self.get_logger().info(f'REGISTERED {self.name}')
         super().tick()
+        self.dispatch_pending()
 
 
 def main():
@@ -75,7 +127,7 @@ def main():
     rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.NO)
     rmf_adapter.init_rclcpp()
     config = EFC.FleetConfiguration.from_config_files(
-        str(paths / 'fleet.yaml'), str(paths / 'graph.yaml'), server_uri
+        str(paths / 'fleet.yaml'), str(paths / ('junction.yaml' if '--junction' in sys.argv[2:] else 'graph.yaml')), server_uri
     )
     if config is None:
         raise RuntimeError('invalid fleet configuration')
@@ -98,7 +150,7 @@ def main():
         if fleet is None:
             raise RuntimeError('RMF rejected fleet')
         for name in ('robot1', 'robot2'):
-            robot = Robot(name, config, fleet)
+            robot = Robot(name, config, fleet, "--timed" in sys.argv[2:])
             robots.append(robot)
             executor.add_node(robot)
         def set_closed(request, response):

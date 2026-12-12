@@ -13,3 +13,9 @@
 기존 이미지 재사용으로 두 participant, 동시 독립 이동, 차선 폐쇄·재개 경로, 취소와 offline 영향 분리를 확인했다. 현재 판정은 PARTIAL이다. 반대 방향 병목의 Fake pose가 겹쳤고 협상 메시지는 수집되지 않았다. README의 `--scenario crossing`으로 재현한다. Task 완료와 통로 간격을 별도로 판정한다.
 
 재개 시 Schedule itinerary와 협상 토픽 연결을 먼저 계측하고, 각 Fake MoveTo 구간이 RMF가 허가한 시간·공간 범위 안에 있는지 대조한다. 협상 원인으로 인한 로봇별 대기 및 재개 근거를 확보한 뒤 YIELDING으로 연결한다. 실제 장비 연결 전 예약·pose·terminal 검증을 차선 변경 경계에 통합해야 한다.
+
+## 3차 이후
+
+도메인 152에서 README의 `junction --timed`를 우선 재현한다. 최종 3/3 성공이며 native RMF dependency 대기·해제와 중심 간격을 확인했다. 기존 `crossing --timed`는 3/3 footprint 실패를 재현한다. 두 경우 모두 명시적 협상 메시지는 수집되지 않았다.
+
+남은 핵심 작업은 서로의 중간점에 도착하는 병목의 종점 점유 모델, 교통 Schedule 업데이트와 실제 동작의 온라인 대조, 협동3 YIELDING 이벤트 계약 구현이다. 장비 인터락 시나리오와 정비소 실측 lane 검증은 별도 단계다.

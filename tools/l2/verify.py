@@ -14,10 +14,12 @@ from contextlib import ExitStack
 from pathlib import Path
 
 import rclpy
+from rosidl_runtime_py.convert import message_to_ordereddict
+from rclpy.qos import qos_profile_sensor_data
 import uvicorn
 from geometry_msgs.msg import PoseWithCovarianceStamped
 from std_srvs.srv import SetBool
-from rmf_traffic_msgs.msg import NegotiationNotice, NegotiationConclusion
+from rmf_traffic_msgs.msg import ItinerarySet, ItineraryDelay, NegotiationNotice, NegotiationConclusion
 from launch import LaunchDescription, LaunchService
 from launch.actions import ExecuteProcess
 from launch_ros.actions import Node
@@ -25,15 +27,18 @@ from launch_ros.actions import Node
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / 'tests'))
 from poc1_e2e import Probe
+from schedule_gate import minimum_separation
 
 
-def launch(uri):
+def launch(uri, timed, junction):
     service = LaunchService(argv=[])
     service.include_launch_description(LaunchDescription([
         Node(package='rmf_traffic_ros2', executable='rmf_traffic_schedule'),
-        *(Node(package='repair_navigation', executable='fake_move_to_server',
-               namespace=robot) for robot in ('robot1', 'robot2')),
-        ExecuteProcess(cmd=[sys.executable, '-u', str(HERE / 'adapter.py'), uri]),
+        *((ExecuteProcess(cmd=[sys.executable, '-u', str(HERE / 'timed_fake.py'),
+                                '--ros-args', '-r', f'__ns:=/{robot}']) if timed else
+           Node(package='repair_navigation', executable='fake_move_to_server', namespace=robot))
+          for robot in ('robot1', 'robot2')),
+        ExecuteProcess(cmd=[sys.executable, '-u', str(HERE / 'adapter.py'), uri, *(['--timed'] if timed else []), *(['--junction'] if junction else [])]),
     ]))
     return service.run()
 
@@ -47,8 +52,18 @@ def verify(probe, logfile, scenario, observations):
     types = {'rmf_traffic_msgs/msg/NegotiationNotice': NegotiationNotice,
              'rmf_traffic_msgs/msg/NegotiationConclusion': NegotiationConclusion}
 
+    types.update({f'rmf_traffic_msgs/msg/{cls.__name__}': cls
+                  for cls in (ItinerarySet, ItineraryDelay)})
+
     def record(message):
-        row = {'type': type(message).__name__, 'conflict_version': message.conflict_version}
+        if isinstance(message, (ItinerarySet, ItineraryDelay)):
+            observations['itinerary'].append({
+                'received_ns': time.time_ns(), 'type': type(message).__name__,
+                'data': json.loads(json.dumps(message_to_ordereddict(message), default=list)),
+            })
+            return
+        row = {'type': type(message).__name__, 'conflict_version': message.conflict_version,
+               'received_ns': time.time_ns()}
         if isinstance(message, NegotiationNotice):
             row['participants'] = list(message.participants)
         else:
@@ -62,10 +77,8 @@ def verify(probe, logfile, scenario, observations):
         if robot == "robot1" and abs(point.x + 14) < 0.15 and abs(point.y + 4.7) < 0.12:
             central_seen = True
         poses[robot] = (point.x, point.y)
-        if len(poses) == 2:
-            separation = math.dist(poses['robot1'], poses['robot2'])
-            previous = observations.get('min_sampled_separation_m', math.inf)
-            observations['min_sampled_separation_m'] = min(previous, separation)
+        stamp = message.header.stamp
+        observations['pose'][robot].append([stamp.sec * 10**9 + stamp.nanosec, point.x, point.y])
 
     for robot in goals:
         subscriptions.append(probe.node.create_subscription(
@@ -85,6 +98,9 @@ def verify(probe, logfile, scenario, observations):
     if scenario == 'crossing':
         goals = {'robot1': ('east_wait', (-12.5, -4.7)),
                  'robot2': ('west_wait', (-15.5, -4.7))}
+    if scenario == 'junction':
+        goals = {'robot1': ('northeast', (-12.5, -1.7)),
+                 'robot2': ('northwest', (-15.5, -1.7))}
     if scenario.startswith('lane-'):
         goals = {'robot1': ('east_wait', (-12.5, -4.7))}
         client = probe.node.create_client(SetBool, '/l2/test_central_closure')
@@ -96,9 +112,11 @@ def verify(probe, logfile, scenario, observations):
             until = time.monotonic() + 1
             while time.monotonic() < until:
                 rclpy.spin_once(probe.node, timeout_sec=0.05)
+    observations["traffic_topics"] = {}
     for topic, topic_types in probe.node.get_topic_names_and_types():
         for type_name in types.keys() & set(topic_types):
-            subscriptions.append(probe.node.create_subscription(types[type_name], topic, record, 10))
+            observations["traffic_topics"][topic] = type_name
+            subscriptions.append(probe.node.create_subscription(types[type_name], topic, record, qos_profile_sensor_data))
     starts = dict(poses)
     requests = {}
     requested = time.time()
@@ -167,8 +185,21 @@ def verify(probe, logfile, scenario, observations):
     if scenario == 'lane-reopen':
         assert central_seen and not {4, 5}.intersection(waypoints), waypoints
     return dict(data_kind='actual', scenario_id=scenario, robot_count=2,
-                graph_id='l2/config/graph.yaml', requested_unix_s=requested,
+                graph_id='l2/config/' + ('junction.yaml' if scenario == 'junction' else 'graph.yaml'), requested_unix_s=requested,
                 participants=participants, robot1_waypoints=waypoints, robots=rows)
+
+
+def traffic_waits(log):
+    """Native RMF traffic dependency waits, on the same clock as pose stamps."""
+    pattern = r'\[INFO\] \[(\d+\.\d+)\] \[l2_fleet_adapter\]: \[repair/(robot[12])\] (done )?waiting for traffic'
+    started = {}
+    waits = []
+    for stamp, robot, done in re.findall(pattern, log):
+        if done and robot in started:
+            waits.append(dict(robot=robot, start_s=started.pop(robot), end_s=float(stamp)))
+        elif not done:
+            started.setdefault(robot, float(stamp))
+    return waits
 
 
 def stop_launch(process):
@@ -185,11 +216,12 @@ def stop_launch(process):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--scenario', choices=['disjoint', 'crossing', 'lane-closed', 'lane-reopen', 'cancel', 'offline'], default='disjoint')
+    parser.add_argument('--scenario', choices=['disjoint', 'crossing', 'junction', 'lane-closed', 'lane-reopen', 'cancel', 'offline'], default='disjoint')
+    parser.add_argument('--timed', action='store_true', help='follow RMF itinerary departure times')
     parser.add_argument('--evidence', type=Path, required=True)
     args = parser.parse_args()
-    if (os.environ.get('ROS_DOMAIN_ID'), os.environ.get('ROS_AUTOMATIC_DISCOVERY_RANGE')) != ('141', 'LOCALHOST'):
-        parser.error('requires isolated domain 141 and LOCALHOST discovery')
+    if (os.environ.get('ROS_DOMAIN_ID'), os.environ.get('ROS_AUTOMATIC_DISCOVERY_RANGE')) != ('152', 'LOCALHOST'):
+        parser.error('requires isolated domain 152 and LOCALHOST discovery')
     args.evidence.mkdir(parents=True, exist_ok=True)
     log = args.evidence / 'launch.log'
     rclpy.init()
@@ -213,27 +245,35 @@ def main():
         probe.wait(lambda: server.started, 'local task-state sink')
         uri = f'ws://127.0.0.1:{listener.getsockname()[1]}/_internal'
         with log.open('x') as stream:
-            process = subprocess.Popen([sys.executable, '-u', __file__, '--launch', uri],
+            process = subprocess.Popen([sys.executable, '-u', __file__, '--launch', uri, *(['--timed'] if args.timed else []),
+                                        *(['--junction'] if args.scenario == 'junction' else [])],
+                                       cwd=args.evidence,
                                        stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
-            observations = {'negotiation': []}
+            observations = {'negotiation': [], 'itinerary': [], 'pose': {'robot1': [], 'robot2': []}}
             try:
                 result = verify(probe, log, args.scenario, observations)
             finally:
+                observations['rmf_traffic_waits'] = traffic_waits(log.read_text())
+                first, second = observations['pose'].values()
+                observations['min_sampled_separation_m'] = minimum_separation(first, second)
                 (args.evidence / 'observations.json').write_text(json.dumps(observations, indent=2) + '\n')
                 stop_launch(process)
     assert log.read_text().count('process has finished cleanly') == 4, log
     (args.evidence / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
-    if args.scenario == 'crossing':
+    if args.scenario in {'crossing', 'junction'}:
         separation = observations.get('min_sampled_separation_m')
-        print('PASS crossing task and Action completion')
+        print(f'PASS {args.scenario} task and Action completion')
         if separation is not None and separation < 2 * 0.67:
             raise SystemExit(f'FAIL crossing Fake footprint clearance: {separation:.3f} m')
-        print('UNVERIFIED crossing collision avoidance and YIELDING')
+        if args.timed and separation is not None and observations['rmf_traffic_waits']:
+            print(f'PASS sampled itinerary-paced wait/resume and clearance: {separation:.3f} m')
+        else:
+            print('UNVERIFIED planned wait/resume and clearance')
     else:
         print(f'PASS {args.scenario}')
 
 
 if __name__ == '__main__':
     if sys.argv[1:2] == ['--launch']:
-        raise SystemExit(launch(sys.argv[2]))
+        raise SystemExit(launch(sys.argv[2], "--timed" in sys.argv[3:], "--junction" in sys.argv[3:]))
     main()

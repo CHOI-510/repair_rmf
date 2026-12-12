@@ -36,3 +36,17 @@ repair_rmf 기준 `564c440`, 협동3 main `fccb66f`, Draft PR #28 브랜치 `aad
 | offline | PASS · 영향 분리 | robot1 Fake 일시 중단으로 pose offline 및 RMF 취소 확인. Fake 재개 후 Action CANCELED와 종결 뒤 pose 안정 확인. robot2는 3.000 m 이동 및 완료 |
 
 offline 주입 중 즉시 정지를 입증하지 않았다. 중단한 Fake를 재개하면 취소가 전달되기 전 보간이 진행될 수 있다. 폐쇄 시험 서비스는 합성 그래프에서 RMF API를 호출한다. 실제 장비 승인과 예약 연동, 우회 없는 차선의 실패 처리와 재진입 차단은 미검증이다. 각 최종 시나리오에서 launch 자식 4개 정상 종료를 확인했고, 검증 컨테이너가 제거됐다. 실행 원본은 로컬 임시 runtime에만 보존했다.
+
+## 3차 · domain 152 · 기존 이미지
+
+| 시험 | 반복·실패 | 관측 |
+|---|---|---|
+| 기존 양방향 병목, 기존 Fake | 1회·1 실패 | 중심 간격 0.000 m. RMF itinerary에 약 8초 출발 지연과 다른 participant에 대한 dependency가 있었지만 Fake가 콜백 즉시 이동 |
+| 기존 병목, RMF 출발 시각만 적용 | 3회·3 실패 | 보존한 pose stamp를 보간해 다시 비교해도 세 번 모두 0.000 m. 끝시각과 속도 프로파일도 맞춰야 하며 상대 로봇의 경유점이 목표라는 경로 구조가 남음 |
+| 기존 병목, itinerary 기반 Fake | 3회·3 실패 | 중심 간격 0.000 m. 두 작업은 완료. 한 예에서 동쪽 대기점의 실제 pose가 겹쳤다. 종료점 점유와 실제 itinerary/갱신의 관계는 추가 검증 필요 |
+| 출구 분리 교차로, itinerary 기반 Fake | 최종 3회·0 실패 | 중심 간격 2.683 m씩, footprint 여유 약 1.343 m. 실제 RMF traffic dependency 대기와 해제 후 정해진 출구까지 이동 및 종결. 선행 계측 실행 3회도 통과(2.683, 2.683, 2.663 m) |
+| disjoint, close/open, cancel, offline | 각각 1회·0 실패 | 기존 성공 동작 회귀 통과 |
+
+실제 토픽은 `/rmf_traffic/itinerary_set`, `/rmf_traffic/itinerary_delay`, `/rmf_traffic/negotiation_notice`, `/rmf_traffic/negotiation_conclusion`이다. 교차로는 native `waiting for traffic` 및 `done waiting for traffic` 근거로 **RMF 계획 기반 조율**을 확인했다. Notice/Conclusion은 0건이므로 명시적 협상 라운드는 미입증이다. 실험 결과에 각 로봇별 RMF 대기 원인과 시각을 기록하며 협동3 YIELDING 발행은 아직 연결하지 않았다. Activity는 EFC의 실행 객체로 검증하며 전송 가능한 Activity UUID는 별도 확보하지 않았다.
+
+시각 기반 Fake는 최초 itinerary 구간을 선형 보간하며 이후 delay와 재계획을 실시간 재생하지 않는다. 10 Hz pose의 공통 시간 표본으로 거리만 평가한다. 이 조건과 분리된 출구 구조에서 얻은 결과를 실제 Nav2의 물리 안전으로 일반화할 수 없다. 폐쇄 시 우회 불가, 장비 승인 실연동, 공유 통로에서의 취소·offline 후 교통 재개는 미검증이다.

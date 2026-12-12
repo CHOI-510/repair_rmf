@@ -25,3 +25,18 @@
 `negotiation`은 정지한 두 participant에 겹치는 계획만 주입한다. Notice와 Conclusion을 얻었으며 Conclusion은 `resolved=false`였다. `junction --timed`는 따로 RMF 초기 계획 dependency가 실행되는 회귀 시나리오다. `guarded-bottleneck --timed`는 clearance가 부족한 실제 진입을 보류·거절하며 나머지 작업은 검증기가 명시적으로 취소한다. `plan-replaced --timed`는 구 Action 중단과 다른 로봇의 완료를 검증한다.
 
 남은 검증은 실제 움직임을 포함한 협상 해소, 검증된 별도 대기·종료점으로 병목 통과 후 정상 복구, 장비 Reservation과 zone 승인 연결이다. 원본 로그와 증거는 로컬 runtime에 보존하며 Git에는 넣지 않는다.
+
+## Gemini 대조 이후
+
+네트워크가 격리된 기존 Jazzy L2 컨테이너에서 ROS domain 152와 README의 overlay 환경을 사용한다. 실행마다 새 로컬 증거 경로를 지정한다.
+
+```bash
+python3 tools/l2/verify.py --scenario negotiation --evidence "$(mktemp -d /tmp/l2-idle.XXXXXX)"
+python3 tools/l2/verify.py --scenario negotiation-active --evidence "$(mktemp -d /tmp/l2-active.XXXXXX)"
+python3 tools/l2/verify.py --scenario junction --timed --evidence "$(mktemp -d /tmp/l2-junction.XXXXXX)"
+python3 tools/l2/verify.py --scenario guarded-bottleneck --timed --evidence "$(mktemp -d /tmp/l2-guard.XXXXXX)"
+```
+
+`negotiation`은 유휴·고정 경로 간 resolved=false를 예상한다. `negotiation-active`는 활성 robot2와 가상 역방향 itinerary 간 resolved=true, 양쪽 ACK, 실제 itinerary revision, 이전 Action 종결 후 북쪽 우회 및 목표 완료를 검사한다. 로봇 하나만 주행한다. 실행별 `negotiation_rounds`는 참가자별 응답과 ACK가 가리키는 plan을 연결한다.
+
+다음 단계는 독립 출구·대기 위치에서 양쪽에 실제 GoToPlace를 부여하고 각 참가자의 checkpoint 진행과 물리적 구역 점유를 검증하는 것이다. 보호 정책과 예약 조건을 그대로 유지한다.

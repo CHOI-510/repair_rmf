@@ -31,6 +31,8 @@ class Robot(FakeFleet):
         self.name = name
         self.timed = timed
         self.pending = None
+        self.replacement = None
+        self.replacement_pose = None
         self.peer = None
         self.blocked_at = None
         self.itineraries = SchedulePlans()
@@ -68,11 +70,53 @@ class Robot(FakeFleet):
 
     def navigate(self, destination, execution):
         self.get_logger().info(f"RMF_WAYPOINT index={destination.graph_index} xy={destination.xy}")
+        if not execution.okay():
+            return
+        motion = self.motion
+        task_id = self.update_handle.more().current_task_id()
+        if self.replacement is not None and self.replacement[2] == task_id:
+            self.replacement = (destination, execution, task_id, self.replacement[3])
+            return
+        if (motion is not None and motion.task_id == task_id
+                and not motion.execution.identifier.is_same(execution.identifier)):
+            # RMF may deliver the approved plan before the old Action result.
+            self.replacement = (destination, execution, task_id, time.monotonic())
+            self.replacement_pose = None
+            self.stop_motion(motion, 'rmf_replacement')
+            return
+        self.dispatch_navigation(destination, execution)
+
+    def dispatch_navigation(self, destination, execution):
         if self.timed and execution.okay() and math.dist(self.pose[:2], destination.xy) > 0.13:
             self.pending = (destination, execution, self.pose[:2], time.monotonic(), False)
             self.blocked_at = None
         else:
             super().navigate(destination, execution)
+
+    def dispatch_replacement(self):
+        if self.replacement is None:
+            return
+        destination, execution, task_id, queued = self.replacement
+        if not execution.okay() or self.update_handle.more().current_task_id() != task_id:
+            self.replacement = None
+            return
+        if time.monotonic() - queued > self.goal_timeout:
+            self.replacement = None
+            self.cancel_task(task_id, 'replacement_stop_unconfirmed')
+            return
+        if self.motion is not None or not self.available:
+            self.replacement_pose = None
+            return
+        current = (self.last_stamp_ns, self.pose[:2])
+        previous = self.replacement_pose
+        if previous is None or math.dist(previous[1], current[1]) > 0.025:
+            self.replacement_pose = current
+            return
+        if current[0] - previous[0] < 200_000_000:
+            return
+        self.replacement = None
+        self.get_logger().info(f'REPLAN_RESUME task={task_id} after_terminal_and_stationary_pose')
+        self.dispatch_navigation(destination, execution)
 
     def dispatch_pending(self):
         if self.pending is None:
@@ -142,6 +186,7 @@ class Robot(FakeFleet):
                 raise RuntimeError(f'enrollment rejected for {self.name}')
             self.get_logger().info(f'REGISTERED {self.name}')
         super().tick()
+        self.dispatch_replacement()
         self.dispatch_pending()
 
 
@@ -188,9 +233,15 @@ def main():
         if '--guard' in sys.argv[2:]:
             robots[0].peer, robots[1].peer = robots[1], robots[0]
         if '--negotiate' in sys.argv[2:]:
-            from conflict_fixture import inject_conflict
+            from conflict_fixture import inject_against_active, inject_conflict
 
-            def conflict(_request, response):
+            def conflict(request, response):
+                if request.data:
+                    if robots[0].motion is None and robots[1].motion is not None:
+                        response.success = inject_against_active(*robots)
+                    else:
+                        response.message = 'requires idle robot1 and active robot2'
+                    return response
                 if any(robot.motion or not robot.available for robot in robots):
                     response.message = 'fixture requires two commissioned idle robots'
                     return response
@@ -199,6 +250,16 @@ def main():
                 return response
 
             robots[0].create_service(SetBool, '/l2/inject_schedule_conflict', conflict)
+
+            def clear_virtual_route(_request, response):
+                if robots[0].motion is not None:
+                    response.message = 'fixture participant must remain idle'
+                    return response
+                robots[0].update_handle.more().unstable_get_participant().clear()
+                response.success = True
+                return response
+
+            robots[0].create_service(SetBool, '/l2/clear_virtual_route', clear_virtual_route)
         if '--replace' in sys.argv[2:]:
             from conflict_fixture import replace_with_hold
 

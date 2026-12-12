@@ -65,3 +65,25 @@ offline 주입 중 즉시 정지를 입증하지 않았다. 중단한 Fake를 �
 협상 토픽 `/rmf_traffic/negotiation_notice`, `/rmf_traffic/negotiation_conclusion`의 publisher QoS는 RELIABLE/VOLATILE이다. itinerary Set과 Delay는 RELIABLE/TRANSIENT_LOCAL이었다. 구독 증거는 실제 Schedule 토픽에 한정했다. 명시적 사후 협상 발생은 입증했으며, 협상으로 충돌을 해소하고 로봇이 진행하는 전체 사이클은 미검증이다. YIELDING 신규 발행은 없다.
 
 원래 병목의 안전 통과와 지속적인 종료점 점유 해소는 미검증이다. 별도 clearance gate로 진입 거절을 검증했다. TimedFake는 최신 Delay를 읽고 출발 전에 적용하며, 실행 중 같은 plan에 대한 피드백 지연은 기록한다. 재생 시각을 매 업데이트에 강제 동기화한 초기 구현은 순환 지연으로 교차로 2회 timeout을 일으켰다. 새 계획을 받으면 이전 작업을 중단하고 새 EFC 명령을 기다린다. 자동 재출발과 실제 Nav2·장비 연동은 미검증이다.
+
+## Gemini 대조 검증 · 기준 ee3338c / 7a7fe74
+
+동일한 Jazzy RMF 이미지와 CPU Fake를 domain 152, LOCALHOST, 네트워크가 격리된 새 컨테이너에서 사용했다. Gemini `7a7fe74` 보고서와 실행 코드를 읽고, Gemini의 **활성 GoToPlace 1대 + 고정 주입 itinerary 1대** 구성을 기존 L2 graph와 MoveTo로 대조했다. Gemini의 로봇은 EFC 콜백으로 직접 pose를 적분한다. L2는 독립 Action 서버의 취소와 terminal을 거친다. L2의 이전 실패 주입은 **두 participant 모두 유휴인 상태에서 충돌 itinerary를 고정**한 조건이었다.
+
+| 실행 | 동일 conflict version의 관측 및 결과 |
+|---|---|
+| Gemini 7a7fe74 기록 | conflict 0, proposal 4건, rejection 1건, resolved=true. robot2의 updating ACK와 북쪽 우회 plan 1004/version 1 확인 |
+| L2 `checked-idle` | conflict 0, proposal 8건, rejection 10건, forfeit 2건. 양쪽이 상대 테이블을 거절. Conclusion은 빈 테이블과 resolved=false, ACK는 양쪽 updating=false. 두 initial itinerary 이후 새 Set 없음 |
+| L2 `central2`, 기존 Action 인계 | conflict 0, proposal 4건, rejection 1건. 선택 테이블은 active participant 1/proposal 2와 idle participant 0/proposal 1. active ACK updating=true/version 2가 plan 1004의 북쪽 우회 Set과 일치. idle ACK updating=false. 이전 MoveTo가 살아 있는 동안 새 콜백이 와서 `overlapping_activity`로 전체 작업 취소 |
+| L2 `executed1`, `executed2`, Action 인계 수정 | 각각 conflict 0 resolved=true. active ACK updating=true/version 2와 plan 1001 Set 일치. idle ACK updating=false. old Action CANCELED → fresh pose 안정 → 새 Action 수락 → 북쪽 waypoint 5·4의 pose → 목표 도착 및 RMF 완료. 두 실행 모두 최소 중심 간격 3.000 m. robot1은 정지했고 북쪽 우회 주행 후 가상 경로를 철회했다 |
+| L2 `final-junction` | PASS. 실제 RMF native 대기·해제 약 9.59초 및 두 작업 완료. 최소 중심 간격 2.683 m. 사후 Notice 없음 |
+| L2 `final-guard` | PASS. 최소 중심 간격 3.000 m, 미확인 구간 진입을 거절. 남은 작업은 검증기가 명시적으로 종료 |
+| 실제 양방향 병목 정상 통과 | PARTIAL. active 대조군에서 우회가 실행됐지만 반대편은 Schedule 전용 itinerary였다. 실물 두 대에 해당하는 양방향 통과와 장비 연동은 입증되지 않았다 |
+
+`resolved=false` 유휴 대조군에서 양쪽은 자신의 고정 itinerary만 제시했다. 상대의 충돌 경로를 각각 거절하고 양보용 새 경로를 게시하는 participant가 없어 합의 테이블이 선택되지 않았다. READY 또는 MoveTo 가능 여부와 활성 협상 플래너의 유무는 별개다. Jazzy의 `RobotContext::respond`는 활성 negotiator가 없을 때 StubbornNegotiator를 사용하고, 활성 GoToPlace는 선택된 목표가 있을 경우 negotiation planner를 사용한다. [RobotContext 2.7.2](https://github.com/open-rmf/rmf_ros2/blob/2.7.2/rmf_fleet_adapter/src/rmf_fleet_adapter/agv/RobotContext.cpp) · [GoToPlace 2.7.2](https://github.com/open-rmf/rmf_ros2/blob/2.7.2/rmf_fleet_adapter/src/rmf_fleet_adapter/events/GoToPlace.cpp)
+
+초기 교차로에서 후행 plan 0/version 0의 checkpoint 6은 선행 participant 0의 plan 0/route 0/checkpoint 4를 참조했다. dependency 키는 participant·plan·route·checkpoint이며 itinerary version이나 proposal version과 별개다. 동일 plan의 Delay는 itinerary version을 갱신해도 dependency의 plan 식별자를 바꾸지 않는다. ACK의 `itinerary_version`은 같은 participant의 실제 Set과 대조했다. 활성 대조군에서 virtual participant는 checkpoint 도달을 보고할 수 없어 dependency가 남았다. 한 실행은 가상 경로 철회 후 약 38초 동안 dependency를 기다렸고 RMF의 지연 감지 재계획 후 완료했다. 이를 정상적인 상대 로봇 checkpoint 진행으로 판정하지 않았다.
+
+모든 증거는 각 실행의 `observations.json`에서 원본 메시지와 conflict별 표로 보존한다. 회귀 판정에 쓰는 재현 명령은 HANDOFF 참조. 기존 transit 제한과 1.34 m 기준을 유지했다.
+
+최종 코드의 `commit-active` 재실행도 협상 합의, ACK-to-Set 대조, 이전 Action 인계, 북쪽 우회, RMF 완료를 통과했다. 단위 테스트 8개와 Python 컴파일을 확인했다.

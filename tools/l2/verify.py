@@ -19,7 +19,7 @@ from rclpy.qos import QoSProfile
 import uvicorn
 from geometry_msgs.msg import PoseWithCovarianceStamped
 from std_srvs.srv import SetBool
-from rmf_traffic_msgs.msg import ItineraryClear, ItinerarySet, ItineraryDelay, NegotiationNotice, NegotiationConclusion
+from rmf_traffic_msgs.msg import ItineraryClear, ItinerarySet, ItineraryDelay, NegotiationNotice, NegotiationConclusion, NegotiationProposal, NegotiationRejection, NegotiationAck, NegotiationForfeit
 from launch import LaunchDescription, LaunchService
 from launch.actions import ExecuteProcess
 from launch_ros.actions import Node
@@ -28,6 +28,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / 'tests'))
 from poc1_e2e import Probe
 from schedule_gate import initial_plan_separation, minimum_separation
+from negotiation_trace import rounds
 
 
 def launch(uri, timed, junction, negotiate, guard, replace):
@@ -49,27 +50,29 @@ def verify(probe, logfile, scenario, observations):
     poses = {}
     central_seen = False
     subscriptions = []
-    types = {'rmf_traffic_msgs/msg/NegotiationNotice': NegotiationNotice,
-             'rmf_traffic_msgs/msg/NegotiationConclusion': NegotiationConclusion}
-
-    types.update({f'rmf_traffic_msgs/msg/{cls.__name__}': cls
-                  for cls in (ItinerarySet, ItineraryDelay, ItineraryClear)})
+    negotiation_types = {
+        'notice': NegotiationNotice, 'conclusion': NegotiationConclusion,
+        'proposal': NegotiationProposal, 'rejection': NegotiationRejection,
+        'ack': NegotiationAck, 'forfeit': NegotiationForfeit,
+    }
+    itinerary_types = {'set': ItinerarySet, 'delay': ItineraryDelay, 'clear': ItineraryClear}
 
     def record(message):
-        if isinstance(message, (ItinerarySet, ItineraryDelay, ItineraryClear)):
-            observations['itinerary'].append({
-                'received_ns': time.time_ns(), 'type': type(message).__name__,
-                'data': json.loads(json.dumps(message_to_ordereddict(message), default=list)),
-            })
-            return
-        row = {'type': type(message).__name__, 'conflict_version': message.conflict_version,
-               'received_ns': time.time_ns()}
-        if isinstance(message, NegotiationNotice):
-            row['participants'] = list(message.participants)
+        data = json.loads(json.dumps(message_to_ordereddict(message), default=list))
+        row = {'received_ns': time.time_ns(), 'type': type(message).__name__}
+        if isinstance(message, tuple(itinerary_types.values())):
+            row['data'] = data
+            observations['itinerary'].append(row)
         else:
-            row['resolved'] = message.resolved
-            row['selected_participants'] = [key.participant for key in message.table]
-        observations['negotiation'].append(row)
+            row.update(data)
+            observations['negotiation'].append(row)
+
+    topic_types = {f'/rmf_traffic/negotiation_{key}': cls
+                   for key, cls in negotiation_types.items()}
+    topic_types.update({f'/rmf_traffic/itinerary_{key}': cls
+                        for key, cls in itinerary_types.items()})
+    for topic, cls in topic_types.items():
+        subscriptions.append(probe.node.create_subscription(cls, topic, record, QoSProfile(depth=100)))
 
     def pose(robot, message):
         nonlocal central_seen
@@ -112,13 +115,9 @@ def verify(probe, logfile, scenario, observations):
             until = time.monotonic() + 1
             while time.monotonic() < until:
                 rclpy.spin_once(probe.node, timeout_sec=0.05)
-    observations["traffic_topics"] = {}
-    for topic, topic_types in probe.node.get_topic_names_and_types():
-        if not topic.startswith("/rmf_traffic/"):
-            continue
-        for type_name in types.keys() & set(topic_types):
-            observations["traffic_topics"][topic] = type_name
-            subscriptions.append(probe.node.create_subscription(types[type_name], topic, record, QoSProfile(depth=100)))
+    observations['traffic_topics'] = {
+        topic: f'rmf_traffic_msgs/msg/{cls.__name__}' for topic, cls in topic_types.items()
+    }
     observations['publisher_qos'] = {
         topic: [dict(reliability=endpoint.qos_profile.reliability.name,
                      durability=endpoint.qos_profile.durability.name,
@@ -131,7 +130,7 @@ def verify(probe, logfile, scenario, observations):
         client = probe.node.create_client(SetBool, '/l2/inject_schedule_conflict')
         assert client.wait_for_service(timeout_sec=5)
         expected = set(participants.values())
-        future = client.call_async(SetBool.Request(data=True))
+        future = client.call_async(SetBool.Request(data=False))
         probe.wait(future.done, 'conflict injection acknowledgment')
         assert future.result().success, future.result().message
         notice = probe.wait(lambda: next((row for row in observations['negotiation']
@@ -149,6 +148,8 @@ def verify(probe, logfile, scenario, observations):
         return dict(data_kind='actual', scenario_id=scenario, participants=participants,
                     negotiation_resolved=conclusion['resolved'], robots=[])
 
+    if scenario == 'negotiation-active':
+        goals = {'robot2': ('west_wait', (-15.5, -4.7))}
     requests = {}
     requested = time.time()
     for robot, (waypoint, _) in goals.items():
@@ -159,6 +160,34 @@ def verify(probe, logfile, scenario, observations):
                               'description': {'one_of': [{'waypoint': waypoint}]}}}
             ]}},
         })
+    if scenario == 'negotiation-active':
+        probe.wait(lambda: '[l2_robot2]: GOAL_ACCEPTED task=' in logfile.read_text(),
+                   'active MoveTo before conflict')
+        client = probe.node.create_client(SetBool, '/l2/inject_schedule_conflict')
+        assert client.wait_for_service(timeout_sec=5)
+        future = client.call_async(SetBool.Request(data=True))
+        probe.wait(future.done, 'active conflict injection acknowledgment')
+        assert future.result().success, future.result().message
+        expected = set(participants.values())
+        notice = probe.wait(lambda: next((row for row in observations['negotiation']
+                                          if set(row.get('participants', [])) == expected), None),
+                            'active conflict Notice')
+        conclusion = probe.wait(lambda: next((row for row in observations['negotiation']
+                                              if row['type'] == 'NegotiationConclusion'
+                                              and row['conflict_version'] == notice['conflict_version']), None),
+                                'active conflict Conclusion', timeout=20)
+        observations['active_conflict_resolved'] = conclusion['resolved']
+        if conclusion['resolved']:
+            probe.wait(lambda: poses['robot2'][0] < -15.3 and poses['robot2'][1] > -2.0,
+                       'robot2 traversed the north bypass', timeout=35)
+            # robot1 is physically idle and cannot report checkpoints on its
+            # deliberately synthetic route. Withdraw it only after the bypass.
+            clear = probe.node.create_client(SetBool, '/l2/clear_virtual_route')
+            assert clear.wait_for_service(timeout_sec=5)
+            response = clear.call_async(SetBool.Request(data=True))
+            probe.wait(response.done, 'virtual itinerary withdrawal')
+            assert response.result().success, response.result().message
+            observations['virtual_route_withdrawn'] = True
     if scenario in {'cancel', 'offline', 'plan-replaced'}:
         reply = probe.wait(lambda: probe.responses.get(requests['robot1']), 'robot1 acceptance')
         task = reply['state']['booking']['id']
@@ -278,7 +307,7 @@ def stop_launch(process):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--scenario', choices=['negotiation', 'plan-replaced', 'guarded-bottleneck', 'disjoint', 'crossing', 'junction', 'lane-closed', 'lane-reopen', 'cancel', 'offline'], default='disjoint')
+    parser.add_argument('--scenario', choices=['negotiation', 'negotiation-active', 'plan-replaced', 'guarded-bottleneck', 'disjoint', 'crossing', 'junction', 'lane-closed', 'lane-reopen', 'cancel', 'offline'], default='disjoint')
     parser.add_argument('--timed', action='store_true', help='follow RMF itinerary departure times')
     parser.add_argument('--evidence', type=Path, required=True)
     args = parser.parse_args()
@@ -311,7 +340,7 @@ def main():
         with log.open('x') as stream:
             process = subprocess.Popen([sys.executable, '-u', __file__, '--launch', uri, *(['--timed'] if args.timed else []),
                                         *(['--junction'] if args.scenario == 'junction' else []),
-                                        *(['--negotiate'] if args.scenario == 'negotiation' else []),
+                                        *(['--negotiate'] if args.scenario in {'negotiation', 'negotiation-active'} else []),
                                         *(['--guard'] if args.scenario == 'guarded-bottleneck' else []),
                                         *(['--replace'] if args.scenario == 'plan-replaced' else [])],
                                        cwd=args.evidence,
@@ -320,6 +349,8 @@ def main():
             try:
                 result = verify(probe, log, args.scenario, observations)
             finally:
+                observations['negotiation_rounds'] = rounds(
+                    observations['negotiation'], observations['itinerary'])
                 observations['rmf_traffic_waits'] = traffic_waits(log.read_text())
                 first, second = observations['pose'].values()
                 observations['min_sampled_separation_m'] = minimum_separation(first, second)
@@ -342,7 +373,27 @@ def main():
             print(f'PASS sampled itinerary-paced wait/resume and clearance: {separation:.3f} m')
         else:
             print('UNVERIFIED planned wait/resume and clearance')
+    elif args.scenario == 'negotiation-active':
+        active = result['participants']['robot2']
+        idle = result['participants']['robot1']
+        accepted = next((entry for entry in observations['negotiation_rounds']
+                         if entry.get('resolved') and any(
+                             ack['participant'] == active and ack['matched_plan_id'] is not None
+                             for ack in entry['acks']) and any(
+                             ack['participant'] == idle and not ack['updating']
+                             for ack in entry['acks'])), None)
+        assert accepted is not None, observations['negotiation_rounds']
+        assert any(y > -2.0 for _, _, y in observations['pose']['robot2']), 'bypass not executed'
+        assert observations['min_sampled_separation_m'] >= 1.34
+        assert 'REPLAN_RESUME task=' in log.read_text(), 'replacement handoff not exercised'
+        print('PASS active agreement, itinerary revision, and executed bypass')
     elif args.scenario == 'negotiation':
+        first = observations['negotiation_rounds'][0]
+        expected = set(result['participants'].values())
+        assert first['resolved'] is False and not first['selected_table']
+        assert {item['for_participant'] for item in first['proposals']} == expected
+        assert {item['rejected_by'] for item in first['rejections']} == expected
+        assert {item['participant'] for item in first['acks'] if not item['updating']} == expected
         print(f'PASS explicit RMF negotiation observed; resolved={result["negotiation_resolved"]}')
     else:
         print(f'PASS {args.scenario}')

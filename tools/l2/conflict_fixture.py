@@ -31,3 +31,27 @@ def replace_with_hold(adapter, robot):
     trajectory.insert(start + 5, position, np.zeros(3))
     participant = robot.update_handle.more().unstable_get_participant()
     participant.set_itinerary([schedule.Route('L1', trajectory)])
+
+
+def inject_against_active(idle, active):
+    """Publish opposite transit over the active robot's central-lane time window."""
+    participant = active.update_handle.more().unstable_get_participant()
+    routes = participant.get_itinerary()
+    if not routes or routes[0].trajectory.size() < 2:
+        return False
+    source = routes[0].trajectory
+    central = [i for i in range(source.size()) if abs(source.position(i)[1] + 4.7) < 0.01]
+    arrivals = [i for i in central if abs(source.position(i)[0] + 15.5) < 0.01]
+    departures = [i for i in central if abs(source.position(i)[0] + 12.5) < 0.01]
+    if not arrivals or not departures or max(departures) >= min(arrivals):
+        return False
+    begin, end = source.time(max(departures)), source.time(min(arrivals))
+    trajectory = schedule.Trajectory()
+    for fraction in (0.0, 0.5, 1.0):
+        trajectory.insert(begin + (end - begin) * fraction,
+                          np.array([-15.5 + 3 * fraction, -4.7, 0.0]),
+                          np.array([3 / (end - begin), 0.0, 0.0]))
+    idle.update_handle.more().unstable_get_participant().set_itinerary(
+        [schedule.Route('L1', trajectory)]
+    )
+    return True

@@ -105,3 +105,7 @@ C2 요청 원장 · C3 다중 로봇(동시 이동 1대) CPU/Fake PASS. C1 · C4
 ## 2026-12-13 · Phase C 본체 통합
 
 소유권 게이트 · lane closure 연결 · Benchmark 내보내기 · 읽기 전용 Dashboard (모두 선택). 결과와 BLOCKED: [phase_c/REPORT](phase_c/REPORT.md)
+
+## L3 D7 · D11 Recovery QA
+
+CPU/Fake 장애 주입 9건은 4 PASS · 5 FAIL, 기존 원장·장비 잠금·소유권 회귀 검사는 25 PASS. D7 정지 미확인 transit, D11 장비 목표·완료 결과·위치 복구가 남았다. [결과와 증거](l3_recovery/qa/REPORT.md) · [재현과 패치 지점](l3_recovery/qa/HANDOFF.md)

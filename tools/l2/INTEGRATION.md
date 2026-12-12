@@ -26,3 +26,9 @@ Isaac 검증에서는 시계와 map 기준을 먼저 확인하고 두 로봇을 
 - active MoveTo 중 같은 plan의 Delay는 EFC 자신의 ETA 피드백과 섞여 있다. 매 Delay로 이동을 다시 멈춘 첫 시도는 피드백이 누적되어 두 번 timeout을 유발했다. 최종 fixture는 실제 출발 전 지연을 반영하고, 출발 뒤에는 최신 지연을 기록하면서 원래 실행 구간의 속도를 유지한다. 새 plan ID 또는 무효화 수신 시 구 계획을 정지·중단한다. 본체에서는 명령 수명과 Schedule 변화의 출처를 분리하고 Nav2의 새 경로 및 ETA로 재계획하도록 연결한다. 실험 보간기를 본체에 이식하지 않는다.
 - 기존 병목의 charger 출구는 각각 west_wait와 east_wait 하나다. 서로의 목표가 상대의 필수 출구다. 북쪽 두 waypoint는 별도 대기 후보지만 연결 lane이 우회로에도 쓰이고 목표점의 지속 점유를 해소하지 못한다. 출구를 비우는 임무 및 검증된 대기·정지 영역이 확보될 때까지 실험에서는 상대 pose·footprint, stale 및 진행 중 명령을 확인해 미확인 진입을 보류하고 제한 시간 뒤 취소한다. 이 정책은 fixture safety gate이며 RMF 협상이나 장비 Reservation으로 분류하지 않는다.
 - 실제 사후 협상은 `NegotiationNotice`와 같은 `conflict_version`의 `NegotiationConclusion`으로 관측한다. `resolved=false`는 실패/종결이며 승인과 양보의 근거가 아니다. 출구 분리 교차로의 dependency 대기·해제는 별도 이벤트다. 두 경로 모두 실제 제어와 pose를 대조한 뒤 관제 이벤트 계약을 적용한다. 협동3의 장비 승인, 예약 및 정지 확인 책임은 3차 계약을 따른다.
+
+## 종료 시 통합 판정
+
+검증 기준은 `1370603`이다. 출구 분리 교차로의 native dependency 대기·재개, clearance 정책의 병목 진입 보류, Lane Closure 및 cancel/offline 회귀는 PASS다. 협상 우회 적용 및 Fake 주행은 PARTIAL이며 정지한 상대의 가상 itinerary를 사용했다. 두 로봇의 협상에 의한 양방향 병목 정상 통과는 미입증이다.
+
+관제에 전달할 때는 Conclusion과 동일 conflict version의 ACK 및 participant별 itinerary version을 연결한다. `resolved=false`와 양쪽 `updating=false`는 해당 협상이 경로를 갱신하지 않았다는 증거다. `resolved=true`와 활성 participant의 `updating=true`는 승인된 계획 변경의 근거이며 Action terminal과 실제 이동 완료는 별도로 검증한다. 보호 정책의 진입 보류에는 독립 clearance 원인을 기록한다. 기존 예약, 장비 승인, 정지 확인 및 YIELDING 계약을 유지한다.

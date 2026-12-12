@@ -40,3 +40,17 @@ python3 tools/l2/verify.py --scenario guarded-bottleneck --timed --evidence "$(m
 `negotiation`은 유휴·고정 경로 간 resolved=false를 예상한다. `negotiation-active`는 활성 robot2와 가상 역방향 itinerary 간 resolved=true, 양쪽 ACK, 실제 itinerary revision, 이전 Action 종결 후 북쪽 우회 및 목표 완료를 검사한다. 로봇 하나만 주행한다. 실행별 `negotiation_rounds`는 참가자별 응답과 ACK가 가리키는 plan을 연결한다.
 
 다음 단계는 독립 출구·대기 위치에서 양쪽에 실제 GoToPlace를 부여하고 각 참가자의 checkpoint 진행과 물리적 구역 점유를 검증하는 것이다. 보호 정책과 예약 조건을 그대로 유지한다.
+
+## 세션 종료 인계
+
+검증 기준 `1370603`. 종료 점검에서 자체 L2 런타임 컨테이너와 진행 중인 테스트가 없었다. 단위 테스트 8개 및 통합 검증 결과를 보존했고 문서 변경에 대해 `git diff --check`를 수행했다.
+
+위 명령에 더해 기존 회귀를 재현하려면 같은 격리 컨테이너에서 다음을 실행한다.
+
+```bash
+for scenario in lane-closed lane-reopen cancel offline; do
+  python3 tools/l2/verify.py --scenario "$scenario" --evidence "$(mktemp -d /tmp/l2-replay.XXXXXX)" || break
+done
+```
+
+후속 검증은 두 실제 Fake 작업이 각각 안전한 출구를 향하도록 구성하고 협상 ACK·ItinerarySet, checkpoint 진행, 실제 pose, Action 및 RMF terminal을 양쪽에서 대조하는 것이다. 실제 장비 예약과 구역 승인의 연동도 미검증이다.

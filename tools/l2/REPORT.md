@@ -78,7 +78,7 @@ offline 주입 중 즉시 정지를 입증하지 않았다. 중단한 Fake를 �
 | L2 `executed1`, `executed2`, Action 인계 수정 | 각각 conflict 0 resolved=true. active ACK updating=true/version 2와 plan 1001 Set 일치. idle ACK updating=false. old Action CANCELED → fresh pose 안정 → 새 Action 수락 → 북쪽 waypoint 5·4의 pose → 목표 도착 및 RMF 완료. 두 실행 모두 최소 중심 간격 3.000 m. robot1은 정지했고 북쪽 우회 주행 후 가상 경로를 철회했다 |
 | L2 `final-junction` | PASS. 실제 RMF native 대기·해제 약 9.59초 및 두 작업 완료. 최소 중심 간격 2.683 m. 사후 Notice 없음 |
 | L2 `final-guard` | PASS. 최소 중심 간격 3.000 m, 미확인 구간 진입을 거절. 남은 작업은 검증기가 명시적으로 종료 |
-| 실제 양방향 병목 정상 통과 | PARTIAL. active 대조군에서 우회가 실행됐지만 반대편은 Schedule 전용 itinerary였다. 실물 두 대에 해당하는 양방향 통과와 장비 연동은 입증되지 않았다 |
+| 협상에 의한 양방향 병목 정상 통과 | 미입증. active 대조군에서 우회가 실행됐지만 반대편은 Schedule 전용 itinerary였다. 실물 두 대에 해당하는 양방향 통과와 장비 연동은 입증되지 않았다 |
 
 `resolved=false` 유휴 대조군에서 양쪽은 자신의 고정 itinerary만 제시했다. 상대의 충돌 경로를 각각 거절하고 양보용 새 경로를 게시하는 participant가 없어 합의 테이블이 선택되지 않았다. READY 또는 MoveTo 가능 여부와 활성 협상 플래너의 유무는 별개다. Jazzy의 `RobotContext::respond`는 활성 negotiator가 없을 때 StubbornNegotiator를 사용하고, 활성 GoToPlace는 선택된 목표가 있을 경우 negotiation planner를 사용한다. [RobotContext 2.7.2](https://github.com/open-rmf/rmf_ros2/blob/2.7.2/rmf_fleet_adapter/src/rmf_fleet_adapter/agv/RobotContext.cpp) · [GoToPlace 2.7.2](https://github.com/open-rmf/rmf_ros2/blob/2.7.2/rmf_fleet_adapter/src/rmf_fleet_adapter/events/GoToPlace.cpp)
 
@@ -87,3 +87,17 @@ offline 주입 중 즉시 정지를 입증하지 않았다. 중단한 Fake를 �
 모든 증거는 각 실행의 `observations.json`에서 원본 메시지와 conflict별 표로 보존한다. 회귀 판정에 쓰는 재현 명령은 HANDOFF 참조. 기존 transit 제한과 1.34 m 기준을 유지했다.
 
 최종 코드의 `commit-active` 재실행도 협상 합의, ACK-to-Set 대조, 이전 Action 인계, 북쪽 우회, RMF 완료를 통과했다. 단위 테스트 8개와 Python 컴파일을 확인했다.
+
+## 세션 종료 판정
+
+| 판정 | 검증 범위 |
+|---|---|
+| PASS | 출구 분리 교차로의 RMF native 대기·재개와 두 작업 완료. 최소 중심 간격 2.683 m |
+| PASS | 양방향 병목 진입 보류·거절. 최소 중심 간격 3.000 m. 독립 clearance 보호 정책의 결과 |
+| PASS | Lane Closure close/open 및 우회·재개방, cancel/offline 영향 분리 회귀 |
+| PARTIAL | 실제 RMF 협상으로 승인된 itinerary의 북쪽 우회를 활성 Fake 한 대가 실행 및 완료. 상대는 정지한 Schedule 전용 참가자 |
+| 미입증 | 두 로봇이 협상에 따라 양방향 병목을 정상 통과하는 전체 사이클 |
+
+`resolved=false` 실행에서는 양쪽 proposal과 rejection 뒤 빈 선택 테이블 및 양쪽 `updating=false` ACK를 확인했다. `resolved=true` 실행에서는 선택 테이블과 활성 로봇의 `updating=true` ACK를 받았고, 그 ACK의 itinerary version 2를 동일 participant의 우회 ItinerarySet과 대조했다. 정지한 상대의 ACK는 `updating=false`였다.
+
+검증 기준은 `1370603`이다. 이전 실행의 단위 테스트 8개, Python 컴파일과 통합 결과를 유지한다. 종료 변경은 문서에 한정했고 `git diff --check`를 실행했다. 재현 명령은 HANDOFF에 있다.

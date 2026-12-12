@@ -1,0 +1,17 @@
+# Level 2 결과 · PARTIAL
+
+repair_rmf 기준 `564c440`, 협동3 main `fccb66f`, Draft PR #28 브랜치 `aadd520`.
+
+| 항목 | 결과 |
+|---|---|
+| Python 컴파일 및 시험 graph 구조 | PASS |
+| Jazzy RMF 실행 전제 | BLOCKED · Docker 실행 파일과 호스트 RMF 패키지 부재 |
+| 다중 로봇 등록·이동 및 종료 | 실행 미검증 · disjoint 검증기 작성 |
+| Schedule participant, 교통 협상 및 충돌 방지 | 미검증 |
+| 취소, stale/offline, 복구 분리 | 다중 로봇 미검증 |
+| Lane Closure, 장비 인터락, YIELDING | 미검증 |
+| 정비소 graph | 미검증 · 최신 설정 읽기 완료 |
+
+협동3 최신 main의 지도 해상도 0.05 m, 원점 (-21, -13), robot1 초기 자세 (-15.5, -7.7, 1.5708), Nav2 footprint ±0.52 × ±0.42 m. 0.87 m vicinity에는 미실측 여유 0.2 m가 포함된다. locations.yaml의 임시 좌표와 형상 미정 장비 구역은 운영 경로의 근거에서 제외한다.
+
+12월 15일에는 Isaac에서 좌표계·초기 자세·TF 및 footprint를 대조하고, 검증된 구간별 Nav2 경로와 RMF itinerary를 비교한다. 별도 세션에서 두 로봇의 교차로와 병목 진입 순서, 취소 뒤 정지 및 장비 잠금 중 재진입 차단을 관측한다.

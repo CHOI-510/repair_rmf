@@ -59,6 +59,7 @@ class FakeFleet(Node):
             raise ValueError(f'pose_source must be amcl or tf: {source}')
         self.tf = None
         self.observe_applied = False
+        self.reported_offline = False
         self.stale_reason = ''
         if self.get_parameter('use_sim_time').value:
             raise ValueError('PoC 1 uses wall time for the fake server and RMF')
@@ -158,6 +159,7 @@ class FakeFleet(Node):
             self.observe_applied = True
             self.set_available(False)
             self.get_logger().info('OBSERVE_ONLY: MoveTo goal 을 보내지 않음')
+        self.sync_pose_status(fresh)
         if self.motion and not self.motion.stopping:
             if not ready:
                 self.fail(self.motion, 'stale_pose' if not fresh else 'action_unavailable')
@@ -193,6 +195,14 @@ class FakeFleet(Node):
         if state is not None:
             activity = self.motion.execution.identifier if self.motion and not self.motion.stopping else None
             self.update_handle.update(state, activity)
+
+    def sync_pose_status(self, fresh):
+        """RMF keeps republishing the last location with a new time, so mark it unusable."""
+        if fresh != self.reported_offline:
+            return  # already in the matching state
+        self.reported_offline = not fresh
+        self.update_handle.more().override_status(None if fresh else 'offline')
+        self.get_logger().warning(f'POSE_STATUS {"restored" if fresh else "offline (stale pose)"}')
 
     def set_available(self, available):
         self.available = available

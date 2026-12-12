@@ -1,0 +1,3 @@
+# fake.graph.yaml 전용 합성 대응. 실측 graph 와 구역의 대응이 아니다.
+forklift_area: [0, 1]
+test_block: [0, 1]

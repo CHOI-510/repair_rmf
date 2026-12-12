@@ -1,3 +1,4 @@
+import json
 import math
 import queue
 import time
@@ -7,15 +8,19 @@ from datetime import timedelta
 import numpy as np
 import rclpy
 import rmf_adapter
+import yaml
 from action_msgs.msg import GoalStatus
 from geometry_msgs.msg import PoseWithCovarianceStamped
 from rclpy.action import ActionClient
 from rclpy.clock import Clock, ClockType
 from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, QoSProfile
 from rclpy.signals import SignalHandlerOptions
 from repair_interfaces.action import MoveTo
+from std_msgs.msg import String
 
 from repair_rmf import ownership, tf_pose
+from repair_rmf.zone_lanes import ZoneLanes
 
 EFC = rmf_adapter.easy_full_control
 LEVEL = 'L1'
@@ -402,8 +407,33 @@ class FleetAdapter(Node):
             self.adapter.stop()
             raise RuntimeError('RMF rejected the fleet configuration')
         self.units = [RobotUnit(self, name) for name in names]
+        self.setup_zone_lanes(str(self.declare_parameter('zone_lanes_file', '').value))
         # steady clock: a sim-time timer would stop with /clock and never report clock_stopped
         self.create_timer(0.1, self.tick, clock=Clock(clock_type=ClockType.STEADY_TIME))
+
+    def setup_zone_lanes(self, path):
+        """'' = 끔. 관제의 구역 잠금 스냅샷을 받아 lane 을 닫고, 적용한 상태를 ack 로 알린다."""
+        if not path:
+            return
+        with open(path) as mapping, open(self.graph_file) as graph:
+            count = len(yaml.safe_load(graph)['levels'][LEVEL]['lanes'])
+            self.zone_lanes = ZoneLanes(
+                yaml.safe_load(mapping), count,
+                lambda ids: self.fleet.more().close_lanes(ids), lambda ids: self.fleet.more().open_lanes(ids))
+        latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.lane_ack = self.create_publisher(String, '/repair_rmf/lane_ack', latched)
+        self.create_subscription(String, '/repair_rmf/zone_locks', self.on_zone_locks, latched)
+
+    def on_zone_locks(self, msg):
+        try:
+            data = json.loads(msg.data)
+            seq, locked = data['seq'], list(data['zones'])
+        except (ValueError, KeyError, TypeError):
+            self.get_logger().error('Invalid zone lock message: lanes unchanged')
+            return
+        closed = self.zone_lanes.apply(locked)
+        self.get_logger().info(f'ZONE_LANES locked={locked} closed={closed}')
+        self.lane_ack.publish(String(data=json.dumps({'seq': seq, 'closed': closed})))
 
     def tick(self):
         for unit in self.units:

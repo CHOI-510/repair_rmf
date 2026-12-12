@@ -17,7 +17,8 @@ from rcl_interfaces.srv import SetParameters
 from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from repair_interfaces.msg import SystemStatus
-from repair_interfaces.srv import Summon
+from ament_index_python.packages import get_package_share_directory
+from repair_interfaces.srv import EquipmentCommand, Summon
 from rmf_task_msgs.msg import ApiRequest
 from std_msgs.msg import String
 from std_srvs.srv import SetBool
@@ -111,10 +112,12 @@ def ledger():
         con.close()
 
 
+zones_arg = 'zone_lanes_file:=' + str(Path(get_package_share_directory('repair_rmf')) / 'config/fake.zone_lanes.yaml')
+
 try:
     launch('pc_a', 'ros2', 'launch', 'repair_bringup', 'pc_a.launch.py', 'use_fake:=true', 'robots:=robot1')
     launch('rmf', 'ros2', 'launch', 'repair_rmf', 'control_backend.launch.py', 'goal_timeout_sec:=60.0',
-           f'ownership_db:={out}/control.db')
+           f'ownership_db:={out}/control.db', zones_arg)
     wait(lambda: 'DIRECT_TASKS enabled' in (out / 'rmf.log').read_text(), 'RMF enrollment')
     first = control('control1')
     wait(lambda: seen['pose'] and seen['robot'], 'control ready')
@@ -172,6 +175,32 @@ try:
     go('charge_B', -12.5, -7.7)
     assert len(ledger()) == count + 1
     print('PASS ownership: replayed and foreign requests refused before MoveTo', flush=True)
+
+    # 장비 구역 잠금 → lane close → 해제 → open
+    acks = []
+    node.create_subscription(String, '/repair_rmf/lane_ack', lambda m: acks.append(json.loads(m.data)['closed']), latched)
+    launch('equipment', 'ros2', 'launch', 'repair_equipment', 'fake_equipment.launch.py')
+    forklift = node.create_client(EquipmentCommand, '/equipment/command')
+    wait(lambda: call(forklift, EquipmentCommand.Request(
+        equipment_id='forklift', operation='goto', target='tire_rack')).accepted, 'forklift command')
+    wait(lambda: [0, 1] in acks and acks[-1] == [], 'lanes closed then opened')
+    print('PASS lanes: equipment zone lock closed RMF lanes, release opened them', flush=True)
+
+    # lane 이 닫혀 있으면 RMF 는 로봇을 보내지 않고, 열리면 보낸다 (계획 입력 확인)
+    zones = node.create_publisher(String, '/repair_rmf/zone_locks', latched)
+    wait(lambda: zones.get_subscription_count() > 0, 'zone subscriber')
+    zones.publish(String(data=json.dumps({'seq': 1, 'zones': {'test_block': 'test'}})))
+    wait(lambda: acks[-1] == [0, 1], 'blocked')
+    held = seen['pose']
+    assert call(summon, Summon.Request(robot_id='robot1', location='charge_A')).accepted
+    end = time.monotonic() + 5
+    while time.monotonic() < end:
+        rclpy.spin_once(node, timeout_sec=0.05)
+        assert math.dist(held, seen['pose']) < 0.03, 'moved through a closed lane'
+    zones.publish(String(data=json.dumps({'seq': 2, 'zones': {}})))
+    wait(lambda: at(-15.5, -7.7, 'charge_A'), 'arrive after reopen')
+    go('charge_B', -12.5, -7.7)
+    print('PASS lanes: closed lane held the robot, reopen let the same request finish', flush=True)
 
     # RMF core · Fleet · relay 와 관제가 함께 죽었다가 다시 뜸: 상태를 알 수 없으므로 재전송하지 않는다
     call(params, SetParameters.Request(parameters=[Parameter('speed', value=0.15).to_parameter_msg()]))

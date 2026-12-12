@@ -21,6 +21,7 @@ def generate_launch_description():
         DeclareLaunchArgument('goal_timeout_sec', default_value='12.0'),
         DeclareLaunchArgument('robots', default_value='robot1'),
         DeclareLaunchArgument('config', default_value='fake'),     # fake | fake2 (두 대 합성 graph)
+        DeclareLaunchArgument('zone_lanes_file', default_value=''),  # 구역↔lane yaml → 잠긴 구역 lane close
         DeclareLaunchArgument('ownership_db', default_value=''),   # 관제 db_path → 원장 밖 요청 거절
         Node(package='rmf_traffic_ros2', executable='rmf_traffic_schedule', output='screen'),
         Node(package='repair_rmf', executable='task_state_relay', output='screen'),
@@ -31,6 +32,7 @@ def generate_launch_description():
                 'fleet_file': [str(share / 'config') + '/', LaunchConfiguration('config'), '.fleet.yaml'],
                 'robots': ParameterValue(LaunchConfiguration('robots'), value_type=str),
                 'server_uri': ParameterValue(LaunchConfiguration('server_uri'), value_type=str),
+                'zone_lanes_file': ParameterValue(LaunchConfiguration('zone_lanes_file'), value_type=str),
                 'ownership_db': ParameterValue(LaunchConfiguration('ownership_db'), value_type=str),
                 'goal_timeout_sec': ParameterValue(
                     LaunchConfiguration('goal_timeout_sec'), value_type=float),

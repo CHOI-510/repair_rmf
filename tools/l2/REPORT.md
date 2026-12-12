@@ -17,3 +17,7 @@ repair_rmf 기준 `564c440`, 협동3 main `fccb66f`, Draft PR #28 브랜치 `aad
 12월 15일에는 Isaac에서 좌표계·초기 자세·TF 및 footprint를 대조하고, 검증된 구간별 Nav2 경로와 RMF itinerary를 비교한다. 별도 세션에서 두 로봇의 교차로와 병목 진입 순서, 취소 뒤 정지 및 장비 잠금 중 재진입 차단을 관측한다.
 
 독립 Lane Closure 정책 단위 테스트 3개 통과 범위는 중복 이벤트, 중첩 차선, 대체 경로 입장 판단, 미확인 상태와 진행 중 예약에 대한 장비 승인 거절, close 오류 전파다. 실제 RMF 바인딩 호출과 재계획은 미검증이다.
+
+호스트 Jazzy 실행 시 검증기는 `uvicorn` import에서 멈췄다. 별도 probe에서 `rmf_adapter` import도 실패했고 `docker` 명령을 찾을 수 없었다. 이 실행에서 ROS 자식 프로세스를 시작하지 않았다.
+
+`check_map.py`로 최신 협동3 설정의 waypoint 18개를 반경 0.67 m와 보수적인 셀 여유로 검사했다. 18개 모두 정적 free였다. 실측 lane 목록은 제공되지 않아 lane과 실제 연결성은 미검증이다.

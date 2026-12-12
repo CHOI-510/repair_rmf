@@ -1,0 +1,11 @@
+{
+  "data_kind": "fixture",
+  "scenario_id": "disjoint_edges",
+  "robot_count": 2,
+  "graph_id": "l2/config/graph.yaml",
+  "requested_unix_s": 0,
+  "robots": [
+    {"robot": "robot1", "task_id": "example-1", "action_goal_uuid": "00000000000000000000000000000001", "terminal": "completed", "start": [-15.5, -7.7], "end": [-15.5, -4.7], "displacement_m": 3.0},
+    {"robot": "robot2", "task_id": "example-2", "action_goal_uuid": "00000000000000000000000000000002", "terminal": "completed", "start": [-12.5, -7.7], "end": [-12.5, -4.7], "displacement_m": 3.0}
+  ]
+}

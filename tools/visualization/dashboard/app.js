@@ -89,7 +89,10 @@ function renderMap(state) {
   const lanes = [...graph.lanes].sort((a, b) => Number(closed.has(a.id)) - Number(closed.has(b.id)));
   for (const lane of lanes) {
     const a = graph.vertices[lane.start], b = graph.vertices[lane.end];
-    line(map, [[a.x,a.y],[b.x,b.y]], {stroke: closed.has(lane.id) ? '#ff8488' : '#547483'});
+    const isClosed = closed.has(lane.id);
+    line(map, [[a.x,a.y],[b.x,b.y]], {
+      stroke: isClosed ? '#ff8488' : '#547483', 'stroke-width': isClosed ? 6 : 3,
+    });
     if (lane.label) label(map, ...project((a.x+b.x)/2,(a.y+b.y)/2), lane.label);
   }
   for (const [index, waypoint] of graph.vertices.entries()) {
@@ -126,7 +129,12 @@ function renderMap(state) {
     const angle = Math.atan2(dy-cy, dx-cx) * 180/Math.PI;
     const marker = svg(group, 'g', {transform: `translate(${cx} ${cy}) rotate(${angle}) scale(${scale})`});
     svg(marker, 'path', {d: 'M 11 0 L -7 -7 L -4 0 L -7 7 Z', fill: color, stroke: '#081720'});
-    label(group, cx, cy + 25*scale, robot.name);
+    const adjacent = state.robots.slice(0, index).some(other => {
+      if (other.pose?.level !== config.level) return false;
+      const [x, y] = project(other.pose.x, other.pose.y);
+      return Math.abs(cx-x) < 54*scale && Math.abs(cy-y) < 18*scale;
+    });
+    label(group, cx, cy, robot.name, adjacent ? 33 : 17);
   }
 }
 

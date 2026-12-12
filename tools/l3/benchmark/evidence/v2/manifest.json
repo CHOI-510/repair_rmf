@@ -1,0 +1,985 @@
+{
+  "issue": 26,
+  "evidence_type": "fake_e2e",
+  "measurement_stage": "preliminary",
+  "primary_series": "refined",
+  "initial_series": "feasibility smoke",
+  "hypothesis": "Runnable scenarios meet their configured acceptance criteria.",
+  "method": "ROS Jazzy host CPU, domain 154, isolated schedules and databases; monotonic seconds.",
+  "raw_logs": {
+    "location": "/tmp/l3-bench-v2",
+    "access": "local execution machine only",
+    "size_bytes": 2576535
+  },
+  "runs": [
+    {
+      "series": "initial",
+      "run_id": "s01-fsm-829cd9e6653b",
+      "start": "2026-12-12T12:47:17.731704+00:00",
+      "finish": "2026-12-12T12:47:29.355655+00:00",
+      "outcome": "PASS",
+      "exit_code": 0,
+      "scenario": "S01",
+      "backend": "fsm",
+      "measurement_stage": "preliminary",
+      "order_index": 1,
+      "domain": 154,
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "benchmark_sha": "4cc869ddb673dbde062535f7b1ceb23b086d42be",
+      "dirty": true,
+      "timeout_s": 100,
+      "config_id": "s01-b356ebbc0ccb3394",
+      "load_before": {
+        "load_average": [
+          2.888671875,
+          1.921875,
+          1.677734375
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15264702464
+      },
+      "load_after": {
+        "load_average": [
+          2.59130859375,
+          1.89111328125,
+          1.67041015625
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15471083520
+      },
+      "software": {
+        "python": "3.12.3",
+        "kernel": "7.0.0-44-generic",
+        "ros": "jazzy",
+        "rmw": "rmw_fastrtps_cpp"
+      }
+    },
+    {
+      "series": "initial",
+      "run_id": "s01-rmf-49bbaa8c22e8",
+      "start": "2026-12-12T12:47:29.388953+00:00",
+      "finish": "2026-12-12T12:47:44.877848+00:00",
+      "outcome": "PASS",
+      "exit_code": 0,
+      "scenario": "S01",
+      "backend": "rmf",
+      "measurement_stage": "preliminary",
+      "order_index": 2,
+      "domain": 154,
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "benchmark_sha": "4cc869ddb673dbde062535f7b1ceb23b086d42be",
+      "dirty": true,
+      "timeout_s": 100,
+      "config_id": "s01-b356ebbc0ccb3394",
+      "load_before": {
+        "load_average": [
+          2.59130859375,
+          1.89111328125,
+          1.67041015625
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15471083520
+      },
+      "load_after": {
+        "load_average": [
+          2.01708984375,
+          1.79736328125,
+          1.642578125
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15145209856
+      },
+      "software": {
+        "python": "3.12.3",
+        "kernel": "7.0.0-44-generic",
+        "ros": "jazzy",
+        "rmw": "rmw_fastrtps_cpp"
+      }
+    },
+    {
+      "series": "initial",
+      "run_id": "s02-fsm-7ba2e2a7c300",
+      "start": "2026-12-12T12:45:26.795937+00:00",
+      "finish": "2026-12-12T12:45:49.914040+00:00",
+      "outcome": "PASS",
+      "exit_code": 0,
+      "scenario": "S02",
+      "backend": "fsm",
+      "measurement_stage": "preliminary",
+      "order_index": 1,
+      "domain": 154,
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "benchmark_sha": "4cc869ddb673dbde062535f7b1ceb23b086d42be",
+      "dirty": true,
+      "timeout_s": 100,
+      "config_id": "s02-ae5de240f60ea612",
+      "load_before": {
+        "load_average": [
+          2.251953125,
+          1.4443359375,
+          1.51123046875
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 14886780928
+      },
+      "load_after": {
+        "load_average": [
+          2.25390625,
+          1.5185546875,
+          1.53564453125
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15440842752
+      },
+      "software": {
+        "python": "3.12.3",
+        "kernel": "7.0.0-44-generic",
+        "ros": "jazzy",
+        "rmw": "rmw_fastrtps_cpp"
+      }
+    },
+    {
+      "series": "initial",
+      "run_id": "s02-rmf-5660fb7f6d7f",
+      "start": "2026-12-12T12:45:49.943885+00:00",
+      "finish": "2026-12-12T12:46:22.390894+00:00",
+      "outcome": "PASS",
+      "exit_code": 0,
+      "scenario": "S02",
+      "backend": "rmf",
+      "measurement_stage": "preliminary",
+      "order_index": 2,
+      "domain": 154,
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "benchmark_sha": "4cc869ddb673dbde062535f7b1ceb23b086d42be",
+      "dirty": true,
+      "timeout_s": 100,
+      "config_id": "s02-ae5de240f60ea612",
+      "load_before": {
+        "load_average": [
+          2.25390625,
+          1.5185546875,
+          1.53564453125
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15440842752
+      },
+      "load_after": {
+        "load_average": [
+          2.75341796875,
+          1.70361328125,
+          1.59619140625
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 14989422592
+      },
+      "software": {
+        "python": "3.12.3",
+        "kernel": "7.0.0-44-generic",
+        "ros": "jazzy",
+        "rmw": "rmw_fastrtps_cpp"
+      }
+    },
+    {
+      "series": "initial",
+      "run_id": "s03-fsm-0c5011e855b9",
+      "start": "2026-12-12T12:46:23.675753+00:00",
+      "finish": "2026-12-12T12:46:36.048547+00:00",
+      "outcome": "PASS",
+      "exit_code": 0,
+      "scenario": "S03",
+      "backend": "fsm",
+      "measurement_stage": "preliminary",
+      "order_index": 1,
+      "domain": 154,
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "benchmark_sha": "4cc869ddb673dbde062535f7b1ceb23b086d42be",
+      "dirty": true,
+      "timeout_s": 100,
+      "config_id": "s03-ae5de240f60ea612",
+      "load_before": {
+        "load_average": [
+          2.75341796875,
+          1.70361328125,
+          1.59619140625
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15051206656
+      },
+      "load_after": {
+        "load_average": [
+          2.8583984375,
+          1.76318359375,
+          1.6171875
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15256576000
+      },
+      "software": {
+        "python": "3.12.3",
+        "kernel": "7.0.0-44-generic",
+        "ros": "jazzy",
+        "rmw": "rmw_fastrtps_cpp"
+      }
+    },
+    {
+      "series": "initial",
+      "run_id": "s03-rmf-99006815957f",
+      "start": "2026-12-12T12:46:36.057593+00:00",
+      "finish": "2026-12-12T12:46:36.063624+00:00",
+      "outcome": "BLOCKED",
+      "exit_code": 126,
+      "scenario": "S03",
+      "backend": "rmf",
+      "measurement_stage": "preliminary",
+      "order_index": 2,
+      "domain": 154,
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "benchmark_sha": "4cc869ddb673dbde062535f7b1ceb23b086d42be",
+      "dirty": true,
+      "timeout_s": 100,
+      "config_id": "s03-ae5de240f60ea612",
+      "load_before": {
+        "load_average": [
+          2.8583984375,
+          1.76318359375,
+          1.6171875
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15256272896
+      },
+      "load_after": {
+        "load_average": [
+          2.8583984375,
+          1.76318359375,
+          1.6171875
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15256272896
+      },
+      "software": {
+        "python": "3.12.3",
+        "kernel": "7.0.0-44-generic",
+        "ros": "jazzy",
+        "rmw": "rmw_fastrtps_cpp"
+      },
+      "blocker": "Pinned production adapter and Fake fleet only enroll robot1; two-robot graph and adapter required"
+    },
+    {
+      "series": "initial",
+      "run_id": "s07-fsm-636507fe339e",
+      "start": "2026-12-12T12:46:36.133450+00:00",
+      "finish": "2026-12-12T12:46:36.139989+00:00",
+      "outcome": "BLOCKED",
+      "exit_code": 126,
+      "scenario": "S07",
+      "backend": "fsm",
+      "measurement_stage": "preliminary",
+      "order_index": 1,
+      "domain": 154,
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "benchmark_sha": "4cc869ddb673dbde062535f7b1ceb23b086d42be",
+      "dirty": true,
+      "timeout_s": 100,
+      "config_id": "s07-ae5de240f60ea612",
+      "load_before": {
+        "load_average": [
+          2.8583984375,
+          1.76318359375,
+          1.6171875
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15260774400
+      },
+      "load_after": {
+        "load_average": [
+          2.8583984375,
+          1.76318359375,
+          1.6171875
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15260774400
+      },
+      "software": {
+        "python": "3.12.3",
+        "kernel": "7.0.0-44-generic",
+        "ros": "jazzy",
+        "rmw": "rmw_fastrtps_cpp"
+      },
+      "blocker": "Summon returns no task ID; common work cancellation, terminal and stop contract required"
+    },
+    {
+      "series": "initial",
+      "run_id": "s07-rmf-5fd7e42d9034",
+      "start": "2026-12-12T12:46:36.147727+00:00",
+      "finish": "2026-12-12T12:46:36.153715+00:00",
+      "outcome": "BLOCKED",
+      "exit_code": 126,
+      "scenario": "S07",
+      "backend": "rmf",
+      "measurement_stage": "preliminary",
+      "order_index": 2,
+      "domain": 154,
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "benchmark_sha": "4cc869ddb673dbde062535f7b1ceb23b086d42be",
+      "dirty": true,
+      "timeout_s": 100,
+      "config_id": "s07-ae5de240f60ea612",
+      "load_before": {
+        "load_average": [
+          2.8583984375,
+          1.76318359375,
+          1.6171875
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15260774400
+      },
+      "load_after": {
+        "load_average": [
+          2.8583984375,
+          1.76318359375,
+          1.6171875
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15260774400
+      },
+      "software": {
+        "python": "3.12.3",
+        "kernel": "7.0.0-44-generic",
+        "ros": "jazzy",
+        "rmw": "rmw_fastrtps_cpp"
+      },
+      "blocker": "Summon returns no task ID; common work cancellation, terminal and stop contract required"
+    },
+    {
+      "series": "initial",
+      "run_id": "s08-fsm-a5cd0dc51da9",
+      "start": "2026-12-12T12:46:37.516594+00:00",
+      "finish": "2026-12-12T12:46:52.887146+00:00",
+      "outcome": "PASS",
+      "exit_code": 0,
+      "scenario": "S08",
+      "backend": "fsm",
+      "measurement_stage": "preliminary",
+      "order_index": 1,
+      "domain": 154,
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "benchmark_sha": "4cc869ddb673dbde062535f7b1ceb23b086d42be",
+      "dirty": true,
+      "timeout_s": 100,
+      "config_id": "s08-ae5de240f60ea612",
+      "load_before": {
+        "load_average": [
+          3.0302734375,
+          1.8173828125,
+          1.6357421875
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 14950801408
+      },
+      "load_after": {
+        "load_average": [
+          2.88818359375,
+          1.84326171875,
+          1.6474609375
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15092731904
+      },
+      "software": {
+        "python": "3.12.3",
+        "kernel": "7.0.0-44-generic",
+        "ros": "jazzy",
+        "rmw": "rmw_fastrtps_cpp"
+      }
+    },
+    {
+      "series": "initial",
+      "run_id": "s08-rmf-3cd26cd72319",
+      "start": "2026-12-12T12:46:52.902442+00:00",
+      "finish": "2026-12-12T12:47:16.162793+00:00",
+      "outcome": "PASS",
+      "exit_code": 0,
+      "scenario": "S08",
+      "backend": "rmf",
+      "measurement_stage": "preliminary",
+      "order_index": 2,
+      "domain": 154,
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "benchmark_sha": "4cc869ddb673dbde062535f7b1ceb23b086d42be",
+      "dirty": true,
+      "timeout_s": 100,
+      "config_id": "s08-ae5de240f60ea612",
+      "load_before": {
+        "load_average": [
+          2.88818359375,
+          1.84326171875,
+          1.6474609375
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15096197120
+      },
+      "load_after": {
+        "load_average": [
+          2.61767578125,
+          1.8525390625,
+          1.654296875
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15253651456
+      },
+      "software": {
+        "python": "3.12.3",
+        "kernel": "7.0.0-44-generic",
+        "ros": "jazzy",
+        "rmw": "rmw_fastrtps_cpp"
+      }
+    },
+    {
+      "series": "refined",
+      "run_id": "s01-fsm-785c09a2f147",
+      "start": "2026-12-12T12:50:51.820858+00:00",
+      "finish": "2026-12-12T12:51:04.834797+00:00",
+      "outcome": "PASS",
+      "exit_code": 0,
+      "scenario": "S01",
+      "backend": "fsm",
+      "measurement_stage": "preliminary",
+      "order_index": 1,
+      "domain": 154,
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "benchmark_sha": "1d76cbbc75e6ffd9cbd320a5420135c11b173b2d",
+      "dirty": false,
+      "timeout_s": 100,
+      "config_id": "s01-319196262f98e6f4",
+      "load_before": {
+        "load_average": [
+          1.51123046875,
+          1.58740234375,
+          1.5830078125
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15472394240
+      },
+      "load_after": {
+        "load_average": [
+          2.03955078125,
+          1.705078125,
+          1.62255859375
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15506325504
+      },
+      "software": {
+        "python": "3.12.3",
+        "kernel": "7.0.0-44-generic",
+        "ros": "jazzy",
+        "rmw": "rmw_fastrtps_cpp"
+      }
+    },
+    {
+      "series": "refined",
+      "run_id": "s01-rmf-9f1ff1fd2dcf",
+      "start": "2026-12-12T12:51:04.845105+00:00",
+      "finish": "2026-12-12T12:51:22.628380+00:00",
+      "outcome": "PASS",
+      "exit_code": 0,
+      "scenario": "S01",
+      "backend": "rmf",
+      "measurement_stage": "preliminary",
+      "order_index": 2,
+      "domain": 154,
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "benchmark_sha": "1d76cbbc75e6ffd9cbd320a5420135c11b173b2d",
+      "dirty": false,
+      "timeout_s": 100,
+      "config_id": "s01-319196262f98e6f4",
+      "load_before": {
+        "load_average": [
+          2.03955078125,
+          1.705078125,
+          1.62255859375
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15506333696
+      },
+      "load_after": {
+        "load_average": [
+          2.68115234375,
+          1.85791015625,
+          1.67431640625
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15464353792
+      },
+      "software": {
+        "python": "3.12.3",
+        "kernel": "7.0.0-44-generic",
+        "ros": "jazzy",
+        "rmw": "rmw_fastrtps_cpp"
+      }
+    },
+    {
+      "series": "refined",
+      "run_id": "s02-fsm-97b7eaadd652",
+      "start": "2026-12-12T12:48:57.001573+00:00",
+      "finish": "2026-12-12T12:49:19.546524+00:00",
+      "outcome": "PASS",
+      "exit_code": 0,
+      "scenario": "S02",
+      "backend": "fsm",
+      "measurement_stage": "preliminary",
+      "order_index": 1,
+      "domain": 154,
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "benchmark_sha": "1d76cbbc75e6ffd9cbd320a5420135c11b173b2d",
+      "dirty": false,
+      "timeout_s": 100,
+      "config_id": "s02-319196262f98e6f4",
+      "load_before": {
+        "load_average": [
+          1.306640625,
+          1.638671875,
+          1.5986328125
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15327461376
+      },
+      "load_after": {
+        "load_average": [
+          1.37353515625,
+          1.63330078125,
+          1.59814453125
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15519363072
+      },
+      "software": {
+        "python": "3.12.3",
+        "kernel": "7.0.0-44-generic",
+        "ros": "jazzy",
+        "rmw": "rmw_fastrtps_cpp"
+      }
+    },
+    {
+      "series": "refined",
+      "run_id": "s02-rmf-2b4579cff350",
+      "start": "2026-12-12T12:49:19.571603+00:00",
+      "finish": "2026-12-12T12:49:52.259260+00:00",
+      "outcome": "PASS",
+      "exit_code": 0,
+      "scenario": "S02",
+      "backend": "rmf",
+      "measurement_stage": "preliminary",
+      "order_index": 2,
+      "domain": 154,
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "benchmark_sha": "1d76cbbc75e6ffd9cbd320a5420135c11b173b2d",
+      "dirty": false,
+      "timeout_s": 100,
+      "config_id": "s02-319196262f98e6f4",
+      "load_before": {
+        "load_average": [
+          1.37353515625,
+          1.63330078125,
+          1.59814453125
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15521140736
+      },
+      "load_after": {
+        "load_average": [
+          1.33837890625,
+          1.5947265625,
+          1.58642578125
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15416696832
+      },
+      "software": {
+        "python": "3.12.3",
+        "kernel": "7.0.0-44-generic",
+        "ros": "jazzy",
+        "rmw": "rmw_fastrtps_cpp"
+      }
+    },
+    {
+      "series": "refined",
+      "run_id": "s03-fsm-0bdd8c93096e",
+      "start": "2026-12-12T12:49:53.543034+00:00",
+      "finish": "2026-12-12T12:50:06.257242+00:00",
+      "outcome": "PASS",
+      "exit_code": 0,
+      "scenario": "S03",
+      "backend": "fsm",
+      "measurement_stage": "preliminary",
+      "order_index": 1,
+      "domain": 154,
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "benchmark_sha": "1d76cbbc75e6ffd9cbd320a5420135c11b173b2d",
+      "dirty": false,
+      "timeout_s": 100,
+      "config_id": "s03-319196262f98e6f4",
+      "load_before": {
+        "load_average": [
+          1.33837890625,
+          1.5947265625,
+          1.58642578125
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15491014656
+      },
+      "load_after": {
+        "load_average": [
+          1.5810546875,
+          1.64013671875,
+          1.6015625
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15727407104
+      },
+      "software": {
+        "python": "3.12.3",
+        "kernel": "7.0.0-44-generic",
+        "ros": "jazzy",
+        "rmw": "rmw_fastrtps_cpp"
+      }
+    },
+    {
+      "series": "refined",
+      "run_id": "s03-rmf-4c49a1c40d8b",
+      "start": "2026-12-12T12:50:06.275058+00:00",
+      "finish": "2026-12-12T12:50:06.299092+00:00",
+      "outcome": "BLOCKED",
+      "exit_code": 126,
+      "scenario": "S03",
+      "backend": "rmf",
+      "measurement_stage": "preliminary",
+      "order_index": 2,
+      "domain": 154,
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "benchmark_sha": "1d76cbbc75e6ffd9cbd320a5420135c11b173b2d",
+      "dirty": false,
+      "timeout_s": 100,
+      "config_id": "s03-319196262f98e6f4",
+      "load_before": {
+        "load_average": [
+          1.5810546875,
+          1.64013671875,
+          1.6015625
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15736991744
+      },
+      "load_after": {
+        "load_average": [
+          1.5810546875,
+          1.64013671875,
+          1.6015625
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15736991744
+      },
+      "software": {
+        "python": "3.12.3",
+        "kernel": "7.0.0-44-generic",
+        "ros": "jazzy",
+        "rmw": "rmw_fastrtps_cpp"
+      },
+      "blocker": "Pinned production adapter and Fake fleet only enroll robot1; two-robot graph and adapter required"
+    },
+    {
+      "series": "refined",
+      "run_id": "s07-fsm-0e2579821af2",
+      "start": "2026-12-12T12:50:06.402975+00:00",
+      "finish": "2026-12-12T12:50:06.408567+00:00",
+      "outcome": "BLOCKED",
+      "exit_code": 126,
+      "scenario": "S07",
+      "backend": "fsm",
+      "measurement_stage": "preliminary",
+      "order_index": 1,
+      "domain": 154,
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "benchmark_sha": "1d76cbbc75e6ffd9cbd320a5420135c11b173b2d",
+      "dirty": false,
+      "timeout_s": 100,
+      "config_id": "s07-319196262f98e6f4",
+      "load_before": {
+        "load_average": [
+          1.5810546875,
+          1.64013671875,
+          1.6015625
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15744118784
+      },
+      "load_after": {
+        "load_average": [
+          1.5810546875,
+          1.64013671875,
+          1.6015625
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15744118784
+      },
+      "software": {
+        "python": "3.12.3",
+        "kernel": "7.0.0-44-generic",
+        "ros": "jazzy",
+        "rmw": "rmw_fastrtps_cpp"
+      },
+      "blocker": "Summon returns no task ID; common work cancellation, terminal and stop contract required"
+    },
+    {
+      "series": "refined",
+      "run_id": "s07-rmf-ee898f3c3bba",
+      "start": "2026-12-12T12:50:06.412178+00:00",
+      "finish": "2026-12-12T12:50:06.417376+00:00",
+      "outcome": "BLOCKED",
+      "exit_code": 126,
+      "scenario": "S07",
+      "backend": "rmf",
+      "measurement_stage": "preliminary",
+      "order_index": 2,
+      "domain": 154,
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "benchmark_sha": "1d76cbbc75e6ffd9cbd320a5420135c11b173b2d",
+      "dirty": false,
+      "timeout_s": 100,
+      "config_id": "s07-319196262f98e6f4",
+      "load_before": {
+        "load_average": [
+          1.5810546875,
+          1.64013671875,
+          1.6015625
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15743819776
+      },
+      "load_after": {
+        "load_average": [
+          1.5810546875,
+          1.64013671875,
+          1.6015625
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15743819776
+      },
+      "software": {
+        "python": "3.12.3",
+        "kernel": "7.0.0-44-generic",
+        "ros": "jazzy",
+        "rmw": "rmw_fastrtps_cpp"
+      },
+      "blocker": "Summon returns no task ID; common work cancellation, terminal and stop contract required"
+    },
+    {
+      "series": "refined",
+      "run_id": "s08-fsm-8e978726edb3",
+      "start": "2026-12-12T12:50:07.498887+00:00",
+      "finish": "2026-12-12T12:50:25.646444+00:00",
+      "outcome": "PASS",
+      "exit_code": 0,
+      "scenario": "S08",
+      "backend": "fsm",
+      "measurement_stage": "preliminary",
+      "order_index": 1,
+      "domain": 154,
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "benchmark_sha": "1d76cbbc75e6ffd9cbd320a5420135c11b173b2d",
+      "dirty": false,
+      "timeout_s": 100,
+      "config_id": "s08-319196262f98e6f4",
+      "load_before": {
+        "load_average": [
+          1.5341796875,
+          1.62939453125,
+          1.59814453125
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15764619264
+      },
+      "load_after": {
+        "load_average": [
+          1.19384765625,
+          1.548828125,
+          1.57177734375
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15743512576
+      },
+      "software": {
+        "python": "3.12.3",
+        "kernel": "7.0.0-44-generic",
+        "ros": "jazzy",
+        "rmw": "rmw_fastrtps_cpp"
+      }
+    },
+    {
+      "series": "refined",
+      "run_id": "s08-rmf-fda8e62e3bee",
+      "start": "2026-12-12T12:50:25.663912+00:00",
+      "finish": "2026-12-12T12:50:50.344840+00:00",
+      "outcome": "PASS",
+      "exit_code": 0,
+      "scenario": "S08",
+      "backend": "rmf",
+      "measurement_stage": "preliminary",
+      "order_index": 2,
+      "domain": 154,
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "benchmark_sha": "1d76cbbc75e6ffd9cbd320a5420135c11b173b2d",
+      "dirty": false,
+      "timeout_s": 100,
+      "config_id": "s08-319196262f98e6f4",
+      "load_before": {
+        "load_average": [
+          1.19384765625,
+          1.548828125,
+          1.57177734375
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15743213568
+      },
+      "load_after": {
+        "load_average": [
+          1.51123046875,
+          1.58740234375,
+          1.5830078125
+        ],
+        "logical_cpus": 12,
+        "MemTotal_bytes": 24842268672,
+        "MemAvailable_bytes": 15536988160
+      },
+      "software": {
+        "python": "3.12.3",
+        "kernel": "7.0.0-44-generic",
+        "ros": "jazzy",
+        "rmw": "rmw_fastrtps_cpp"
+      }
+    }
+  ],
+  "configs": {
+    "s01-b356ebbc0ccb3394": {
+      "fake.fleet.yaml": "0477b46e30cb983e02bbf43ff19081ca9d2ba2c65e91709cec13503ab7a46561",
+      "fake.graph.yaml": "9a840643df7db6c85b9e46ea0471b699f9d0d1f30811f67dfd0e4039c7a2677b",
+      "fake_move_to_server.py": "0be63acaa899e0255ee917e40d993d5d8418b05a47f7ddc961e0769f32f6c5f2",
+      "fastdds_loopback.xml": "ab52bccea39aa0b8b2c262319b6ed4fe127751826d98a8e201b0da70889916ce",
+      "locations.yaml": "08c88d26755e4938e178a877e77f3b960860708ca612037aa23dc666d1287cdc"
+    },
+    "s02-ae5de240f60ea612": {
+      "fake.fleet.yaml": "0477b46e30cb983e02bbf43ff19081ca9d2ba2c65e91709cec13503ab7a46561",
+      "fake.graph.yaml": "9a840643df7db6c85b9e46ea0471b699f9d0d1f30811f67dfd0e4039c7a2677b",
+      "fake_move_to_server.py": "0be63acaa899e0255ee917e40d993d5d8418b05a47f7ddc961e0769f32f6c5f2",
+      "fastdds_loopback.xml": "ab52bccea39aa0b8b2c262319b6ed4fe127751826d98a8e201b0da70889916ce",
+      "locations.yaml": "08c88d26755e4938e178a877e77f3b960860708ca612037aa23dc666d1287cdc"
+    },
+    "s03-ae5de240f60ea612": {
+      "fake.fleet.yaml": "0477b46e30cb983e02bbf43ff19081ca9d2ba2c65e91709cec13503ab7a46561",
+      "fake.graph.yaml": "9a840643df7db6c85b9e46ea0471b699f9d0d1f30811f67dfd0e4039c7a2677b",
+      "fake_move_to_server.py": "0be63acaa899e0255ee917e40d993d5d8418b05a47f7ddc961e0769f32f6c5f2",
+      "fastdds_loopback.xml": "ab52bccea39aa0b8b2c262319b6ed4fe127751826d98a8e201b0da70889916ce",
+      "locations.yaml": "08c88d26755e4938e178a877e77f3b960860708ca612037aa23dc666d1287cdc"
+    },
+    "s07-ae5de240f60ea612": {
+      "fake.fleet.yaml": "0477b46e30cb983e02bbf43ff19081ca9d2ba2c65e91709cec13503ab7a46561",
+      "fake.graph.yaml": "9a840643df7db6c85b9e46ea0471b699f9d0d1f30811f67dfd0e4039c7a2677b",
+      "fake_move_to_server.py": "0be63acaa899e0255ee917e40d993d5d8418b05a47f7ddc961e0769f32f6c5f2",
+      "fastdds_loopback.xml": "ab52bccea39aa0b8b2c262319b6ed4fe127751826d98a8e201b0da70889916ce",
+      "locations.yaml": "08c88d26755e4938e178a877e77f3b960860708ca612037aa23dc666d1287cdc"
+    },
+    "s08-ae5de240f60ea612": {
+      "fake.fleet.yaml": "0477b46e30cb983e02bbf43ff19081ca9d2ba2c65e91709cec13503ab7a46561",
+      "fake.graph.yaml": "9a840643df7db6c85b9e46ea0471b699f9d0d1f30811f67dfd0e4039c7a2677b",
+      "fake_move_to_server.py": "0be63acaa899e0255ee917e40d993d5d8418b05a47f7ddc961e0769f32f6c5f2",
+      "fastdds_loopback.xml": "ab52bccea39aa0b8b2c262319b6ed4fe127751826d98a8e201b0da70889916ce",
+      "locations.yaml": "08c88d26755e4938e178a877e77f3b960860708ca612037aa23dc666d1287cdc"
+    },
+    "s01-319196262f98e6f4": {
+      "fake.fleet.yaml": "0477b46e30cb983e02bbf43ff19081ca9d2ba2c65e91709cec13503ab7a46561",
+      "fake.graph.yaml": "9a840643df7db6c85b9e46ea0471b699f9d0d1f30811f67dfd0e4039c7a2677b",
+      "fake_move_to_server.py": "0be63acaa899e0255ee917e40d993d5d8418b05a47f7ddc961e0769f32f6c5f2",
+      "fastdds_loopback.xml": "ab52bccea39aa0b8b2c262319b6ed4fe127751826d98a8e201b0da70889916ce",
+      "locations.yaml": "08c88d26755e4938e178a877e77f3b960860708ca612037aa23dc666d1287cdc"
+    },
+    "s02-319196262f98e6f4": {
+      "fake.fleet.yaml": "0477b46e30cb983e02bbf43ff19081ca9d2ba2c65e91709cec13503ab7a46561",
+      "fake.graph.yaml": "9a840643df7db6c85b9e46ea0471b699f9d0d1f30811f67dfd0e4039c7a2677b",
+      "fake_move_to_server.py": "0be63acaa899e0255ee917e40d993d5d8418b05a47f7ddc961e0769f32f6c5f2",
+      "fastdds_loopback.xml": "ab52bccea39aa0b8b2c262319b6ed4fe127751826d98a8e201b0da70889916ce",
+      "locations.yaml": "08c88d26755e4938e178a877e77f3b960860708ca612037aa23dc666d1287cdc"
+    },
+    "s03-319196262f98e6f4": {
+      "fake.fleet.yaml": "0477b46e30cb983e02bbf43ff19081ca9d2ba2c65e91709cec13503ab7a46561",
+      "fake.graph.yaml": "9a840643df7db6c85b9e46ea0471b699f9d0d1f30811f67dfd0e4039c7a2677b",
+      "fake_move_to_server.py": "0be63acaa899e0255ee917e40d993d5d8418b05a47f7ddc961e0769f32f6c5f2",
+      "fastdds_loopback.xml": "ab52bccea39aa0b8b2c262319b6ed4fe127751826d98a8e201b0da70889916ce",
+      "locations.yaml": "08c88d26755e4938e178a877e77f3b960860708ca612037aa23dc666d1287cdc"
+    },
+    "s07-319196262f98e6f4": {
+      "fake.fleet.yaml": "0477b46e30cb983e02bbf43ff19081ca9d2ba2c65e91709cec13503ab7a46561",
+      "fake.graph.yaml": "9a840643df7db6c85b9e46ea0471b699f9d0d1f30811f67dfd0e4039c7a2677b",
+      "fake_move_to_server.py": "0be63acaa899e0255ee917e40d993d5d8418b05a47f7ddc961e0769f32f6c5f2",
+      "fastdds_loopback.xml": "ab52bccea39aa0b8b2c262319b6ed4fe127751826d98a8e201b0da70889916ce",
+      "locations.yaml": "08c88d26755e4938e178a877e77f3b960860708ca612037aa23dc666d1287cdc"
+    },
+    "s08-319196262f98e6f4": {
+      "fake.fleet.yaml": "0477b46e30cb983e02bbf43ff19081ca9d2ba2c65e91709cec13503ab7a46561",
+      "fake.graph.yaml": "9a840643df7db6c85b9e46ea0471b699f9d0d1f30811f67dfd0e4039c7a2677b",
+      "fake_move_to_server.py": "0be63acaa899e0255ee917e40d993d5d8418b05a47f7ddc961e0769f32f6c5f2",
+      "fastdds_loopback.xml": "ab52bccea39aa0b8b2c262319b6ed4fe127751826d98a8e201b0da70889916ce",
+      "locations.yaml": "08c88d26755e4938e178a877e77f3b960860708ca612037aa23dc666d1287cdc"
+    }
+  },
+  "validation": {
+    "unit": {
+      "run_id": "unit-ZSixZgLY",
+      "tests_passed": 17
+    },
+    "passive_subscription": {
+      "run_id": "collector-gXj8YC72",
+      "exit_code": 0,
+      "observed_events": 0
+    }
+  }
+}

@@ -41,3 +41,19 @@ RMF의 관측 준비 경로는 schedule, adapter 및 relay 시작과 등록 확�
 - 그래프는 [완료 시간](evidence/s01/1-successful_completion_s.svg), [성공률](evidence/s01/1-success_rate.svg), [처리량](evidence/s01/1-throughput_tasks_s.svg)이다.
 - 원본 stdout/stderr, ROS 로그, DB, 입력 이벤트는 실행 PC의 `/tmp/l3-bench-runtime/<series>/<run_id>/`에 있다. 반복 세트 크기는 약 687 kB이고 빌드 로그는 같은 로컬 디렉터리의 `build.stdout`, `build.stderr`다. 원본은 Git 공유 자료에 포함되지 않았다. 실행 PC에서 접근해 UUID·상태·타임스탬프를 검토할 수 있다.
 - [README](README.md)의 S01 명령에 `--repeat 3`을 적용한다. 결과 폴더를 분리한 뒤 `python3 -B benchmark.py "$RUN_DIR"/fake/*/events.jsonl --out "$RUN_DIR/report"`로 재생성한다. Isaac은 [INTEGRATION](INTEGRATION.md)의 passive 명령을 사용한다.
+
+## 2차 CPU/Fake 예비 실행
+
+동일한 기준 SHA와 ROS Jazzy 빌드를 재사용했다. 모든 비교는 도메인 154에서 실행별 DB 및 schedule을 사용한다. 첫 smoke는 실행 가능 여부를 확인했고, 아래 2차 계측 세트는 Action 상태와 pose를 추가로 수집했다. 시나리오/backend별 1회이며 두 세트를 합산하지 않았다. S01 1차 수치와 파일은 그대로 사용한다.
+
+| 시나리오 | FSM | RMF | 관측 |
+| --- | --- | --- | --- |
+| S01 회귀 | 1/1 | 1/1 | 이전 성공 조건 통과 |
+| S02 연속 소환 | 3/3 | 3/3 | Makespan FSM 13.995 s, RMF 19.952 s. 종결 뒤 요청 간격 포함 |
+| S03 독립 동시 이동 | 2/2 | BLOCKED | FSM Action 실행 중첩 3.200 s. 기준 RMF adapter는 robot1만 등록 |
+| S07 작업 취소 | BLOCKED | BLOCKED | 공통 소환 응답에서 취소 대상 작업 ID를 받을 수 없음 |
+| S08 유휴 offline 후 복구 | 1/1 | 1/1 | 관제 OFFLINE 및 pose 공백 확인, 재기동 후 소환 성공. 감지→복구 FSM 3.593 s, RMF 4.805 s |
+
+17개 단위 테스트가 통과했다. ROS passive 수집기는 빈 격리 도메인에서 구독 초기화와 종료를 확인했다. 이는 구독 시작 검증이며 Isaac 메시지 수신은 미검증이다. S08은 의도된 유휴 Fake 스택 종료 및 복원이며 이동 중 stale·취소·정지, 재시도 중복 방지 및 물리 정지는 미검증이다. S04–S06 및 S09–S11의 통합 실행은 미검증이다. 실행 시간이 관측되더라도 현재 노트북 부하와 적은 표본으로 최종 성능 판단을 하지 않는다.
+
+[2차 manifest](evidence/v2/manifest.json)에 최초 및 계측 추가 실행 ID, 시간 창, 설정 ID, 상태, 부하와 RAM을 기록했다. [2차 실행별 지표](evidence/v2/metrics.json), [비교 CSV](evidence/v2/comparison.csv), [S02 완료시간](evidence/v2/2-successful_completion_s.svg), [S08 복구](evidence/v2/4-recovery_s.svg)가 시연 검토 근거다. 원본 stdout/stderr, 구성 snapshot, ROS 로그와 시간 단위가 있는 JSONL은 실행 PC의 `/tmp/l3-bench-v2`에만 있다. 디렉터리 및 크기는 manifest를 참조한다. 재현은 [README](README.md)의 `run_fake.py --scenario S02` 또는 S03/S07/S08을 사용한다.

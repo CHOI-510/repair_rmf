@@ -1,0 +1,5891 @@
+{
+  "mode": "measured",
+  "excluded": 0,
+  "runs": [
+    {
+      "metadata": {
+        "run_id": "s01-fsm-785c09a2f147",
+        "scenario_id": "S01",
+        "backend": "fsm",
+        "environment": "fake",
+        "evidence_type": "fake_e2e",
+        "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+        "config_id": "s01-319196262f98e6f4",
+        "robot_count": 1,
+        "measurement_stage": "preliminary"
+      },
+      "metrics": {
+        "negotiations": null,
+        "yields": null,
+        "waits": null,
+        "lane_closures": null,
+        "collisions": null,
+        "risks": null,
+        "duplicate_executions": null,
+        "state_confusions": null,
+        "zone_locks": null,
+        "zone_unlocks": null,
+        "readiness_s": 7.714523860000554,
+        "requests": 1,
+        "canceled": 0,
+        "failure": 0,
+        "success": 1,
+        "timeout": 0,
+        "unfinished": 0,
+        "success_rate": 1.0,
+        "post_fault_success_rate": null,
+        "makespan_s": 3.999617446999764,
+        "throughput_tasks_s": 0.2500239118494022,
+        "distribution_stddev": null,
+        "minimum_robot_distance": null,
+        "request_to_assignment_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "queue_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "execution_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "completion_s": {
+          "n": 1,
+          "mean": 3.999617446999764,
+          "median": 3.999617446999764,
+          "min": 3.999617446999764,
+          "max": 3.999617446999764,
+          "stddev": null,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        },
+        "successful_completion_s": {
+          "n": 1,
+          "mean": 3.999617446999764,
+          "median": 3.999617446999764,
+          "min": 3.999617446999764,
+          "max": 3.999617446999764,
+          "stddev": null,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        },
+        "cancel_to_terminal_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "cancel_to_stop_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "fault_detection_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "recovery_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "action_execution_s": {
+          "n": 1,
+          "mean": 3.706530746999306,
+          "median": 3.706530746999306,
+          "min": 3.706530746999306,
+          "max": 3.706530746999306,
+          "stddev": null,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        }
+      },
+      "robots": {
+        "robot1": {
+          "tasks": null,
+          "requested_tasks": 1,
+          "sampled_path_tasks": 1,
+          "path_distance": 2.9189189189189193,
+          "wait_duration": null,
+          "utilization": null
+        }
+      },
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "diagnostics": {},
+      "verifications": [],
+      "duration_clock": "monotonic"
+    },
+    {
+      "metadata": {
+        "run_id": "s01-rmf-9f1ff1fd2dcf",
+        "scenario_id": "S01",
+        "backend": "rmf",
+        "environment": "fake",
+        "evidence_type": "fake_e2e",
+        "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+        "config_id": "s01-319196262f98e6f4",
+        "robot_count": 1,
+        "measurement_stage": "preliminary"
+      },
+      "metrics": {
+        "negotiations": null,
+        "yields": null,
+        "waits": null,
+        "lane_closures": null,
+        "collisions": null,
+        "risks": null,
+        "duplicate_executions": null,
+        "state_confusions": null,
+        "zone_locks": null,
+        "zone_unlocks": null,
+        "readiness_s": 11.109611873000176,
+        "requests": 1,
+        "canceled": 0,
+        "failure": 0,
+        "success": 1,
+        "timeout": 0,
+        "unfinished": 0,
+        "success_rate": 1.0,
+        "post_fault_success_rate": null,
+        "makespan_s": 5.45215993400052,
+        "throughput_tasks_s": 0.18341354841112492,
+        "distribution_stddev": null,
+        "minimum_robot_distance": null,
+        "request_to_assignment_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "queue_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "execution_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "completion_s": {
+          "n": 1,
+          "mean": 5.45215993400052,
+          "median": 5.45215993400052,
+          "min": 5.45215993400052,
+          "max": 5.45215993400052,
+          "stddev": null,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        },
+        "successful_completion_s": {
+          "n": 1,
+          "mean": 5.45215993400052,
+          "median": 5.45215993400052,
+          "min": 5.45215993400052,
+          "max": 5.45215993400052,
+          "stddev": null,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        },
+        "cancel_to_terminal_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "cancel_to_stop_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "fault_detection_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "recovery_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "action_execution_s": {
+          "n": 1,
+          "mean": 3.7109300679994703,
+          "median": 3.7109300679994703,
+          "min": 3.7109300679994703,
+          "max": 3.7109300679994703,
+          "stddev": null,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        }
+      },
+      "robots": {
+        "robot1": {
+          "tasks": null,
+          "requested_tasks": 1,
+          "sampled_path_tasks": 1,
+          "path_distance": 3.0,
+          "wait_duration": null,
+          "utilization": null
+        }
+      },
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "diagnostics": {},
+      "verifications": [],
+      "duration_clock": "monotonic"
+    },
+    {
+      "metadata": {
+        "run_id": "s02-fsm-97b7eaadd652",
+        "scenario_id": "S02",
+        "backend": "fsm",
+        "environment": "fake",
+        "evidence_type": "fake_e2e",
+        "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+        "config_id": "s02-319196262f98e6f4",
+        "robot_count": 1,
+        "measurement_stage": "preliminary"
+      },
+      "metrics": {
+        "negotiations": null,
+        "yields": null,
+        "waits": null,
+        "lane_closures": null,
+        "collisions": null,
+        "risks": null,
+        "duplicate_executions": null,
+        "state_confusions": null,
+        "zone_locks": null,
+        "zone_unlocks": null,
+        "readiness_s": 7.390972461999809,
+        "requests": 3,
+        "canceled": 0,
+        "failure": 0,
+        "success": 3,
+        "timeout": 0,
+        "unfinished": 0,
+        "success_rate": 1.0,
+        "post_fault_success_rate": null,
+        "makespan_s": 13.994516644000214,
+        "throughput_tasks_s": 0.214369676089254,
+        "distribution_stddev": null,
+        "minimum_robot_distance": null,
+        "request_to_assignment_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "queue_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "execution_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "completion_s": {
+          "n": 3,
+          "mean": 3.994777126333853,
+          "median": 3.9926762080003755,
+          "min": 3.9921004020006876,
+          "max": 3.999554769000497,
+          "stddev": 0.004147564372607,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        },
+        "successful_completion_s": {
+          "n": 3,
+          "mean": 3.994777126333853,
+          "median": 3.9926762080003755,
+          "min": 3.9921004020006876,
+          "max": 3.999554769000497,
+          "stddev": 0.004147564372607,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        },
+        "cancel_to_terminal_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "cancel_to_stop_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "fault_detection_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "recovery_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "action_execution_s": {
+          "n": 3,
+          "mean": 3.706517350666824,
+          "median": 3.706282688000101,
+          "min": 3.7055691140003546,
+          "max": 3.7077002500000162,
+          "stddev": 0.0010847742104366932,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        }
+      },
+      "robots": {
+        "robot1": {
+          "tasks": null,
+          "requested_tasks": 3,
+          "sampled_path_tasks": 3,
+          "path_distance": 8.756756756756758,
+          "wait_duration": null,
+          "utilization": null
+        }
+      },
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "diagnostics": {},
+      "verifications": [],
+      "duration_clock": "monotonic"
+    },
+    {
+      "metadata": {
+        "run_id": "s02-rmf-2b4579cff350",
+        "scenario_id": "S02",
+        "backend": "rmf",
+        "environment": "fake",
+        "evidence_type": "fake_e2e",
+        "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+        "config_id": "s02-319196262f98e6f4",
+        "robot_count": 1,
+        "measurement_stage": "preliminary"
+      },
+      "metrics": {
+        "negotiations": null,
+        "yields": null,
+        "waits": null,
+        "lane_closures": null,
+        "collisions": null,
+        "risks": null,
+        "duplicate_executions": null,
+        "state_confusions": null,
+        "zone_locks": null,
+        "zone_unlocks": null,
+        "readiness_s": 11.380153408999831,
+        "requests": 3,
+        "canceled": 0,
+        "failure": 0,
+        "success": 3,
+        "timeout": 0,
+        "unfinished": 0,
+        "success_rate": 1.0,
+        "post_fault_success_rate": null,
+        "makespan_s": 19.951592317000177,
+        "throughput_tasks_s": 0.1503639384934598,
+        "distribution_stddev": null,
+        "minimum_robot_distance": null,
+        "request_to_assignment_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "queue_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "execution_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "completion_s": {
+          "n": 3,
+          "mean": 5.950993163000021,
+          "median": 5.950397593000162,
+          "min": 5.949385003999851,
+          "max": 5.953196892000051,
+          "stddev": 0.001974500000016999,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        },
+        "successful_completion_s": {
+          "n": 3,
+          "mean": 5.950993163000021,
+          "median": 5.950397593000162,
+          "min": 5.949385003999851,
+          "max": 5.953196892000051,
+          "stddev": 0.001974500000016999,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        },
+        "cancel_to_terminal_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "cancel_to_stop_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "fault_detection_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "recovery_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "action_execution_s": {
+          "n": 3,
+          "mean": 3.707336405333384,
+          "median": 3.7076253679997535,
+          "min": 3.705625209000573,
+          "max": 3.708758638999825,
+          "stddev": 0.0015865750713313647,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        }
+      },
+      "robots": {
+        "robot1": {
+          "tasks": null,
+          "requested_tasks": 3,
+          "sampled_path_tasks": 3,
+          "path_distance": 9.0,
+          "wait_duration": null,
+          "utilization": null
+        }
+      },
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "diagnostics": {},
+      "verifications": [],
+      "duration_clock": "monotonic"
+    },
+    {
+      "metadata": {
+        "run_id": "s03-fsm-0bdd8c93096e",
+        "scenario_id": "S03",
+        "backend": "fsm",
+        "environment": "fake",
+        "evidence_type": "fake_e2e",
+        "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+        "config_id": "s03-319196262f98e6f4",
+        "robot_count": 2,
+        "measurement_stage": "preliminary"
+      },
+      "metrics": {
+        "negotiations": null,
+        "yields": null,
+        "waits": null,
+        "lane_closures": null,
+        "collisions": null,
+        "risks": null,
+        "duplicate_executions": null,
+        "state_confusions": null,
+        "zone_locks": null,
+        "zone_unlocks": null,
+        "readiness_s": 8.133942011000727,
+        "requests": 2,
+        "canceled": 0,
+        "failure": 0,
+        "success": 2,
+        "timeout": 0,
+        "unfinished": 0,
+        "success_rate": 1.0,
+        "post_fault_success_rate": null,
+        "makespan_s": 3.502467419999448,
+        "throughput_tasks_s": 0.5710260111428289,
+        "distribution_stddev": null,
+        "minimum_robot_distance": null,
+        "request_to_assignment_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "queue_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "execution_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "completion_s": {
+          "n": 2,
+          "mean": 3.502129163499376,
+          "median": 3.502129163499376,
+          "min": 3.501995889999307,
+          "max": 3.5022624369994446,
+          "stddev": 0.0001884771913021628,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        },
+        "successful_completion_s": {
+          "n": 2,
+          "mean": 3.502129163499376,
+          "median": 3.502129163499376,
+          "min": 3.501995889999307,
+          "max": 3.5022624369994446,
+          "stddev": 0.0001884771913021628,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        },
+        "cancel_to_terminal_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "cancel_to_stop_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "fault_detection_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "recovery_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "action_execution_s": {
+          "n": 2,
+          "mean": 3.2066519250001875,
+          "median": 3.2066519250001875,
+          "min": 3.206605798000055,
+          "max": 3.20669805200032,
+          "stddev": 6.523342917882706e-05,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        }
+      },
+      "robots": {
+        "robot1": {
+          "tasks": null,
+          "requested_tasks": 1,
+          "sampled_path_tasks": 1,
+          "path_distance": 2.5187500000000007,
+          "wait_duration": null,
+          "utilization": null
+        },
+        "robot2": {
+          "tasks": null,
+          "requested_tasks": 1,
+          "sampled_path_tasks": 1,
+          "path_distance": 2.5187500000000007,
+          "wait_duration": null,
+          "utilization": null
+        }
+      },
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "diagnostics": {},
+      "verifications": [
+        {
+          "backend": "fsm",
+          "check": "parallel_action_overlap",
+          "clock_epoch": 0,
+          "clock_type": "monotonic",
+          "config_id": "s03-319196262f98e6f4",
+          "environment": "fake",
+          "event_type": "verification",
+          "evidence_type": "fake_e2e",
+          "measurement_stage": "preliminary",
+          "robot_count": 2,
+          "run_id": "s03-fsm-0bdd8c93096e",
+          "scenario_id": "S03",
+          "schema_version": 1,
+          "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+          "status": "pass",
+          "timestamp": 7660.343098548
+        }
+      ],
+      "duration_clock": "monotonic"
+    },
+    {
+      "metadata": {
+        "run_id": "s08-fsm-8e978726edb3",
+        "scenario_id": "S08",
+        "backend": "fsm",
+        "environment": "fake",
+        "evidence_type": "fake_e2e",
+        "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+        "config_id": "s08-319196262f98e6f4",
+        "robot_count": 1,
+        "measurement_stage": "preliminary"
+      },
+      "metrics": {
+        "negotiations": null,
+        "yields": null,
+        "waits": null,
+        "lane_closures": null,
+        "collisions": null,
+        "risks": null,
+        "duplicate_executions": null,
+        "state_confusions": null,
+        "zone_locks": null,
+        "zone_unlocks": null,
+        "readiness_s": 13.13382621799974,
+        "requests": 1,
+        "canceled": 0,
+        "failure": 0,
+        "success": 1,
+        "timeout": 0,
+        "unfinished": 0,
+        "success_rate": 1.0,
+        "post_fault_success_rate": 1,
+        "makespan_s": 3.9979066770001737,
+        "throughput_tasks_s": 0.2501309011921082,
+        "distribution_stddev": null,
+        "minimum_robot_distance": null,
+        "request_to_assignment_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "queue_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "execution_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "completion_s": {
+          "n": 1,
+          "mean": 3.9979066770001737,
+          "median": 3.9979066770001737,
+          "min": 3.9979066770001737,
+          "max": 3.9979066770001737,
+          "stddev": null,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        },
+        "successful_completion_s": {
+          "n": 1,
+          "mean": 3.9979066770001737,
+          "median": 3.9979066770001737,
+          "min": 3.9979066770001737,
+          "max": 3.9979066770001737,
+          "stddev": null,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        },
+        "cancel_to_terminal_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "cancel_to_stop_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "fault_detection_s": {
+          "n": 1,
+          "mean": 1.8546201499993913,
+          "median": 1.8546201499993913,
+          "min": 1.8546201499993913,
+          "max": 1.8546201499993913,
+          "stddev": null,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        },
+        "recovery_s": {
+          "n": 1,
+          "mean": 3.592996934000439,
+          "median": 3.592996934000439,
+          "min": 3.592996934000439,
+          "max": 3.592996934000439,
+          "stddev": null,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        },
+        "action_execution_s": {
+          "n": 1,
+          "mean": 3.707806213999902,
+          "median": 3.707806213999902,
+          "min": 3.707806213999902,
+          "max": 3.707806213999902,
+          "stddev": null,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        }
+      },
+      "robots": {
+        "robot1": {
+          "tasks": null,
+          "requested_tasks": 1,
+          "sampled_path_tasks": 1,
+          "path_distance": 3.0,
+          "wait_duration": null,
+          "utilization": null
+        }
+      },
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "diagnostics": {},
+      "verifications": [],
+      "duration_clock": "monotonic"
+    },
+    {
+      "metadata": {
+        "run_id": "s08-rmf-fda8e62e3bee",
+        "scenario_id": "S08",
+        "backend": "rmf",
+        "environment": "fake",
+        "evidence_type": "fake_e2e",
+        "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+        "config_id": "s08-319196262f98e6f4",
+        "robot_count": 1,
+        "measurement_stage": "preliminary"
+      },
+      "metrics": {
+        "negotiations": null,
+        "yields": null,
+        "waits": null,
+        "lane_closures": null,
+        "collisions": null,
+        "risks": null,
+        "duplicate_executions": null,
+        "state_confusions": null,
+        "zone_locks": null,
+        "zone_unlocks": null,
+        "readiness_s": 17.265617601000486,
+        "requests": 1,
+        "canceled": 0,
+        "failure": 0,
+        "success": 1,
+        "timeout": 0,
+        "unfinished": 0,
+        "success_rate": 1.0,
+        "post_fault_success_rate": 1,
+        "makespan_s": 6.192092280999532,
+        "throughput_tasks_s": 0.16149630118861524,
+        "distribution_stddev": null,
+        "minimum_robot_distance": null,
+        "request_to_assignment_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "queue_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "execution_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "completion_s": {
+          "n": 1,
+          "mean": 6.192092280999532,
+          "median": 6.192092280999532,
+          "min": 6.192092280999532,
+          "max": 6.192092280999532,
+          "stddev": null,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        },
+        "successful_completion_s": {
+          "n": 1,
+          "mean": 6.192092280999532,
+          "median": 6.192092280999532,
+          "min": 6.192092280999532,
+          "max": 6.192092280999532,
+          "stddev": null,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        },
+        "cancel_to_terminal_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "cancel_to_stop_s": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "max": null,
+          "stddev": null,
+          "clock": null
+        },
+        "fault_detection_s": {
+          "n": 1,
+          "mean": 1.4525746649997018,
+          "median": 1.4525746649997018,
+          "min": 1.4525746649997018,
+          "max": 1.4525746649997018,
+          "stddev": null,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        },
+        "recovery_s": {
+          "n": 1,
+          "mean": 4.804706897999495,
+          "median": 4.804706897999495,
+          "min": 4.804706897999495,
+          "max": 4.804706897999495,
+          "stddev": null,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        },
+        "action_execution_s": {
+          "n": 1,
+          "mean": 3.7068649550001282,
+          "median": 3.7068649550001282,
+          "min": 3.7068649550001282,
+          "max": 3.7068649550001282,
+          "stddev": null,
+          "clock": [
+            "monotonic",
+            0
+          ]
+        }
+      },
+      "robots": {
+        "robot1": {
+          "tasks": null,
+          "requested_tasks": 1,
+          "sampled_path_tasks": 1,
+          "path_distance": 3.0,
+          "wait_duration": null,
+          "utilization": null
+        }
+      },
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "diagnostics": {},
+      "verifications": [],
+      "duration_clock": "monotonic"
+    }
+  ],
+  "comparisons": [
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "action_execution_s",
+      "fsm": {
+        "n": 1,
+        "mean": 3.706530746999306,
+        "median": 3.706530746999306,
+        "min": 3.706530746999306,
+        "max": 3.706530746999306,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 3.7109300679994703,
+        "median": 3.7109300679994703,
+        "min": 3.7109300679994703,
+        "max": 3.7109300679994703,
+        "stddev": null
+      },
+      "delta": 0.004399321000164491,
+      "percent": 0.11869106991021314,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "cancel_to_stop_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "cancel_to_terminal_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "canceled",
+      "fsm": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "delta": 0,
+      "percent": null,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "collisions",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "completion_s",
+      "fsm": {
+        "n": 1,
+        "mean": 3.999617446999764,
+        "median": 3.999617446999764,
+        "min": 3.999617446999764,
+        "max": 3.999617446999764,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 5.45215993400052,
+        "median": 5.45215993400052,
+        "min": 5.45215993400052,
+        "max": 5.45215993400052,
+        "stddev": null
+      },
+      "delta": 1.4525424870007555,
+      "percent": 36.31703547273883,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "distribution_stddev",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "duplicate_executions",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "execution_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "failure",
+      "fsm": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "delta": 0,
+      "percent": null,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "fault_detection_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "lane_closures",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "makespan_s",
+      "fsm": {
+        "n": 1,
+        "mean": 3.999617446999764,
+        "median": 3.999617446999764,
+        "min": 3.999617446999764,
+        "max": 3.999617446999764,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 5.45215993400052,
+        "median": 5.45215993400052,
+        "min": 5.45215993400052,
+        "max": 5.45215993400052,
+        "stddev": null
+      },
+      "delta": 1.4525424870007555,
+      "percent": 36.31703547273883,
+      "verdict": "FSM \uc9c0\ud45c \uc6b0\uc138"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "minimum_robot_distance",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "negotiations",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "post_fault_success_rate",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "queue_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "readiness_s",
+      "fsm": {
+        "n": 1,
+        "mean": 7.714523860000554,
+        "median": 7.714523860000554,
+        "min": 7.714523860000554,
+        "max": 7.714523860000554,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 11.109611873000176,
+        "median": 11.109611873000176,
+        "min": 11.109611873000176,
+        "max": 11.109611873000176,
+        "stddev": null
+      },
+      "delta": 3.395088012999622,
+      "percent": 44.00904157679769,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "recovery_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "request_to_assignment_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "requests",
+      "fsm": {
+        "n": 1,
+        "mean": 1,
+        "median": 1,
+        "min": 1,
+        "max": 1,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 1,
+        "median": 1,
+        "min": 1,
+        "max": 1,
+        "stddev": null
+      },
+      "delta": 0,
+      "percent": 0.0,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "risks",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "state_confusions",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "success",
+      "fsm": {
+        "n": 1,
+        "mean": 1,
+        "median": 1,
+        "min": 1,
+        "max": 1,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 1,
+        "median": 1,
+        "min": 1,
+        "max": 1,
+        "stddev": null
+      },
+      "delta": 0,
+      "percent": 0.0,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "success_rate",
+      "fsm": {
+        "n": 1,
+        "mean": 1.0,
+        "median": 1.0,
+        "min": 1.0,
+        "max": 1.0,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 1.0,
+        "median": 1.0,
+        "min": 1.0,
+        "max": 1.0,
+        "stddev": null
+      },
+      "delta": 0.0,
+      "percent": 0.0,
+      "verdict": "\ub3d9\uc77c"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "successful_completion_s",
+      "fsm": {
+        "n": 1,
+        "mean": 3.999617446999764,
+        "median": 3.999617446999764,
+        "min": 3.999617446999764,
+        "max": 3.999617446999764,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 5.45215993400052,
+        "median": 5.45215993400052,
+        "min": 5.45215993400052,
+        "max": 5.45215993400052,
+        "stddev": null
+      },
+      "delta": 1.4525424870007555,
+      "percent": 36.31703547273883,
+      "verdict": "FSM \uc9c0\ud45c \uc6b0\uc138"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "throughput_tasks_s",
+      "fsm": {
+        "n": 1,
+        "mean": 0.2500239118494022,
+        "median": 0.2500239118494022,
+        "min": 0.2500239118494022,
+        "max": 0.2500239118494022,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 0.18341354841112492,
+        "median": 0.18341354841112492,
+        "min": 0.18341354841112492,
+        "max": 0.18341354841112492,
+        "stddev": null
+      },
+      "delta": -0.06661036343827728,
+      "percent": -26.6415971758729,
+      "verdict": "FSM \uc9c0\ud45c \uc6b0\uc138"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "timeout",
+      "fsm": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "delta": 0,
+      "percent": null,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "unfinished",
+      "fsm": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "delta": 0,
+      "percent": null,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "waits",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "yields",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "zone_locks",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 1,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S01",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s01-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "zone_unlocks",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "action_execution_s",
+      "fsm": {
+        "n": 1,
+        "mean": 3.706517350666824,
+        "median": 3.706517350666824,
+        "min": 3.706517350666824,
+        "max": 3.706517350666824,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 3.707336405333384,
+        "median": 3.707336405333384,
+        "min": 3.707336405333384,
+        "max": 3.707336405333384,
+        "stddev": null
+      },
+      "delta": 0.0008190546665600706,
+      "percent": 0.02209768872153581,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "cancel_to_stop_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "cancel_to_terminal_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "canceled",
+      "fsm": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "delta": 0,
+      "percent": null,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "collisions",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "completion_s",
+      "fsm": {
+        "n": 1,
+        "mean": 3.994777126333853,
+        "median": 3.994777126333853,
+        "min": 3.994777126333853,
+        "max": 3.994777126333853,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 5.950993163000021,
+        "median": 5.950993163000021,
+        "min": 5.950993163000021,
+        "max": 5.950993163000021,
+        "stddev": null
+      },
+      "delta": 1.9562160366661678,
+      "percent": 48.96934108715736,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "distribution_stddev",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "duplicate_executions",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "execution_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "failure",
+      "fsm": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "delta": 0,
+      "percent": null,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "fault_detection_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "lane_closures",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "makespan_s",
+      "fsm": {
+        "n": 1,
+        "mean": 13.994516644000214,
+        "median": 13.994516644000214,
+        "min": 13.994516644000214,
+        "max": 13.994516644000214,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 19.951592317000177,
+        "median": 19.951592317000177,
+        "min": 19.951592317000177,
+        "max": 19.951592317000177,
+        "stddev": null
+      },
+      "delta": 5.957075672999963,
+      "percent": 42.56721274867257,
+      "verdict": "FSM \uc9c0\ud45c \uc6b0\uc138"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "minimum_robot_distance",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "negotiations",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "post_fault_success_rate",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "queue_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "readiness_s",
+      "fsm": {
+        "n": 1,
+        "mean": 7.390972461999809,
+        "median": 7.390972461999809,
+        "min": 7.390972461999809,
+        "max": 7.390972461999809,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 11.380153408999831,
+        "median": 11.380153408999831,
+        "min": 11.380153408999831,
+        "max": 11.380153408999831,
+        "stddev": null
+      },
+      "delta": 3.9891809470000226,
+      "percent": 53.973695173539475,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "recovery_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "request_to_assignment_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "requests",
+      "fsm": {
+        "n": 1,
+        "mean": 3,
+        "median": 3,
+        "min": 3,
+        "max": 3,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 3,
+        "median": 3,
+        "min": 3,
+        "max": 3,
+        "stddev": null
+      },
+      "delta": 0,
+      "percent": 0.0,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "risks",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "state_confusions",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "success",
+      "fsm": {
+        "n": 1,
+        "mean": 3,
+        "median": 3,
+        "min": 3,
+        "max": 3,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 3,
+        "median": 3,
+        "min": 3,
+        "max": 3,
+        "stddev": null
+      },
+      "delta": 0,
+      "percent": 0.0,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "success_rate",
+      "fsm": {
+        "n": 1,
+        "mean": 1.0,
+        "median": 1.0,
+        "min": 1.0,
+        "max": 1.0,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 1.0,
+        "median": 1.0,
+        "min": 1.0,
+        "max": 1.0,
+        "stddev": null
+      },
+      "delta": 0.0,
+      "percent": 0.0,
+      "verdict": "\ub3d9\uc77c"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "successful_completion_s",
+      "fsm": {
+        "n": 1,
+        "mean": 3.994777126333853,
+        "median": 3.994777126333853,
+        "min": 3.994777126333853,
+        "max": 3.994777126333853,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 5.950993163000021,
+        "median": 5.950993163000021,
+        "min": 5.950993163000021,
+        "max": 5.950993163000021,
+        "stddev": null
+      },
+      "delta": 1.9562160366661678,
+      "percent": 48.96934108715736,
+      "verdict": "FSM \uc9c0\ud45c \uc6b0\uc138"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "throughput_tasks_s",
+      "fsm": {
+        "n": 1,
+        "mean": 0.214369676089254,
+        "median": 0.214369676089254,
+        "min": 0.214369676089254,
+        "max": 0.214369676089254,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 0.1503639384934598,
+        "median": 0.1503639384934598,
+        "min": 0.1503639384934598,
+        "max": 0.1503639384934598,
+        "stddev": null
+      },
+      "delta": -0.0640057375957942,
+      "percent": -29.857645336528403,
+      "verdict": "FSM \uc9c0\ud45c \uc6b0\uc138"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "timeout",
+      "fsm": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "delta": 0,
+      "percent": null,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "unfinished",
+      "fsm": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "delta": 0,
+      "percent": null,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "waits",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "yields",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "zone_locks",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 2,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S02",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s02-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "zone_unlocks",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "action_execution_s",
+      "fsm": {
+        "n": 1,
+        "mean": 3.2066519250001875,
+        "median": 3.2066519250001875,
+        "min": 3.2066519250001875,
+        "max": 3.2066519250001875,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "cancel_to_stop_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "cancel_to_terminal_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "canceled",
+      "fsm": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "collisions",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "completion_s",
+      "fsm": {
+        "n": 1,
+        "mean": 3.502129163499376,
+        "median": 3.502129163499376,
+        "min": 3.502129163499376,
+        "max": 3.502129163499376,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "distribution_stddev",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "duplicate_executions",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "execution_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "failure",
+      "fsm": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "fault_detection_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "lane_closures",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "makespan_s",
+      "fsm": {
+        "n": 1,
+        "mean": 3.502467419999448,
+        "median": 3.502467419999448,
+        "min": 3.502467419999448,
+        "max": 3.502467419999448,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "minimum_robot_distance",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "negotiations",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "post_fault_success_rate",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "queue_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "readiness_s",
+      "fsm": {
+        "n": 1,
+        "mean": 8.133942011000727,
+        "median": 8.133942011000727,
+        "min": 8.133942011000727,
+        "max": 8.133942011000727,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "recovery_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "request_to_assignment_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "requests",
+      "fsm": {
+        "n": 1,
+        "mean": 2,
+        "median": 2,
+        "min": 2,
+        "max": 2,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "risks",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "state_confusions",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "success",
+      "fsm": {
+        "n": 1,
+        "mean": 2,
+        "median": 2,
+        "min": 2,
+        "max": 2,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "success_rate",
+      "fsm": {
+        "n": 1,
+        "mean": 1.0,
+        "median": 1.0,
+        "min": 1.0,
+        "max": 1.0,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "successful_completion_s",
+      "fsm": {
+        "n": 1,
+        "mean": 3.502129163499376,
+        "median": 3.502129163499376,
+        "min": 3.502129163499376,
+        "max": 3.502129163499376,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "throughput_tasks_s",
+      "fsm": {
+        "n": 1,
+        "mean": 0.5710260111428289,
+        "median": 0.5710260111428289,
+        "min": 0.5710260111428289,
+        "max": 0.5710260111428289,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "timeout",
+      "fsm": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "unfinished",
+      "fsm": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "waits",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "yields",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "zone_locks",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 3,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S03",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s03-319196262f98e6f4",
+      "robot_count": 2,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "zone_unlocks",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "action_execution_s",
+      "fsm": {
+        "n": 1,
+        "mean": 3.707806213999902,
+        "median": 3.707806213999902,
+        "min": 3.707806213999902,
+        "max": 3.707806213999902,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 3.7068649550001282,
+        "median": 3.7068649550001282,
+        "min": 3.7068649550001282,
+        "max": 3.7068649550001282,
+        "stddev": null
+      },
+      "delta": -0.0009412589997737086,
+      "percent": -0.025385873625749674,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "cancel_to_stop_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "cancel_to_terminal_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "canceled",
+      "fsm": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "delta": 0,
+      "percent": null,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "collisions",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "completion_s",
+      "fsm": {
+        "n": 1,
+        "mean": 3.9979066770001737,
+        "median": 3.9979066770001737,
+        "min": 3.9979066770001737,
+        "max": 3.9979066770001737,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 6.192092280999532,
+        "median": 6.192092280999532,
+        "min": 6.192092280999532,
+        "max": 6.192092280999532,
+        "stddev": null
+      },
+      "delta": 2.194185603999358,
+      "percent": 54.88336225111097,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "distribution_stddev",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "duplicate_executions",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "execution_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "failure",
+      "fsm": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "delta": 0,
+      "percent": null,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "fault_detection_s",
+      "fsm": {
+        "n": 1,
+        "mean": 1.8546201499993913,
+        "median": 1.8546201499993913,
+        "min": 1.8546201499993913,
+        "max": 1.8546201499993913,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 1.4525746649997018,
+        "median": 1.4525746649997018,
+        "min": 1.4525746649997018,
+        "max": 1.4525746649997018,
+        "stddev": null
+      },
+      "delta": -0.4020454849996895,
+      "percent": -21.67805008480154,
+      "verdict": "RMF \uc9c0\ud45c \uac1c\uc120"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "lane_closures",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "makespan_s",
+      "fsm": {
+        "n": 1,
+        "mean": 3.9979066770001737,
+        "median": 3.9979066770001737,
+        "min": 3.9979066770001737,
+        "max": 3.9979066770001737,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 6.192092280999532,
+        "median": 6.192092280999532,
+        "min": 6.192092280999532,
+        "max": 6.192092280999532,
+        "stddev": null
+      },
+      "delta": 2.194185603999358,
+      "percent": 54.88336225111097,
+      "verdict": "FSM \uc9c0\ud45c \uc6b0\uc138"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "minimum_robot_distance",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "negotiations",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "post_fault_success_rate",
+      "fsm": {
+        "n": 1,
+        "mean": 1,
+        "median": 1,
+        "min": 1,
+        "max": 1,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 1,
+        "median": 1,
+        "min": 1,
+        "max": 1,
+        "stddev": null
+      },
+      "delta": 0,
+      "percent": 0.0,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "queue_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "readiness_s",
+      "fsm": {
+        "n": 1,
+        "mean": 13.13382621799974,
+        "median": 13.13382621799974,
+        "min": 13.13382621799974,
+        "max": 13.13382621799974,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 17.265617601000486,
+        "median": 17.265617601000486,
+        "min": 17.265617601000486,
+        "max": 17.265617601000486,
+        "stddev": null
+      },
+      "delta": 4.1317913830007456,
+      "percent": 31.459159839789706,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "recovery_s",
+      "fsm": {
+        "n": 1,
+        "mean": 3.592996934000439,
+        "median": 3.592996934000439,
+        "min": 3.592996934000439,
+        "max": 3.592996934000439,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 4.804706897999495,
+        "median": 4.804706897999495,
+        "min": 4.804706897999495,
+        "max": 4.804706897999495,
+        "stddev": null
+      },
+      "delta": 1.2117099639990556,
+      "percent": 33.7242136928277,
+      "verdict": "FSM \uc9c0\ud45c \uc6b0\uc138"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "request_to_assignment_s",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "requests",
+      "fsm": {
+        "n": 1,
+        "mean": 1,
+        "median": 1,
+        "min": 1,
+        "max": 1,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 1,
+        "median": 1,
+        "min": 1,
+        "max": 1,
+        "stddev": null
+      },
+      "delta": 0,
+      "percent": 0.0,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "risks",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "state_confusions",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "success",
+      "fsm": {
+        "n": 1,
+        "mean": 1,
+        "median": 1,
+        "min": 1,
+        "max": 1,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 1,
+        "median": 1,
+        "min": 1,
+        "max": 1,
+        "stddev": null
+      },
+      "delta": 0,
+      "percent": 0.0,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "success_rate",
+      "fsm": {
+        "n": 1,
+        "mean": 1.0,
+        "median": 1.0,
+        "min": 1.0,
+        "max": 1.0,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 1.0,
+        "median": 1.0,
+        "min": 1.0,
+        "max": 1.0,
+        "stddev": null
+      },
+      "delta": 0.0,
+      "percent": 0.0,
+      "verdict": "\ub3d9\uc77c"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "successful_completion_s",
+      "fsm": {
+        "n": 1,
+        "mean": 3.9979066770001737,
+        "median": 3.9979066770001737,
+        "min": 3.9979066770001737,
+        "max": 3.9979066770001737,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 6.192092280999532,
+        "median": 6.192092280999532,
+        "min": 6.192092280999532,
+        "max": 6.192092280999532,
+        "stddev": null
+      },
+      "delta": 2.194185603999358,
+      "percent": 54.88336225111097,
+      "verdict": "FSM \uc9c0\ud45c \uc6b0\uc138"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "throughput_tasks_s",
+      "fsm": {
+        "n": 1,
+        "mean": 0.2501309011921082,
+        "median": 0.2501309011921082,
+        "min": 0.2501309011921082,
+        "max": 0.2501309011921082,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 0.16149630118861524,
+        "median": 0.16149630118861524,
+        "min": 0.16149630118861524,
+        "max": 0.16149630118861524,
+        "stddev": null
+      },
+      "delta": -0.08863460000349294,
+      "percent": -35.4352859167204,
+      "verdict": "FSM \uc9c0\ud45c \uc6b0\uc138"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "timeout",
+      "fsm": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "delta": 0,
+      "percent": null,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "unfinished",
+      "fsm": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "stddev": null
+      },
+      "delta": 0,
+      "percent": null,
+      "verdict": "\uad00\uce21\uac12"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "waits",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "yields",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "zone_locks",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    },
+    {
+      "group": 4,
+      "evidence_type": "fake_e2e",
+      "environment": "fake",
+      "scenario_id": "S08",
+      "source_sha": "564c44079486e7fce3ea0822ba70bdafc59d9628+aadd520012ce6c6515374e33e7d54c4603d1cc24",
+      "config_id": "s08-319196262f98e6f4",
+      "robot_count": 1,
+      "clocks": [
+        [
+          "monotonic",
+          0
+        ]
+      ],
+      "measurement_stage": "preliminary",
+      "metric": "zone_unlocks",
+      "fsm": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "rmf": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "max": null,
+        "stddev": null
+      },
+      "delta": null,
+      "percent": null,
+      "verdict": "\ubbf8\uac80\uc99d"
+    }
+  ]
+}

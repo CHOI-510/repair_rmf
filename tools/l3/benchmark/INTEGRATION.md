@@ -50,4 +50,4 @@ python3 tools/l3/benchmark/collect.py --metadata "$RUN_DIR/isaac.metadata.json" 
   --clock --odom-topic odom --seconds 180
 ```
 
-두 대 실험에서는 `--robot robot2`를 추가한다. 실제 odom topic이 다르면 `--odom-topic`에 로봇 상대 이름을 전달한다. 최종 승인 조건에서 수집하는 경우 메타데이터의 `measurement_stage`를 `final`로 설정한다.
+collector는 관제 상태 전이와 RMF relay의 booking 상태도 관측 이벤트로 저장한다. 관제의 표시 OFFLINE은 fault_id가 연결되기 전까지 복구 지표에 사용하지 않는다. 두 대 실험에서는 `--robot robot2`를 추가한다. 실제 odom topic이 다르면 `--odom-topic`에 로봇 상대 이름을 전달한다. 최종 승인 조건에서 수집하는 경우 메타데이터의 `measurement_stage`를 `final`로 설정한다.

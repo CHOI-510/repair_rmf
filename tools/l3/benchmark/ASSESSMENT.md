@@ -22,3 +22,5 @@
 | L3 | 자동 배정, Compose 및 로봇 수 확장 미검증 |
 
 관측된 기능 근거는 Fake 소환·복귀·비상정지·재개와 Isaac pose 관측이다. RMF 협상과 자동 배정의 효과는 설계상 기대다. 단일 로봇에서도 추가 프로세스가 필요하며 지연 및 운영 비용은 별도 계측한다. 근거는 기준 SHA의 `docs/SESSION_2026-12-12.md`, `docs/LEVEL1_HANDOFF.md`, `docs/analysis/REPORT.md`다.
+
+2차 CPU/Fake에서는 S02 연속 소환과 S08 유휴 offline 후 복구를 두 backend에서 예비 확인했다. S03은 FSM의 두 개 독립 경로가 시험 범위다. RMF S03 및 공통 작업 취소 S07은 통합 선행 조건 대기다. 최신 실행 판정과 수치는 같은 폴더의 REPORT.md와 2차 manifest를 참조한다.

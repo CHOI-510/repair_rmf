@@ -28,11 +28,15 @@ def subscribe_telemetry(node, observe, robots, with_clock, odom_topic):
     from geometry_msgs.msg import PoseWithCovarianceStamped
     from nav_msgs.msg import Odometry
     from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
+    from repair_interfaces.msg import SystemStatus
     from rosgraph_msgs.msg import Clock
+    from std_msgs.msg import String
     from tf2_msgs.msg import TFMessage
 
     latched = QoSProfile(depth=50, durability=DurabilityPolicy.TRANSIENT_LOCAL)
     epoch = ClockEpoch()
+    previous_robots = {}
+    previous_bookings = {}
 
     def clock_sample(msg):
         value = stamp(msg.clock)
@@ -55,6 +59,33 @@ def subscribe_telemetry(node, observe, robots, with_clock, odom_topic):
                     goal_uuid=bytes(status.goal_info.goal_id.uuid).hex(),
                     goal_source_stamp_s=stamp(status.goal_info.stamp))
 
+    def system(msg):
+        for robot in msg.robots:
+            if robot.robot_id not in robots:
+                continue
+            observation = (robot.state, robot.task_id, robot.location)
+            if previous_robots.get(robot.robot_id) != observation:
+                previous_robots[robot.robot_id] = observation
+                observe("control_observation", robot_id=robot.robot_id, control_task_id=robot.task_id,
+                        robot_state=robot.state, offline=robot.state == robot.OFFLINE,
+                        location=robot.location)
+
+    def relay(msg):
+        try:
+            payload = json.loads(msg.data)
+            booking = payload["booking"]["id"]
+            assigned = payload.get("assigned_to") or {}
+            state = (payload.get("status"), payload.get("active_phase"), assigned.get("name"))
+            if previous_bookings.get(booking) != state:
+                previous_bookings[booking] = state
+                observe("rmf_task_state", backend_task_id=booking, backend_status=state[0],
+                        activity_id=state[1], robot_id=state[2])
+        except (ValueError, TypeError, KeyError, AttributeError):
+            node.get_logger().warning("Unrecognized RMF task-state observation")
+
+    if robots:
+        node.create_subscription(SystemStatus, "/control/status", system, qos_profile_sensor_data)
+        node.create_subscription(String, "/repair_rmf/task_states", relay, latched)
     if with_clock:
         node.create_subscription(Clock, "/clock", clock_sample, qos_profile_sensor_data)
     for robot in robots:
@@ -120,7 +151,8 @@ def main():
                       "clock_epoch": 0, **fields})
 
             node.create_subscription(String, args.topic, receive, qos_profile_sensor_data)
-            subscribe_telemetry(node, observe, args.robot, args.clock, args.odom_topic)
+            if args.robot or args.clock:
+                subscribe_telemetry(node, observe, args.robot, args.clock, args.odom_topic)
             deadline = time.monotonic() + args.seconds
             while rclpy.ok() and time.monotonic() < deadline:
                 rclpy.spin_once(node, timeout_sec=min(0.2, max(0.0, deadline - time.monotonic())))

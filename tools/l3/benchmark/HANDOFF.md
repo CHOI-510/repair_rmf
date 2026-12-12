@@ -12,3 +12,12 @@
 - 커밋 이력에서 파이프라인은 `3d205d7`, Fake 실행 및 passive 수집기는 `581f196`이다. 후속 증거 커밋을 포함한 현재 SHA는 `git rev-parse HEAD`로 확인한다.
 
 - RMF 참가자 파일을 실행별 디렉터리로 격리한 커밋은 `151617a`다. 최종 비교는 공통 DDS 안정화 단계까지 적용한 실행을 사용한다.
+
+## 2차 개발
+
+- 시작 커밋 `4cc869d`. 기존 S01 증거 폴더는 1차 결과이며 2차 자료와 독립적으로 사용한다. 확장 코드는 `1d76cbb`이며 최종 SHA는 `git log -1 --format=%H -- tools/l3/benchmark`에서 확인한다.
+- 이전 기준 소스의 로컬 ROS Jazzy 빌드를 재사용했다. 각 smoke와 blocked preflight는 별도 실행 ID로 기록했다. 단위 테스트 17개 PASS. 설정, 원본 stdout/stderr 및 이벤트는 실행 PC의 `/tmp/l3-bench-v2`에 있다. 다른 PC에서는 Git의 요약을 사용하거나 소스 SHA를 고정해 재실행한다.
+- 다음 작업은 통합 두 로봇 adapter/graph를 확보하고 S03 양쪽을 실행한 뒤, 공통 취소·정지 계약으로 S07을 연결하는 것이다. L2/L3의 독립 결과는 실제 관제 경로로 재측정한다. Isaac collector 구독은 승인된 Isaac 환경에서 점검한다.
+- `cd tools/l3/benchmark && python3 -B -m unittest discover -s tests -v`. [README](README.md)의 `run_fake.py --scenario S02` 절차로 재개한다. 통합 계측과 Isaac 명령은 [INTEGRATION](INTEGRATION.md)에 있다.
+- 2차 계측 실행은 S01/S02/S08 양쪽 PASS, S03 FSM PASS 및 RMF BLOCKED, S07 양쪽 BLOCKED. 최종 2차 비교 및 모든 시도 ID는 [2차 manifest](evidence/v2/manifest.json)에 있다.
+- 상세 단위 실행 원본은 `/tmp/l3-bench-v2/unit-ZSixZgLY`, 빈 도메인의 passive 구독 원본은 `/tmp/l3-bench-v2/collector-gXj8YC72`에 있다.

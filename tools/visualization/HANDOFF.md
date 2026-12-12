@@ -1,83 +1,71 @@
-# 12월 18일 시연 인수인계
+# 시각화 작업 종료 인수인계
 
-## 기준
+## 저장소 상태
 
-- repair_rmf 원격 HEAD `564c44079486e7fce3ea0822ba70bdafc59d9628`
-- 협동3 원격 `feat-26-rmf-level1` `aadd520012ce6c6515374e33e7d54c4603d1cc24`
-- Alpha OpenRMF_Jazzy_Demo 로컬 `e371435`
-- 입력 계약 확인 시 Codex 3 `3cada25584e95b7c75731daa7ec9f1825a92dab1`, Codex 4 `4cc869ddb673dbde062535f7b1ceb23b086d42be`
+- 브랜치 `agent/rmf-visualization`
+- Worktree `/home/eunjeong/repair_rmf_ws/worktrees/codex5`
+- 정리 시작 HEAD `171b6a76b2d9e7fd9551b30ae42a4e0dc9d1fe89`
+- 이 인수인계 커밋 후 원격과 동기화할 것. 이번 종료 작업에서는 push하지 않는다.
+- 변경 범위는 `tools/visualization/`뿐이다.
 
-## 시연 순서
+## 완료 작업
 
-1. [README](README.md)의 Fixture로 교통 및 Compose 흐름을 재생한다. 기본 주소는 `http://127.0.0.1:8155`. `--speed 0.5`로 발표 시간을 확보할 수 있다.
-2. 다른 탭 또는 다른 포트에서 정비소 지도 Replay를 띄운다. 임시 Fake graph/합성 pose 분류를 설명한다.
-3. Codex 3 task-client 결과와 Codex 4 metrics를 각각 Replay 및 비교 탭에 입력한다. 통합 시나리오 전체의 실측 결과로 확대 해석하지 않는다.
-4. 운영에 사용할 실시간 입력이 준비된 경우에만 Live로 전환한다. HTTP 연결, 각 pose의 나이, 작업 booking 상태, Schedule itinerary는 각각 확인한다. 민감정보와 원본 로그는 공유하지 않는다.
+읽기 전용 관측 Dashboard에 RMF Fleet 등록, Schedule 참가자, `/fleet_states`, `/lane_states`, 선택적 공식 Schedule WebSocket, task relay, 협동3 `/control/status`, L1/L2/L3 정규화 이벤트 입력을 연결했다. 실제 위치, Fleet 보고 위치, 계획 경로와 관측 trail을 따로 표시한다. stale/offline/clock reset, 지연 및 중복 이벤트를 처리한다. Benchmark `metrics.json`, `comparison.csv`, `manifest.json` 입력과 화면 내 Benchmark 링크를 준비했다. 정비소 map과 locations는 후보 형상으로 표시한다.
 
-## 이후 Live Isaac
+인수인계 세부 내용은 [통합 계약](INTEGRATION.md), 사용법은 [README](README.md), 실행 검증은 [REPORT](REPORT.md)에 있다.
 
-Isaac 팀이 독립 세션을 준비한 다음 observer만 연다. 지금은 Isaac, GPU, 실 장비를 기동하지 않았다. robot1 map→base_link와 초기 `/robot1/amcl_pose`, `/clock`을 확인하고 graph의 level과 waypoint 좌표를 대조한다. Isaac과 관측 프로세스가 같은 고립 도메인 155, LOCALHOST, RMW에 있어야 한다. 기존 검증은 도메인 141의 별도 기록이다. tf freshness에는 기존 `repair_rmf.tf_pose.attach()`를 사용한다. `repair_rmf` 패키지가 import 가능하도록 기존 설치 overlay를 source하거나 이 저장소 루트를 PYTHONPATH에 추가한다.
+## 검증 결과
+
+- 단위 및 HTTP 테스트 8개 PASS.
+- Chrome Fixture/Replay, 정비소 PGM 표시, Benchmark 보기, HTTP 중단 후 재연결 PASS.
+- 공식 Jazzy Dashboard 브라우저에서 Map/Robots/Tasks 화면 기동 PASS. 공식 UI의 협동3 live 데이터 표시는 미검증.
+- ROS domain 155에서 기존 S01 Fake runner로 robot1, 관제 snapshot, RMF 배정 및 완료 확인 PASS.
+- 기존 L2 disjoint runner에서 robot1/2의 실제 Fake 위치 변화와 완료 확인 PASS.
+- 격리 container에서 실제 Schedule WS itinerary 및 lane closure 우회 확인 PASS. graph는 L2 실험용이다.
+- 기존 L3 concurrent runner에서 두 로봇의 배정, Core queue, 취소/완료 수신 및 Chrome 실제 화면 표시 PASS.
+- ROS synthetic test에서 별도 namespace, 중복/지연 이벤트, stale 및 재연결 처리 PASS.
+
+## 미완료 및 해석 제한
+
+정비소 운영 graph의 실측 정합, 실제 교차로 협상·양보, 장비 인터락 및 잠금 producer, 협동3 전체 WorkRequest/장비 흐름, Isaac 실행 및 clock reset 통합 검증은 미완료다. Level 2 교차 시험은 협상 0건 및 Fake 간격 실패로 기록됐다. 이를 성공으로 표현하지 않는다. Lane closure는 계획 보고 상태이며 물리 정지 증거가 아니다. Benchmark 화면은 기존 산출물만 표시했고 새 비교 실험은 하지 않았다. Codex 4 반복 측정과 벽시계상 중첩 여부는 별도 원본 자료가 없어 확인하지 않았다.
+
+초기 Level 3 runner 종료에서 남은 Schedule 및 Dispatcher 자식은 실행 경로 확인 뒤 정리했다. 임시 runner를 직접 실행하도록 수정해 후속 Chrome 검증과 포트 회수를 확인했다. 공식 Web 및 도메인 검증용 임시 컨테이너/프로세스는 종료했다.
+
+## 다음 작업
+
+1. 운영에 사용할 실제 협동3 graph, 좌표, lane index와 map 정합을 검증한다.
+2. Claude 담당 adapter/relay에서 관제 요청 ID와 RMF booking ID, task 상태 및 backend를 명시적으로 연결한다.
+3. Codex 2 producer가 negotiation participant, yield 이유, closure, zone holder, reroute 근거를 제공할 때만 해당 실제 이벤트를 표시한다.
+4. 격리 Isaac 세션에서 초기 localization, TF 및 `/clock` freshness를 확인하고 관측 전용으로 실행한다.
+5. 공식 Dashboard가 협동3 Fleet/Task/map을 실제로 받는 별도 연결 시험과 시연용 권한 구성을 확인한다.
+
+## 실행 명령
+
+Fixture 기본 실행 및 종료는 다음과 같다.
 
 ```sh
-source /opt/ros/jazzy/setup.bash
-env -u FASTRTPS_DEFAULT_PROFILES_FILE -u FASTDDS_DEFAULT_PROFILES_FILE \
-  -u CYCLONEDDS_URI -u ROS_DISCOVERY_SERVER -u ROS_STATIC_PEERS \
-  ROS_DOMAIN_ID=155 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST \
-  RMW_IMPLEMENTATION=rmw_fastrtps_cpp PYTHONPATH="$PWD:${PYTHONPATH:-}" \
-  PYTHONDONTWRITEBYTECODE=1 python3 tools/visualization/serve.py \
-  --mode live-isaac --backend rmf --fleet repair --robots robot1 --level L1 \
-  --map "$HOME/3rd_project_ws/src/repair_project/repair_navigation/maps/shop.yaml" \
-  --graph /path/to/verified-isaac.graph.yaml
+PYTHONDONTWRITEBYTECODE=1 python3 tools/visualization/serve.py
+# http://127.0.0.1:8155
+# 종료: Ctrl+C
 ```
 
-계획이 공급되는 경우에만 표시된다. `--trajectory-port`는 격리된 Schedule visualizer가 준비되었을 때 추가한다. adapter는 관측 전용으로 유지한다. clock 정지 및 reset 후에도 초기 측위와 TF freshness를 다시 확인한다. 종료 후 이 관측 프로세스가 사라졌는지 확인한다.
-
-## 무거운 실행 재개 조건
-
-Benchmark 측정과 시간을 분리한다. Alpha의 고정 Docker 이미지와 기존 install을 재사용한다. Alpha 문서의 host-network 명령은 현재 155 실행과 직접 섞지 않는다. 포트, Compose/project 이름, 노드·컨테이너 이름, 외부 workspace, runtime 경로를 분리한 이후 공식 Office 전체 검증이 필요할 때 다음 순서로 해당 저장소의 옵션을 확인한다.
-
-```sh
-cd "$HOME/rmf_ws/OpenRMF_Jazzy_Demo"
-./scripts/run_demo.sh --help
-./scripts/validate.sh --help
-```
-
-Schedule instance 하나, 기존 CPU headless Office 환경, 별도 localhost API/Dashboard/trajectory 포트와 동일 ROS domain 및 clock이 필요하다. 프로젝트 고유 Docker 격리를 먼저 준비하고 Alpha 체크아웃의 `docs/RMF_WEB.md`의 `server_uri`와 bundle 점검을 적용한다. 준비된 분리 세션이 없으면 보조 창 Fixture와 Replay를 사용한다.
-
-정비소 실제 주행 graph, 교차 협상 및 장비 상태의 전체 수집, 공식 Web의 live 정비소 연동, Isaac은 추가 확인이 필요하다. 현재까지의 검증과 실패 이력은 [REPORT](REPORT.md)에 있다.
-
-## 2차 CPU/Fake 재현
-
-시작점은 `85d8dca`. 참조 원격은 L1 `f92cda7`, L2 `c1947fd`, L3 작업 `3cada25`, Benchmark `4cc869d`. runner는 임시 사본의 domain guard, 로컬 포트, 관측 배선만 조정해 재사용했다. 다른 worktree나 프로젝트 소스에 쓰지 않았다.
+실제 협동3 Fake 관측은 Jazzy와 결합 overlay를 source하고 전용 155/LOCALHOST 셸에서 실행한다.
 
 ```sh
 source /opt/ros/jazzy/setup.bash
 source /path/to/existing/combined-install/local_setup.bash
-export RMW_IMPLEMENTATION=rmw_fastrtps_cpp PYTHONDONTWRITEBYTECODE=1
-export PYTHONPATH="$PWD:${PYTHONPATH:-}"
-python3 tools/visualization/tests/core_live.py control \
-  --source /path/to/pinned/fake_probe.py --out /path/to/runtime/control
-python3 tools/visualization/tests/core_live.py l2 \
-  --source /path/to/pinned/tools/l2/verify.py --out /path/to/runtime/disjoint
-python3 tools/visualization/tests/core_live.py l3 \
-  --source /path/to/pinned/tools/l3/task_management/verify_fake.sh --out /path/to/runtime/l3
+env -u FASTRTPS_DEFAULT_PROFILES_FILE -u FASTDDS_DEFAULT_PROFILES_FILE \
+  -u CYCLONEDDS_URI -u ROS_DISCOVERY_SERVER -u ROS_STATIC_PEERS \
+  ROS_DOMAIN_ID=155 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST \
+  RMW_IMPLEMENTATION=rmw_fastrtps_cpp PYTHONDONTWRITEBYTECODE=1 \
+  python3 tools/visualization/serve.py --mode live-fake --backend rmf \
+  --fleet repair --control-status \
+  --map "$HOME/3rd_project_ws/src/repair_project/repair_navigation/maps/shop.yaml" \
+  --locations "$HOME/3rd_project_ws/src/repair_project/repair_common/config/locations.yaml"
 ```
 
-새 런타임 디렉터리를 선택한다. Schedule WS·closure 검증에는 분리된 컨테이너에서 L2에 `--scenario lane-closed --trajectory-port 18556`을 추가한다. 이번 검증은 기존 Jazzy API 이미지에 `--network none`을 사용했고, 호스트 Jazzy 설치·combined overlay·공유 라이브러리를 읽기 전용으로 마운트했다. 브라우저가 있는 호스트에서 `--browser`는 실제 Core 등록과 완료 렌더링을 확인한다.
+기본 `/repair_rmf/task_states`와 `/robotN/amcl_pose`가 준비됐는지 확인한다. topic 이름이 다르면 README의 `--task-topic` 및 `--pose-topic`을 사용한다. L3 runner처럼 AMCL 대신 Fake model pose를 관측할 때는 `--rmf-pose`와 해당 fleet/graph를 지정한다. Isaac 실행 준비는 REPORT 및 README의 진단 항목을 먼저 읽고 검증된 Isaac graph와 map을 전달한다.
 
-### Isaac 관측 및 진단
+## Git 마무리
 
-앞의 Live Isaac 명령에 관제 overlay가 있으면 `--control-status`, 지도 후보 검토가 필요하면 `--locations`를 추가한다. 같은 RMW와 155/LOCALHOST에서 observer를 준비한 호스트나 동일 격리 Docker namespace에 실행한다. Docker에서 브라우저 접속을 열 때는 호스트 loopback만 게시한다. Isaac은 기존 시뮬레이션의 관측 전용 구성을 유지한다.
-
-```sh
-ros2 topic info /clock --verbose
-ros2 topic info /robot1/tf --verbose
-ros2 topic info /robot1/tf_static --verbose
-ros2 topic info /robot1/amcl_pose --verbose
-ros2 topic info /fleet_states --verbose
-ros2 topic info /repair_rmf/task_states --verbose
-ros2 topic info /rmf_traffic/participants --verbose
-curl -fsS http://localhost:8155/api/state
-```
-
-Fleet 이름, 기존 graph·map level, ROS namespace를 대조한다. pose 수신 실패 시 초기 측위, TF frame, sim clock 진행을 확인한다. Reset 뒤 새 초기 측위와 TF가 필요하다. Tasks만 비어 있으면 relay destination 및 envelope를 확인한다. Schedule RETRYING은 visualizer와 Schedule 연결 및 port/level을 확인한다. observer는 Ctrl+C로 끝내고, 시험 시에는 자체 runner가 시작한 프로세스만 정리한다.
+이번 종료 시 시작 HEAD와 원격 `origin/agent/rmf-visualization`은 동일했고, 추적 대상 변경도 없었다. 이 HANDOFF만 별도 `[agent]` 커밋으로 기록한다. push는 사용자가 확인할 때까지 보류한다. 현재 로컬/원격 차이와 정확한 push 명령은 종료 응답에 기재한다.

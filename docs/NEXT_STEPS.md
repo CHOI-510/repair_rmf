@@ -20,3 +20,18 @@
 ## PoC 6 (Fake) 결과 · 2026-12-12
 
 PARTIAL. 협동3 브랜치 feat-26-rmf-level1 에 move_backend:=fsm(기본) · reservations(별칭) · rmf 를 연결했다. 단위 111개, RMF 미설치 smoke(T001), 격리 컨테이너의 fsm · rmf 소환 · 복귀 · 비상정지가 통과했다. PoC 2 는 이동 없는 관측으로 PARTIAL: /clock · scan · odom · TF · lifecycle 정상, amcl_pose 는 정지 중 주기 발행 없음(request_nomotion_update 에는 응답). [관측값과 재개 지점](LEVEL1_HANDOFF.md)
+
+## TF 위치 소스 · PoC 2 · 2026-12-12 17:30
+
+구현: pose_source:=tf(adapter) · rmf_pose_source:=tf(협동3 관제). sim time 대비 TF stamp, stamp 전진(wall 1 s), /clock 정지 · 역행, 초기 amcl_pose 1건을 확인한다. 로봇별 /robotN/tf · tf_static 구독. 기본값은 amcl(Fake) 그대로. 단위 테스트: 협동3 117개, repair_rmf 10개(motion 4 + TF 6). PoC 2 는 PARTIAL.
+
+### TODO (PoC 2 PASS · PoC 3 전)
+
+1. footprint: fake.fleet.yaml 0.3/0.5 를 Nav2 footprint(외접 반경 0.67 m)에 맞춘 Isaac 용 fleet 설정으로 분리하고 Fake 회귀 재실행.
+2. 실측: clock reset 후 재측위 · 재동기화, amcl_pose 없는 상태에서 미등록.
+3. odom 수신 중단을 별도 사유로 구분 (지금은 tf_stale 로 함께 잡힘). /robotN/odom 시각 감시 추가.
+4. 정지 판정에 odom 속도 결합 (지금은 TF 위치 변화 + move_to 종결 + RMF 작업 종결).
+5. 측위 유효성: amcl_pose 1건 수신만 본다. covariance · scan 정합 기준을 정해 감시.
+6. stale 때 RMF fleet state 가 마지막 위치를 계속 내보내는 것을 decommission · 상태 표시로 알리기.
+7. 관제 rmf_pose_source:=tf 를 Isaac 에서 확인.
+8. 실이동 전: RMF use_sim_time(adapter 는 현재 wall time 만 허용), goal_timeout 12 s 와 fake SOC 재설정, 실측 nav graph(PoC 5).

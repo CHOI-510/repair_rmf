@@ -58,6 +58,7 @@ class FakeFleet(Node):
         if source not in ('amcl', 'tf'):
             raise ValueError(f'pose_source must be amcl or tf: {source}')
         self.tf = None
+        self.observe_applied = False
         self.stale_reason = ''
         if self.get_parameter('use_sim_time').value:
             raise ValueError('PoC 1 uses wall time for the fake server and RMF')
@@ -151,9 +152,12 @@ class FakeFleet(Node):
                 self.get_logger().error('Robot enrollment rejected')
                 return
             self.get_logger().info(f'REGISTERED {ROBOT} pose={self.pose} soc={self.soc:.2f}')
-            if self.observe_only:
-                self.set_available(False)
-                self.get_logger().info('OBSERVE_ONLY: MoveTo goal 을 보내지 않음')
+        if self.update_handle.more() is None:
+            return  # enrollment completes on an RMF thread
+        if self.observe_only and not self.observe_applied:
+            self.observe_applied = True
+            self.set_available(False)
+            self.get_logger().info('OBSERVE_ONLY: MoveTo goal 을 보내지 않음')
         if self.motion and not self.motion.stopping:
             if not ready:
                 self.fail(self.motion, 'stale_pose' if not fresh else 'action_unavailable')

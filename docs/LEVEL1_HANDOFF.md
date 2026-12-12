@@ -1,14 +1,14 @@
 # RMF Level 1 재개 기록
 
-2026-12-12 17:15 갱신 (이슈 #26, 협동3 저장소). PoC 6 을 Fake 기준으로 먼저 구현한 뒤, PoC 2 는 이동 없이 관측만 했다. 이슈 #26 은 Level 1 이 PARTIAL 이므로 열어 둔다.
+2026-12-12 17:30 갱신 (이슈 #26, 협동3 저장소). PoC 6 을 Fake 기준으로 먼저 구현한 뒤, PoC 2 는 이동 없이 관측만 했다. 이슈 #26 은 Level 1 이 PARTIAL 이므로 열어 둔다.
 
 ## 상태
 
 | 단계 | 상태 | 근거 · 범위 |
 |---|---|---|
 | PoC 1 Fake 한 대 | PASS | 이전 세션의 E2E 5 · 단위 4 ([NEXT_STEPS](NEXT_STEPS.md)). 이번에는 재실행하지 않음 (adapter.py 무변경) |
-| PoC 2 Isaac 상태 | PARTIAL | 이동 없는 관측 통과. 소스 중단 · clock pause/reset · 좌표 실측 · RMF 등록은 미검증 |
-| PoC 3 Isaac 이동 | BLOCKED | PoC 2 남은 항목과 pose freshness 수정 필요. 이동 명령은 낸 적 없음 |
+| PoC 2 Isaac 상태 | PARTIAL | TF pose 로 RMF 관측 전용 등록 · 갱신, pause · 소스 중단 감지, 좌표 대조 확인. 남은 것: footprint 불일치, clock reset · 측위 전 미등록의 실측 |
+| PoC 3 Isaac 이동 | BLOCKED | PoC 2 남은 항목(특히 footprint) 필요. 이동 명령은 낸 적 없음 |
 | PoC 4 두 대 교통 | BLOCKED | 미착수 |
 | PoC 5 정비소 graph | BLOCKED | 실측 없음. 기존 fake.graph.yaml(charge_A ↔ test_goal) 재사용 |
 | PoC 6 move_backend | PARTIAL | Fake robot1 의 소환 · 복귀 · 비상정지만. 아래 '미검증' 참조 |
@@ -23,9 +23,9 @@
 
 | 검사 | 결과 |
 |---|---|
-| 협동3 ./test.sh | PASS · 111개 |
+| 협동3 ./test.sh | PASS · 117개 (TF freshness 6개 포함) |
 | RMF 없는 호스트에서 빌드 + ./test.sh --smoke (기본 fsm, Fake 4대, T001 SUCCESS) | PASS |
-| 컨테이너 --network none: fsm 과 rmf 각각 소환 → 복귀 → 비상정지 정지 → 해제 후 도착 | PASS |
+| 컨테이너 --network none (TF 추가 · adapter 수정 뒤 17:26 재실행도 PASS): fsm 과 rmf 각각 소환 → 복귀 → 비상정지 정지 → 해제 후 도착 | PASS |
 
 실행 기록은 협동3 브랜치의 `experiments/issue_026_rmf_backend/`. 원본 로그는 이 PC 의 ~/repair_rmf_ws/runtime/ 에만 있다 (Git 제외).
 
@@ -71,13 +71,53 @@ git clone -b feat-26-rmf-level1 https://github.com/CHOI-510/rokey10_b2_3rd_proje
 판정과 영향:
 
 - amcl_pose 가 더 안 오는 것은 DDS 장애가 아니라 AMCL 이 정지 중 갱신하지 않기 때문이다.
-- 현재 adapter.py(pose_timeout 1 s)와 협동3 rmf_backend.py(1.5 s)는 amcl_pose 신선도를 요구하므로 정지한 실 AMCL 에서는 등록 · 이동이 거절된다. PoC 3 전에 TF(map→base_link) 기반 pose 로 바꾸거나 request_nomotion_update 를 주기 호출한다. TF 시각만 새것이어도 scan 정합이 갱신된 것은 아니므로 함께 감시할 것을 정해야 한다.
+- 이 문제는 아래 17:21 관측 전에 TF 위치 소스(pose_source:=tf · rmf_pose_source:=tf)로 해결했다. request_nomotion_update 주기 호출은 쓰지 않는다.
 - 좌표는 설정한 초기 위치와 약 1.7 cm 차이일 뿐, 장면의 실제 pose 와 대조하지 않았다 (NOT TESTED).
-- NOT TESTED: 소스 중단 감지, clock pause/reset 재동기화, RMF 관측 전용 등록, scan–지도 정합, --physics-lidar (RTX 스캔이 나와 비교하지 않음).
+- 이 시점의 NOT TESTED 중 일부는 아래에서 확인했다. --physics-lidar (RTX 스캔이 나와 비교하지 않음).
 
 원본 결과(JSON · 로그)는 이 PC 의 ~/repair_rmf_ws/runtime/poc2c/ 와 evidence/poc2/ 에만 있다. 협동3 experiments/ 에는 이 관측의 Run 을 만들지 않았다.
 
-### 재현
+### 2026-12-12 17:21–17:25 TF 위치 소스 · RMF 관측 전용 등록 (이동 명령 없음)
+
+조건: 위와 같은 robot1 스택 + 컨테이너의 rmf_traffic_schedule · adapter(pose_source:=tf, observe_only:=true, fake.graph/fleet, wall time).
+
+| 항목 | 결과 |
+|---|---|
+| 등록 | REGISTERED robot1 pose (-15.4984, -7.7159, yaw 1.5738), map L1 |
+| 갱신 | fleet state 1초 주기, commission direct · dispatch · idle 모두 false |
+| 장면 실제 위치 (USD /World/robot1/base_link) | (-15.5, -7.7, 1.5708) → TF 와 차이 1.6 cm · 0.17° (AMCL 과 독립) |
+| locations.yaml charge_A | (-15.5, -7.7, 1.570796) → 일치 (차이 1.6 cm) |
+| scan–지도 정합 | 2304점 중 0.10 m 이내 96.1%. x +0.3 m → 59.3%, y +0.3 m → 58.1%, +3° → 74.3% |
+| Isaac 일시정지 6초 (SIGSTOP) | 1.08초 뒤 clock_stopped, 재개 0.08초 뒤 fresh |
+| EKF 종료 | 0.26초 뒤 tf_stale |
+| 이동 | cmd_vel 0건 · move_to goal 0건 (20초 관측 구간) |
+
+판정 PARTIAL 인 이유:
+
+- footprint 불일치: Nav2 footprint ±0.52 × ±0.42 m (외접 반경 0.67 m), fake.fleet.yaml 은 footprint 0.3 · vicinity 0.5.
+- clock reset 과 '초기 측위 전 미등록'은 단위 테스트만 했다.
+- stale 동안에도 RMF fleet state 는 마지막 위치를 새 시각으로 계속 발행한다. adapter 는 갱신을 멈추지만 (비관측 모드에서는 direct task 도 끔) fleet state 소비자는 이를 최신으로 보면 안 된다.
+- 협동3 관제의 rmf_pose_source:=tf 는 단위 테스트만. Isaac 에서는 adapter 쪽만 확인했다 (판정 클래스는 같은 내용).
+
+관측 중 고친 것: 등록 직후 update_handle.more() 가 None 이라 observe_only 에서 adapter 가 죽던 문제. 컨테이너 ↔ 호스트 DDS 는 --network host 만으로는 수신이 안 됐고 --pid host --ipc host 를 더해야 했다.
+
+### 관측 재현 (tools/observe)
+
+isaac_stack.sh up 뒤, 저장소 루트의 상위 작업 공간에서:
+
+~~~bash
+mkdir -p runtime/rmfc runtime/poc2
+docker build -t repair-rmf:jazzy src/repair_rmf/docker
+O="$PWD/src/repair_rmf/tools/observe"; U="--user $(id -u):$(id -g) -e HOME=/tmp"
+docker run --rm $U -v $PWD/coop:/coop:ro -v $PWD/src/repair_rmf:/rmf:ro -v $PWD/runtime/rmfc:/out -v $O/rmfc_build.sh:/b.sh:ro --entrypoint bash repair-rmf:jazzy /b.sh
+docker run -d --name repair-rmf-observe --network host --pid host --ipc host $U -v $PWD/coop:/coop:ro -v $PWD/src/repair_rmf:/rmf:ro -v $PWD/runtime/rmfc:/rmfc:ro -v $PWD/runtime/poc2:/out -v $O/observe.sh:/o.sh:ro -v $O/observe.py:/observe.py:ro -v $O/fleet_ws.py:/fleet_ws.py:ro --entrypoint bash repair-rmf:jazzy /o.sh
+docker exec repair-rmf-observe bash -c 'source /opt/ros/jazzy/setup.bash; source /rmf/scripts/env_poc.sh; python3 /observe.py'
+docker rm -f repair-rmf-observe      # adapter 로그 · fleet.jsonl 은 runtime/poc2/
+~~~
+
+observe.sh 는 120초 뒤 끝난다. 장면 실제 위치는 tools/observe/gt.py 를 Isaac 의 pxr(extscache/omni.usd.libs) 환경에서 실행한다.
+
+### 스택 재현
 
 ~~~bash
 # ~/isaacsim 필요. 장면 USD 는 협동3 git 에 포함
@@ -88,4 +128,4 @@ source /opt/ros/jazzy/setup.bash && source src/repair_rmf/scripts/env_poc.sh && 
 ./src/repair_rmf/scripts/isaac_stack.sh down runtime/isaac_robot1 runtime/coop/install runtime/poc2
 ~~~
 
-up 은 끝날 때까지 기다린다. 중간에 감싼 작업을 중지하면 Isaac 도 함께 종료될 수 있다. 다음 순서는 pose 소스 수정 → 남은 NOT TESTED → 승인 후 PoC 3 이동이다.
+up 은 끝날 때까지 기다린다. 중간에 감싼 작업을 중지하면 Isaac 도 함께 종료될 수 있다. 다음 순서는 [NEXT_STEPS 의 TODO](NEXT_STEPS.md) → PoC 2 PASS → 승인 후 PoC 3 이동이다.

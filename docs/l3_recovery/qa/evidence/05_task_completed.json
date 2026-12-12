@@ -1,0 +1,277 @@
+{
+  "aborted_task_ids": [
+    "T001"
+  ],
+  "after": {
+    "bookings": [
+      {
+        "active": false,
+        "executions": 1,
+        "robot": "robot1",
+        "status": "completed",
+        "waypoint": "stock"
+      }
+    ],
+    "equipment_locks": [],
+    "fake_pose": {
+      "robot1": [
+        -8.0,
+        4.0
+      ],
+      "robot2": [
+        -12.5,
+        -7.7
+      ]
+    },
+    "motion_cancels": [],
+    "reported_location": {
+      "robot1": "charge_A",
+      "robot2": "charge_B"
+    },
+    "reported_robot_state": {
+      "robot1": 0,
+      "robot2": 0
+    },
+    "requests": [
+      {
+        "final_status": "completed",
+        "phase": "terminal",
+        "released": 1,
+        "request_id": "T001:robot1:stock:0",
+        "robot_id": "robot1"
+      }
+    ],
+    "reservations": {
+      "charge_A": "robot1",
+      "charge_B": "robot2"
+    },
+    "submission_count": 1,
+    "tasks": {
+      "T001": "CANCELED"
+    },
+    "transit": [],
+    "zones": {}
+  },
+  "before": {
+    "bookings": [
+      {
+        "active": false,
+        "executions": 1,
+        "robot": "robot1",
+        "status": "completed",
+        "waypoint": "stock"
+      }
+    ],
+    "equipment_locks": [],
+    "fake_pose": {
+      "robot1": [
+        -8.0,
+        4.0
+      ],
+      "robot2": [
+        -12.5,
+        -7.7
+      ]
+    },
+    "motion_cancels": [],
+    "reported_location": {
+      "robot1": "charge_A",
+      "robot2": "charge_B"
+    },
+    "reported_robot_state": {
+      "robot1": 0,
+      "robot2": 0
+    },
+    "requests": [
+      {
+        "final_status": "completed",
+        "phase": "terminal",
+        "released": 1,
+        "request_id": "T001:robot1:stock:0",
+        "robot_id": "robot1"
+      }
+    ],
+    "reservations": {
+      "charge_A": "robot1",
+      "charge_B": "robot2"
+    },
+    "submission_count": 1,
+    "tasks": {
+      "T001": "WORKING"
+    },
+    "transit": [],
+    "zones": {}
+  },
+  "boundary": "05_task_completed",
+  "checks": {
+    "active_equipment_reconciled": true,
+    "booking_identity_intact": true,
+    "boundary_status": true,
+    "canceled_booking_matches_stopped_ledger": true,
+    "completed_booking_outcome_preserved": true,
+    "completed_pose_location_restored": false,
+    "equipment_hold_restored_without_resend": true,
+    "fake_actions_terminal": true,
+    "no_restart_resubmit": true,
+    "no_second_execution": true,
+    "outer_task_completion_preserved": false,
+    "request_released_after_confirmation": true,
+    "retired_booking_denied_by_ownership_guard": true,
+    "robot2_state_unchanged": true,
+    "second_restart_keeps_recovery": true
+  },
+  "equipment": null,
+  "fault_observation": {
+    "bookings": [
+      {
+        "active": false,
+        "executions": 1,
+        "robot": "robot1",
+        "status": "completed",
+        "waypoint": "stock"
+      }
+    ],
+    "equipment_locks": [],
+    "fake_pose": {
+      "robot1": [
+        -8.0,
+        4.0
+      ],
+      "robot2": [
+        -12.5,
+        -7.7
+      ]
+    },
+    "motion_cancels": [],
+    "reported_location": {
+      "robot1": "stock",
+      "robot2": "charge_B"
+    },
+    "reported_robot_state": {
+      "robot1": 1,
+      "robot2": 0
+    },
+    "requests": [
+      {
+        "final_status": "completed",
+        "phase": "terminal",
+        "released": 1,
+        "request_id": "T001:robot1:stock:0",
+        "robot_id": "robot1"
+      }
+    ],
+    "reservations": {
+      "charge_B": "robot2",
+      "stock": "robot1"
+    },
+    "submission_count": 1,
+    "tasks": {
+      "T001": "WORKING"
+    },
+    "transit": [],
+    "zones": {}
+  },
+  "model": "committed SQLite snapshot + Fake endpoint state",
+  "restored": {
+    "bookings": [
+      {
+        "active": false,
+        "executions": 1,
+        "robot": "robot1",
+        "status": "completed",
+        "waypoint": "stock"
+      }
+    ],
+    "equipment_locks": [],
+    "fake_pose": {
+      "robot1": [
+        -8.0,
+        4.0
+      ],
+      "robot2": [
+        -12.5,
+        -7.7
+      ]
+    },
+    "motion_cancels": [],
+    "reported_location": {
+      "robot1": "charge_A",
+      "robot2": "charge_B"
+    },
+    "reported_robot_state": {
+      "robot1": 0,
+      "robot2": 0
+    },
+    "requests": [
+      {
+        "final_status": "completed",
+        "phase": "terminal",
+        "released": 1,
+        "request_id": "T001:robot1:stock:0",
+        "robot_id": "robot1"
+      }
+    ],
+    "reservations": {
+      "charge_A": "robot1",
+      "charge_B": "robot2"
+    },
+    "submission_count": 1,
+    "tasks": {
+      "T001": "CANCELED"
+    },
+    "transit": [],
+    "zones": {}
+  },
+  "second_start": {
+    "bookings": [
+      {
+        "active": false,
+        "executions": 1,
+        "robot": "robot1",
+        "status": "completed",
+        "waypoint": "stock"
+      }
+    ],
+    "equipment_locks": [],
+    "fake_pose": {
+      "robot1": [
+        -8.0,
+        4.0
+      ],
+      "robot2": [
+        -12.5,
+        -7.7
+      ]
+    },
+    "motion_cancels": [],
+    "reported_location": {
+      "robot1": "charge_A",
+      "robot2": "charge_B"
+    },
+    "reported_robot_state": {
+      "robot1": 0,
+      "robot2": 0
+    },
+    "requests": [
+      {
+        "final_status": "completed",
+        "phase": "terminal",
+        "released": 1,
+        "request_id": "T001:robot1:stock:0",
+        "robot_id": "robot1"
+      }
+    ],
+    "reservations": {
+      "charge_A": "robot1",
+      "charge_B": "robot2"
+    },
+    "submission_count": 1,
+    "tasks": {
+      "T001": "CANCELED"
+    },
+    "transit": [],
+    "zones": {}
+  },
+  "status": "FAIL",
+  "waiting_for_stop": null
+}

@@ -1,5 +1,6 @@
 """Run two simultaneous direct tasks on disjoint graph edges."""
 import argparse
+import ast
 import json
 import math
 import os
@@ -31,15 +32,20 @@ from schedule_gate import initial_plan_separation, minimum_separation
 from negotiation_trace import rounds
 
 
-def launch(uri, timed, junction, negotiate, guard, replace):
+BIDIRECTIONAL_STARTS = {'robot1': [-6.0, -2.0, 0.0], 'robot2': [6.0, -2.0, math.pi]}
+
+
+def launch(uri, timed, junction, negotiate, guard, replace, bidirectional):
     service = LaunchService(argv=[])
     service.include_launch_description(LaunchDescription([
         Node(package='rmf_traffic_ros2', executable='rmf_traffic_schedule'),
         *((ExecuteProcess(cmd=[sys.executable, '-u', str(HERE / 'timed_fake.py'),
-                                '--ros-args', '-r', f'__ns:=/{robot}']) if timed else
+                                '--ros-args', '-r', f'__ns:=/{robot}',
+                                *(['-p', f'initial_pose:={BIDIRECTIONAL_STARTS[robot]}']
+                                  if bidirectional else [])]) if timed else
            Node(package='repair_navigation', executable='fake_move_to_server', namespace=robot))
           for robot in ('robot1', 'robot2')),
-        ExecuteProcess(cmd=[sys.executable, '-u', str(HERE / 'adapter.py'), uri, *(['--timed'] if timed else []), *(['--junction'] if junction else []), *(['--negotiate'] if negotiate else []), *(['--guard'] if guard else []), *(['--replace'] if replace else [])]),
+        ExecuteProcess(cmd=[sys.executable, '-u', str(HERE / 'adapter.py'), uri, *(['--timed'] if timed else []), *(['--junction'] if junction else []), *(['--negotiate'] if negotiate else []), *(['--guard'] if guard else []), *(['--replace'] if replace else []), *(['--bidirectional'] if bidirectional else [])]),
     ]))
     return service.run()
 
@@ -104,6 +110,8 @@ def verify(probe, logfile, scenario, observations):
     if scenario == 'junction':
         goals = {'robot1': ('northeast', (-12.5, -1.7)),
                  'robot2': ('northwest', (-15.5, -1.7))}
+    if scenario == 'bidirectional':
+        goals = {'robot1': ('r1_goal', (6.0, 2.0)), 'robot2': ('r2_goal', (-6.0, 2.0))}
     if scenario.startswith('lane-'):
         goals = {'robot1': ('east_wait', (-12.5, -4.7))}
         client = probe.node.create_client(SetBool, '/l2/test_central_closure')
@@ -152,7 +160,16 @@ def verify(probe, logfile, scenario, observations):
         goals = {'robot2': ('west_wait', (-15.5, -4.7))}
     requests = {}
     requested = time.time()
+    if scenario == 'bidirectional':
+        client = probe.node.create_client(SetBool, '/l2/test_bidirectional_pair')
+        assert client.wait_for_service(timeout_sec=5)
+        future = client.call_async(SetBool.Request(data=True))
+        probe.wait(future.done, 'paired direct task submission')
+        assert future.result().success, future.result().message
     for robot, (waypoint, _) in goals.items():
+        if scenario == 'bidirectional':
+            requests[robot] = f'bidirectional-{robot}'
+            continue
         requests[robot] = probe.send({
             'type': 'robot_task_request', 'fleet': 'repair', 'robot': robot,
             'request': {'category': 'compose', 'description': {'category': 'go_to_place', 'phases': [
@@ -230,9 +247,14 @@ def verify(probe, logfile, scenario, observations):
                     cleanup_tasks.add(task)
     rows = []
     for robot, request in requests.items():
-        reply = probe.wait(lambda: probe.responses.get(request), f'{robot} response')
-        assert reply.get('success'), reply
-        task = reply['state']['booking']['id']
+        if scenario == 'bidirectional':
+            probe.wait(lambda: f'PAIR_RESPONSE {robot} success=True' in logfile.read_text(),
+                       f'{robot} direct task acceptance')
+            task = request
+        else:
+            reply = probe.wait(lambda: probe.responses.get(request), f'{robot} response')
+            assert reply.get('success'), reply
+            task = reply['state']['booking']['id']
         state = probe.wait(lambda: probe.terminal(task), f'{robot} terminal', timeout=45)
         assert state.get('assigned_to', {}).get('name') == robot, state
         interrupted = robot == 'robot1' and scenario in {'cancel', 'offline', 'plan-replaced'}
@@ -276,7 +298,7 @@ def verify(probe, logfile, scenario, observations):
     if scenario == 'lane-reopen':
         assert central_seen and not {4, 5}.intersection(waypoints), waypoints
     return dict(data_kind='actual', scenario_id=scenario, robot_count=2,
-                graph_id='l2/config/' + ('junction.yaml' if scenario == 'junction' else 'graph.yaml'), requested_unix_s=requested,
+                graph_id='l2/config/' + {'junction': 'junction.yaml', 'bidirectional': 'bidirectional.yaml'}.get(scenario, 'graph.yaml'), requested_unix_s=requested,
                 participants=participants, robot1_waypoints=waypoints, robots=rows)
 
 
@@ -293,6 +315,47 @@ def traffic_waits(log):
     return waits
 
 
+def verify_bidirectional(result, observations, log):
+    participants = set(result['participants'].values())
+    agreement = next((entry for entry in observations['negotiation_rounds']
+                      if entry.get('resolved') and set(entry.get('participants', [])) == participants
+                      and {item['participant'] for item in entry['selected_table']} == participants
+                      and {item['for_participant'] for item in entry['proposals']} == participants
+                      and {ack['participant'] for ack in entry['acks']
+                           if ack['updating'] and ack['matched_plan_id'] is not None} == participants), None)
+    assert agreement is not None, observations['negotiation_rounds']
+    initial = observations['initial_plan_min_separation_m']
+    assert initial is not None and initial < 1.34, initial
+    assert observations['min_sampled_separation_m'] >= 1.34
+    for row in result['robots']:
+        robot = row['robot']
+        participant = result['participants'][robot]
+        ack = next(item for item in agreement['acks'] if item['participant'] == participant)
+        prefix = rf'\[l2_{robot}\]: '
+        task = re.escape(row['task_id'])
+        events = re.findall(prefix + rf'(APPROVED_MOVE|GOAL_ACCEPTED|ACTION_RESULT|MOVE_COMPLETE) task={task}(.*)', log)
+        expected = ['APPROVED_MOVE', 'GOAL_ACCEPTED', 'ACTION_RESULT', 'MOVE_COMPLETE']
+        assert [event for event, _ in events] == expected * len(row['action_goal_uuids']), events
+        moves = []
+        for index in range(0, len(events), 4):
+            (_, approved), (_, accepted), (_, terminal), (_, pose) = events[index:index + 4]
+            match = re.fullmatch(r' plan=(\d+) set=(\d+) target=(.*)', approved)
+            assert match and int(match[1]) == ack['matched_plan_id']
+            assert int(match[2]) == ack['itinerary_version']
+            assert terminal == ' status=4 success=True', terminal
+            moves.append(dict(plan=int(match[1]), itinerary_version=int(match[2]),
+                              target=ast.literal_eval(match[3]), uuid=accepted.removeprefix(' uuid='),
+                              terminal_status=4, completed_pose=ast.literal_eval(pose.removeprefix(' pose='))))
+        row['moves'] = moves
+    visited = {tuple(move['target']) for row in result['robots'] for move in row['moves']}
+    assert {(0.0, 0.0), (0.0, 2.8)} <= visited, visited
+    result.update(verdict='PASS', agreement=agreement, clean_process_exits=4,
+                  min_sampled_separation_m=observations['min_sampled_separation_m'],
+                  initial_plan_min_separation_m=initial)
+    print(f'PASS bidirectional agreement, approved Actions, pose and both RMF tasks; '
+          f'{result["min_sampled_separation_m"]:.3f} m')
+
+
 def stop_launch(process):
     if process.poll() is None:
         os.killpg(process.pid, signal.SIGINT)
@@ -307,11 +370,11 @@ def stop_launch(process):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--scenario', choices=['negotiation', 'negotiation-active', 'plan-replaced', 'guarded-bottleneck', 'disjoint', 'crossing', 'junction', 'lane-closed', 'lane-reopen', 'cancel', 'offline'], default='disjoint')
+    parser.add_argument('--scenario', choices=['bidirectional', 'negotiation', 'negotiation-active', 'plan-replaced', 'guarded-bottleneck', 'disjoint', 'crossing', 'junction', 'lane-closed', 'lane-reopen', 'cancel', 'offline'], default='disjoint')
     parser.add_argument('--timed', action='store_true', help='follow RMF itinerary departure times')
     parser.add_argument('--evidence', type=Path, required=True)
     args = parser.parse_args()
-    if args.scenario in {'guarded-bottleneck', 'plan-replaced'} and not args.timed:
+    if args.scenario in {'bidirectional', 'guarded-bottleneck', 'plan-replaced'} and not args.timed:
         parser.error(f'{args.scenario} requires --timed')
     if (os.environ.get('ROS_DOMAIN_ID'), os.environ.get('ROS_AUTOMATIC_DISCOVERY_RANGE')) != ('152', 'LOCALHOST'):
         parser.error('requires isolated domain 152 and LOCALHOST discovery')
@@ -342,6 +405,7 @@ def main():
                                         *(['--junction'] if args.scenario == 'junction' else []),
                                         *(['--negotiate'] if args.scenario in {'negotiation', 'negotiation-active'} else []),
                                         *(['--guard'] if args.scenario == 'guarded-bottleneck' else []),
+                                        *(['--bidirectional'] if args.scenario == 'bidirectional' else []),
                                         *(['--replace'] if args.scenario == 'plan-replaced' else [])],
                                        cwd=args.evidence,
                                        stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
@@ -358,8 +422,12 @@ def main():
                 (args.evidence / 'observations.json').write_text(json.dumps(observations, indent=2) + '\n')
                 stop_launch(process)
     assert log.read_text().count('process has finished cleanly') == 4, log
-    (args.evidence / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
-    if args.scenario == 'guarded-bottleneck':
+    if args.scenario != 'bidirectional':
+        (args.evidence / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
+    if args.scenario == 'bidirectional':
+        verify_bidirectional(result, observations, log.read_text())
+        (args.evidence / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
+    elif args.scenario == 'guarded-bottleneck':
         minimum = observations['min_sampled_separation_m']
         assert minimum is not None and minimum >= 1.34, minimum
         assert any(row.get('reason') == 'clearance_rejected' for row in result['robots']), result
@@ -401,5 +469,5 @@ def main():
 
 if __name__ == '__main__':
     if sys.argv[1:2] == ['--launch']:
-        raise SystemExit(launch(sys.argv[2], "--timed" in sys.argv[3:], "--junction" in sys.argv[3:], "--negotiate" in sys.argv[3:], "--guard" in sys.argv[3:], "--replace" in sys.argv[3:]))
+        raise SystemExit(launch(sys.argv[2], "--timed" in sys.argv[3:], "--junction" in sys.argv[3:], "--negotiate" in sys.argv[3:], "--guard" in sys.argv[3:], "--replace" in sys.argv[3:], "--bidirectional" in sys.argv[3:]))
     main()

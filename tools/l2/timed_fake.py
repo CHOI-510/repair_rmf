@@ -14,6 +14,9 @@ from schedule_gate import trajectory_segment
 class TimedFake(FakeMoveTo):
     def __init__(self):
         super().__init__()
+        start = self.declare_parameter('initial_pose', [math.nan, math.nan, math.nan]).value
+        if all(math.isfinite(value) for value in start):
+            self.x, self.y, self.yaw = start
         self.plan = None
         self.create_subscription(ItinerarySet, 'l2_itinerary', self.receive_plan, 10)
 

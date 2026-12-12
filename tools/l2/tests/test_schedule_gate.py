@@ -1,7 +1,7 @@
 from types import SimpleNamespace as NS
 import unittest
 
-from schedule_gate import minimum_separation, trajectory_segment
+from schedule_gate import NegotiatedPlans, minimum_separation, trajectory_segment
 
 
 class ScheduleTests(unittest.TestCase):
@@ -45,3 +45,21 @@ class ScheduleTests(unittest.TestCase):
             plan(1, [(0, 0, 0), (10, 0, 1)]),
             plan(2, [(20, -1, 1), (40, 1, 1)]),
         ]), 0)
+
+    def test_negotiation_gate_ordering(self):
+        gate = NegotiatedPlans()
+        selected = NS(participant=1)
+        gate.acknowledge(NS(conflict_version=2, acknowledgments=[
+            NS(participant=1, updating=True, itinerary_version=5),
+            NS(participant=2, updating=False, itinerary_version=5),
+        ]))
+        gate.conclusion(NS(conflict_version=2, resolved=True, table=[selected]))
+        self.assertFalse(gate.approved(1, 5))
+        gate.notice(NS(conflict_version=2, participants=[1, 2]))
+        self.assertTrue(gate.approved(1, 5))
+        self.assertFalse(gate.approved(1, 4))
+        self.assertFalse(gate.approved(2, 5))
+        gate.notice(NS(conflict_version=3, participants=[1, 2]))
+        gate.notice(NS(conflict_version=2, participants=[1, 2]))
+        gate.conclusion(NS(conflict_version=3, resolved=False, table=[selected]))
+        self.assertFalse(gate.approved(1, 5))

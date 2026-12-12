@@ -1,0 +1,260 @@
+{
+  "data_kind": "actual",
+  "scenario_id": "bidirectional",
+  "robot_count": 2,
+  "graph_id": "l2/config/bidirectional.yaml",
+  "requested_unix_s": 1797092897.302264,
+  "participants": {
+    "robot1": 0,
+    "robot2": 1
+  },
+  "robot1_waypoints": [
+    2,
+    2,
+    7,
+    4,
+    6
+  ],
+  "robots": [
+    {
+      "robot": "robot1",
+      "task_id": "bidirectional-robot1",
+      "action_goal_uuid": "a6a8aee149d04d28b21a93ec18d18a57",
+      "action_goal_uuids": [
+        "a6a8aee149d04d28b21a93ec18d18a57",
+        "e12d71a0953d4a2a9f6f4bdeed14acc5",
+        "dce47220a6034726b6ce1f4f973bea95",
+        "39bf62a4c1e246589ac8a10a2f1ba1a8"
+      ],
+      "terminal": "completed",
+      "start": [
+        -6.0,
+        -2.0
+      ],
+      "end": [
+        6.0,
+        2.0
+      ],
+      "displacement_m": 12.649110640673518,
+      "moves": [
+        {
+          "plan": 1002,
+          "itinerary_version": 1,
+          "target": [
+            -3.0,
+            0.0
+          ],
+          "uuid": "a6a8aee149d04d28b21a93ec18d18a57",
+          "terminal_status": 4,
+          "completed_pose": [
+            -3.0,
+            0.0,
+            0.7509290623979402
+          ]
+        },
+        {
+          "plan": 1002,
+          "itinerary_version": 1,
+          "target": [
+            0.0,
+            2.8
+          ],
+          "uuid": "e12d71a0953d4a2a9f6f4bdeed14acc5",
+          "terminal_status": 4,
+          "completed_pose": [
+            0.0,
+            2.8,
+            -0.7509290623979402
+          ]
+        },
+        {
+          "plan": 1002,
+          "itinerary_version": 1,
+          "target": [
+            3.0,
+            0.0
+          ],
+          "uuid": "dce47220a6034726b6ce1f4f973bea95",
+          "terminal_status": 4,
+          "completed_pose": [
+            3.0,
+            0.0,
+            0.5880026035475673
+          ]
+        },
+        {
+          "plan": 1002,
+          "itinerary_version": 1,
+          "target": [
+            6.0,
+            2.0
+          ],
+          "uuid": "39bf62a4c1e246589ac8a10a2f1ba1a8",
+          "terminal_status": 4,
+          "completed_pose": [
+            6.0,
+            2.0,
+            0.5880026035475675
+          ]
+        }
+      ]
+    },
+    {
+      "robot": "robot2",
+      "task_id": "bidirectional-robot2",
+      "action_goal_uuid": "1018daf8cf4d4aca864b0b6016b16250",
+      "action_goal_uuids": [
+        "1018daf8cf4d4aca864b0b6016b16250",
+        "99424b4c61bc4548826a956befd3b364",
+        "f81b4e1a173841e2ad0d506ca674da40",
+        "2a508dda8d134e4289b14582d5550a1b"
+      ],
+      "terminal": "completed",
+      "start": [
+        6.0,
+        -2.0
+      ],
+      "end": [
+        -6.0,
+        2.0
+      ],
+      "displacement_m": 12.649110640673518,
+      "moves": [
+        {
+          "plan": 1001,
+          "itinerary_version": 1,
+          "target": [
+            3.0,
+            0.0
+          ],
+          "uuid": "1018daf8cf4d4aca864b0b6016b16250",
+          "terminal_status": 4,
+          "completed_pose": [
+            3.0,
+            0.0,
+            3.141592653589793
+          ]
+        },
+        {
+          "plan": 1001,
+          "itinerary_version": 1,
+          "target": [
+            0.0,
+            0.0
+          ],
+          "uuid": "99424b4c61bc4548826a956befd3b364",
+          "terminal_status": 4,
+          "completed_pose": [
+            0.023481027200000004,
+            0.0,
+            3.141592653589793
+          ]
+        },
+        {
+          "plan": 1001,
+          "itinerary_version": 1,
+          "target": [
+            -3.0,
+            0.0
+          ],
+          "uuid": "f81b4e1a173841e2ad0d506ca674da40",
+          "terminal_status": 4,
+          "completed_pose": [
+            -3.0,
+            0.0,
+            2.5535900500422257
+          ]
+        },
+        {
+          "plan": 1001,
+          "itinerary_version": 1,
+          "target": [
+            -6.0,
+            2.0
+          ],
+          "uuid": "2a508dda8d134e4289b14582d5550a1b",
+          "terminal_status": 4,
+          "completed_pose": [
+            -6.0,
+            2.0,
+            2.5535900500422257
+          ]
+        }
+      ]
+    }
+  ],
+  "verdict": "PASS",
+  "agreement": {
+    "conflict_version": 0,
+    "proposals": [
+      {
+        "for_participant": 1,
+        "proposal_version": 1,
+        "to_accommodate": [],
+        "plan_id": 1001
+      },
+      {
+        "for_participant": 0,
+        "proposal_version": 1,
+        "to_accommodate": [],
+        "plan_id": 1001
+      },
+      {
+        "for_participant": 0,
+        "proposal_version": 1,
+        "to_accommodate": [
+          {
+            "participant": 1,
+            "version": 1
+          }
+        ],
+        "plan_id": 1002
+      },
+      {
+        "for_participant": 1,
+        "proposal_version": 1,
+        "to_accommodate": [
+          {
+            "participant": 0,
+            "version": 1
+          }
+        ],
+        "plan_id": 1002
+      }
+    ],
+    "rejections": [],
+    "forfeits": [],
+    "acks": [
+      {
+        "participant": 1,
+        "updating": true,
+        "itinerary_version": 1,
+        "matched_plan_id": 1001
+      },
+      {
+        "participant": 0,
+        "updating": true,
+        "itinerary_version": 1,
+        "matched_plan_id": 1002
+      }
+    ],
+    "participants": [
+      0,
+      1
+    ],
+    "resolved": true,
+    "selected_table": [
+      {
+        "participant": 1,
+        "version": 1
+      },
+      {
+        "participant": 0,
+        "version": 1
+      }
+    ]
+  },
+  "clean_process_exits": 4,
+  "min_sampled_separation_m": 2.2865857379078074,
+  "initial_plan_min_separation_m": 0.0
+}

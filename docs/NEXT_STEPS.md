@@ -1,5 +1,9 @@
 # 현재 범위
 
+## L2 양방향 협상 · CPU/Fake
+
+`agent/l2-bidir-product-integration`에서 기존 L2 Action 어댑터의 합성 양방향 병목 시험을 3/3 통과했다. 협상 승인과 양쪽 itinerary, MoveTo terminal, pose, RMF 작업 완료를 각각 확인했다. 최소 표본 중심 간격은 2.2827 m였다. 승인 모드의 진행 중 양쪽 계획 교체와 현장 그래프·장비는 미검증이다. [보고서](../REPORT.md) · [재현](../HANDOFF.md) · [실행별 JSON](../tools/l2/evidence/bidirectional/)
+
 - 공식 Demo의 Phase 2 및 협동3의 Phase 3~5 분석 산출물은 이 저장소 docs에 보존했다. Phase 2의 빈 캐시 Setup 오류 및 정상 종료 실패는 별도 이슈로 남긴다.
 - 협동3 PR #19 기준으로 단위 77개, RMF 미설치 빌드 11패키지, Fake T001 기본 reservations 성공을 확인했다.
 - PoC 1은 임시 graph 및 기존 Fake MoveTo만 구동한다. 배터리 상태는 명시적인 fake SOC이고 실제 배터리·Isaac·Nav2 운행의 검증으로 해석하지 않는다.

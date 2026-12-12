@@ -48,6 +48,7 @@ class SchedulePlans:
     def __init__(self):
         self.plans = {}
         self.versions = {}
+        self.set_versions = {}
 
     def apply(self, message):
         from copy import deepcopy
@@ -60,6 +61,7 @@ class SchedulePlans:
         self.versions[participant] = version
         if hasattr(message, 'itinerary'):
             self.plans[participant] = message
+            self.set_versions[participant] = version
             return message
         plan = self.plans.get(participant)
         if plan is None:
@@ -75,6 +77,37 @@ class SchedulePlans:
                     waypoint.time += message.delay
         self.plans[participant] = plan
         return plan
+
+
+class NegotiatedPlans:
+    """Authorize a Set revision using the latest conflict for its participant."""
+
+    def __init__(self):
+        self.latest = {}
+        self.selected = {}
+        self.acks = {}
+
+    def notice(self, message):
+        for participant in message.participants:
+            self.latest[participant] = max(message.conflict_version,
+                                           self.latest.get(participant, -1))
+
+    def conclusion(self, message):
+        self.selected[message.conflict_version] = {
+            entry.participant for entry in message.table
+        } if message.resolved else set()
+
+    def acknowledge(self, message):
+        for ack in message.acknowledgments:
+            self.acks[message.conflict_version, ack.participant] = (
+                ack.itinerary_version if ack.updating else None
+            )
+
+    def approved(self, participant, set_version):
+        conflict = self.latest.get(participant)
+        return (set_version is not None
+                and participant in self.selected.get(conflict, ())
+                and self.acks.get((conflict, participant)) == set_version)
 
 
 def point_segment_distance(point, start, end):

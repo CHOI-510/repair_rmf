@@ -1,0 +1,8 @@
+test_atomic_claim_and_scope (test_request_ledger.LedgerTests.test_atomic_claim_and_scope) ... ok
+test_booking_and_terminal_immutability (test_request_ledger.LedgerTests.test_booking_and_terminal_immutability) ... ok
+test_failed_and_rejected_remain_terminal (test_request_ledger.LedgerTests.test_failed_and_rejected_remain_terminal) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.120s
+
+OK

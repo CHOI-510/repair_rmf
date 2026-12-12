@@ -1,0 +1,9 @@
+test_atomic_claim_across_independent_processes (test_crash_recovery.LedgerCrashRecoveryTests.test_atomic_claim_across_independent_processes) ... ok
+test_process_crash_windows_reopen_with_expected_durable_phase (test_crash_recovery.LedgerCrashRecoveryTests.test_process_crash_windows_reopen_with_expected_durable_phase) ... ok
+test_request_key_replay_preserves_wire_id_and_single_claim (test_crash_recovery.LedgerCrashRecoveryTests.test_request_key_replay_preserves_wire_id_and_single_claim) ... ok
+test_same_payload_with_different_keys_is_not_deduplicated (test_crash_recovery.LedgerCrashRecoveryTests.test_same_payload_with_different_keys_is_not_deduplicated) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.291s
+
+OK

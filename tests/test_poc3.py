@@ -34,3 +34,34 @@ def test_graph_needs_a_measurement_for_every_waypoint():
     assert graph_gate(graph, {'a': [0, 0]}) == ['b']
     assert graph_gate(graph, {'a': [0, 0], 'b': [1.2, 0]}) == ['b']
     assert graph_gate(graph, {'a': [0, 0], 'b': [1, 0]}) == []
+
+
+def test_watch_waits_for_a_start_pose_before_saying_ready(capsys):
+    """첫 TF 가 늦게 와도 기준 pose 없이 READY 를 내지 않는다."""
+    import types
+
+    import poc3
+
+    class Late:
+        goals, tasks, calls = {}, {}, 0
+
+        def spin(self, seconds=0.0):
+            pass
+
+        def still(self, seconds=1.0):
+            self.calls += 1
+            if self.calls <= 3:
+                assert 'READY' not in capsys.readouterr().err
+                return None
+            return (0.0, 0.0, 0.0)
+
+    previous = sys.modules.get('repair_interfaces.action')
+    sys.modules['repair_interfaces.action'] = types.SimpleNamespace(MoveTo=None)
+    try:
+        args = types.SimpleNamespace(timeout=0.05, mode='move', target=(1.0, 0.0, 0.0))
+        result = poc3.watch(Late(), args)
+    finally:
+        sys.modules.pop('repair_interfaces.action', None)
+        if previous:
+            sys.modules['repair_interfaces.action'] = previous
+    assert result['evidence']['start'] == (0.0, 0.0, 0.0)

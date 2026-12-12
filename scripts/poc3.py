@@ -164,7 +164,10 @@ def watch(obs, args) -> dict:
 
     obs.spin(2.0)                                    # latched 이력을 먼저 받는다
     old_goals, old_tasks = set(obs.goals), set(obs.tasks)
-    start = obs.still()
+    start, baseline_by = obs.still(), time.monotonic() + args.timeout
+    while start is None and time.monotonic() < baseline_by:    # 첫 TF 전이면 기준 pose 가 없다
+        obs.spin(0.2)
+        start = obs.still()
     print('READY: 이제 요청을 내라', file=sys.stderr, flush=True)
     end = time.monotonic() + args.timeout
     goals, task_status, pose = {}, None, None

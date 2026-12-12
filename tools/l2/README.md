@@ -37,3 +37,13 @@ python3 tools/l2/verify.py --scenario crossing --timed --evidence "$(mktemp -d /
 ```
 
 `junction`은 출구를 분리한 교차로이고 `crossing`은 양쪽 목표가 상대 로봇의 중간 waypoint인 기존 병목이다. `--timed`는 RMF itinerary 구간의 출발 및 이동 시각을 사용하는 실험 Fake를 활성화한다. 관측 파일은 itinerary set/delay, 실제 pose stamp, RMF 협상 이벤트 및 native traffic 대기 구간을 기록한다. 최소 중심 거리 기준은 footprint 두 개의 합 1.34 m이며, pose 시각을 맞추기 위해 최대 0.2초 떨어진 양쪽 표본만 선형 보간한다.
+
+최종 추가 시나리오도 같은 격리 컨테이너 환경에서 실행한다.
+
+```bash
+python3 tools/l2/verify.py --scenario negotiation --evidence "$(mktemp -d /tmp/l2-negotiate.XXXXXX)"
+python3 tools/l2/verify.py --scenario guarded-bottleneck --timed --evidence "$(mktemp -d /tmp/l2-guard.XXXXXX)"
+python3 tools/l2/verify.py --scenario plan-replaced --timed --evidence "$(mktemp -d /tmp/l2-replan.XXXXXX)"
+```
+
+`negotiation`은 Schedule만 조작하며 MoveTo를 보내지 않는다. `guarded-bottleneck`은 clearance 기반 대기와 제한 시간 이후 취소를 시험한다. `plan-replaced`는 활동 중인 한 로봇의 Schedule 계획을 교체한다. `initial_plan_min_separation_m`은 두 최초 L1 route를 비교하고 시작·종료점의 pose를 공통 관측 구간에서 유지한 진단값이다. 실제 pose 간격은 별도 필드로 남긴다.

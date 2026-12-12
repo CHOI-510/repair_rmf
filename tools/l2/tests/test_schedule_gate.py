@@ -15,3 +15,33 @@ class ScheduleTests(unittest.TestCase):
     def test_alignment_and_gap(self):
         self.assertEqual(minimum_separation([(10, 1, 0)], [(0, 0, 0), (20, 2, 0)]), 0)
         self.assertIsNone(minimum_separation([(10, 1, 0)], [(0, 0, 0), (20, 2, 0)], 15))
+
+    def test_schedule_delta_replacement_and_version_gap(self):
+        from schedule_gate import SchedulePlans
+
+        plans = SchedulePlans()
+        source = NS(participant=3, itinerary_version=4, plan=1,
+                    itinerary=[NS(trajectory=NS(waypoints=[NS(time=100)]))])
+        plans.apply(source)
+        delay = NS(participant=3, itinerary_version=5, delay=20)
+        self.assertEqual(plans.apply(delay).itinerary[0].trajectory.waypoints[0].time, 120)
+        self.assertEqual(source.itinerary[0].trajectory.waypoints[0].time, 100)
+        self.assertIsNone(plans.apply(delay))
+        self.assertEqual(plans.apply(NS(participant=3, itinerary_version=7, delay=7)).itinerary, [])
+        replacement = NS(participant=3, itinerary_version=8, plan=2, itinerary=source.itinerary)
+        self.assertEqual(plans.apply(replacement).plan, 2)
+        self.assertEqual(plans.apply(NS(participant=3, itinerary_version=9)).itinerary, [])
+
+    def test_plan_comparison_holds_endpoint(self):
+        from schedule_gate import initial_plan_separation
+
+        def plan(robot, points):
+            waypoints = [dict(time=t, position=[x, y, 0]) for t, x, y in points]
+            return dict(type='ItinerarySet', data=dict(participant=robot, itinerary=[
+                dict(map='L1', trajectory=dict(waypoints=waypoints))
+            ]))
+
+        self.assertEqual(initial_plan_separation([
+            plan(1, [(0, 0, 0), (10, 0, 1)]),
+            plan(2, [(20, -1, 1), (40, 1, 1)]),
+        ]), 0)

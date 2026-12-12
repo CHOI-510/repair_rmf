@@ -15,11 +15,11 @@ from pathlib import Path
 
 import rclpy
 from rosidl_runtime_py.convert import message_to_ordereddict
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import QoSProfile
 import uvicorn
 from geometry_msgs.msg import PoseWithCovarianceStamped
 from std_srvs.srv import SetBool
-from rmf_traffic_msgs.msg import ItinerarySet, ItineraryDelay, NegotiationNotice, NegotiationConclusion
+from rmf_traffic_msgs.msg import ItineraryClear, ItinerarySet, ItineraryDelay, NegotiationNotice, NegotiationConclusion
 from launch import LaunchDescription, LaunchService
 from launch.actions import ExecuteProcess
 from launch_ros.actions import Node
@@ -27,10 +27,10 @@ from launch_ros.actions import Node
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / 'tests'))
 from poc1_e2e import Probe
-from schedule_gate import minimum_separation
+from schedule_gate import initial_plan_separation, minimum_separation
 
 
-def launch(uri, timed, junction):
+def launch(uri, timed, junction, negotiate, guard, replace):
     service = LaunchService(argv=[])
     service.include_launch_description(LaunchDescription([
         Node(package='rmf_traffic_ros2', executable='rmf_traffic_schedule'),
@@ -38,7 +38,7 @@ def launch(uri, timed, junction):
                                 '--ros-args', '-r', f'__ns:=/{robot}']) if timed else
            Node(package='repair_navigation', executable='fake_move_to_server', namespace=robot))
           for robot in ('robot1', 'robot2')),
-        ExecuteProcess(cmd=[sys.executable, '-u', str(HERE / 'adapter.py'), uri, *(['--timed'] if timed else []), *(['--junction'] if junction else [])]),
+        ExecuteProcess(cmd=[sys.executable, '-u', str(HERE / 'adapter.py'), uri, *(['--timed'] if timed else []), *(['--junction'] if junction else []), *(['--negotiate'] if negotiate else []), *(['--guard'] if guard else []), *(['--replace'] if replace else [])]),
     ]))
     return service.run()
 
@@ -53,10 +53,10 @@ def verify(probe, logfile, scenario, observations):
              'rmf_traffic_msgs/msg/NegotiationConclusion': NegotiationConclusion}
 
     types.update({f'rmf_traffic_msgs/msg/{cls.__name__}': cls
-                  for cls in (ItinerarySet, ItineraryDelay)})
+                  for cls in (ItinerarySet, ItineraryDelay, ItineraryClear)})
 
     def record(message):
-        if isinstance(message, (ItinerarySet, ItineraryDelay)):
+        if isinstance(message, (ItinerarySet, ItineraryDelay, ItineraryClear)):
             observations['itinerary'].append({
                 'received_ns': time.time_ns(), 'type': type(message).__name__,
                 'data': json.loads(json.dumps(message_to_ordereddict(message), default=list)),
@@ -95,7 +95,7 @@ def verify(probe, logfile, scenario, observations):
     participant_re = r'Registered participant \[(\d+)\] named \[(robot[12])\] owned by \[repair\]'
     participants = {name: int(pid) for pid, name in re.findall(participant_re, logfile.read_text())}
     assert participants.keys() == goals.keys() and len(set(participants.values())) == 2
-    if scenario == 'crossing':
+    if scenario in {'crossing', 'guarded-bottleneck'}:
         goals = {'robot1': ('east_wait', (-12.5, -4.7)),
                  'robot2': ('west_wait', (-15.5, -4.7))}
     if scenario == 'junction':
@@ -114,10 +114,41 @@ def verify(probe, logfile, scenario, observations):
                 rclpy.spin_once(probe.node, timeout_sec=0.05)
     observations["traffic_topics"] = {}
     for topic, topic_types in probe.node.get_topic_names_and_types():
+        if not topic.startswith("/rmf_traffic/"):
+            continue
         for type_name in types.keys() & set(topic_types):
             observations["traffic_topics"][topic] = type_name
-            subscriptions.append(probe.node.create_subscription(types[type_name], topic, record, qos_profile_sensor_data))
+            subscriptions.append(probe.node.create_subscription(types[type_name], topic, record, QoSProfile(depth=100)))
+    observations['publisher_qos'] = {
+        topic: [dict(reliability=endpoint.qos_profile.reliability.name,
+                     durability=endpoint.qos_profile.durability.name,
+                     depth=endpoint.qos_profile.depth)
+                for endpoint in probe.node.get_publishers_info_by_topic(topic)]
+        for topic in observations['traffic_topics']
+    }
     starts = dict(poses)
+    if scenario == 'negotiation':
+        client = probe.node.create_client(SetBool, '/l2/inject_schedule_conflict')
+        assert client.wait_for_service(timeout_sec=5)
+        expected = set(participants.values())
+        future = client.call_async(SetBool.Request(data=True))
+        probe.wait(future.done, 'conflict injection acknowledgment')
+        assert future.result().success, future.result().message
+        notice = probe.wait(lambda: next((row for row in observations['negotiation']
+                                          if set(row.get('participants', [])) == expected), None),
+                            'real RMF conflict notice')
+        conclusion = probe.wait(lambda: next((row for row in observations['negotiation']
+                                              if row['type'] == 'NegotiationConclusion'
+                                              and row['conflict_version'] == notice['conflict_version']), None),
+                                'matching RMF negotiation conclusion', timeout=20)
+        until = time.monotonic() + 0.5
+        while time.monotonic() < until:
+            rclpy.spin_once(probe.node, timeout_sec=0.05)
+            assert all(math.dist(starts[robot], poses[robot]) < 0.02 for robot in poses)
+        assert 'GOAL_ACCEPTED task=' not in logfile.read_text()
+        return dict(data_kind='actual', scenario_id=scenario, participants=participants,
+                    negotiation_resolved=conclusion['resolved'], robots=[])
+
     requests = {}
     requested = time.time()
     for robot, (waypoint, _) in goals.items():
@@ -128,11 +159,19 @@ def verify(probe, logfile, scenario, observations):
                               'description': {'one_of': [{'waypoint': waypoint}]}}}
             ]}},
         })
-    if scenario in {'cancel', 'offline'}:
+    if scenario in {'cancel', 'offline', 'plan-replaced'}:
         reply = probe.wait(lambda: probe.responses.get(requests['robot1']), 'robot1 acceptance')
         task = reply['state']['booking']['id']
         probe.wait(lambda: math.dist(poses['robot1'], starts['robot1']) > 0.2, 'robot1 moving')
-        if scenario == 'cancel':
+        if scenario == 'plan-replaced':
+            client = probe.node.create_client(SetBool, '/l2/replace_active_plan')
+            assert client.wait_for_service(timeout_sec=5)
+            future = client.call_async(SetBool.Request(data=True))
+            probe.wait(future.done, 'replacement acknowledgment')
+            assert future.result().success, future.result().message
+            probe.wait(lambda: 'TIMED_INVALIDATED plan=' in logfile.read_text(),
+                       'TimedFake stopped the old plan')
+        elif scenario == 'cancel':
             request = probe.send({'type': 'cancel_task_request', 'task_id': task})
             assert probe.wait(lambda: probe.responses.get(request), 'cancel ack')['success']
         else:
@@ -145,6 +184,21 @@ def verify(probe, logfile, scenario, observations):
                 probe.wait(lambda: probe.terminal(task), 'offline task terminal')
             finally:
                 os.kill(pid, signal.SIGCONT)
+    cleanup_tasks = set()
+    if scenario == 'guarded-bottleneck':
+        rejected = probe.wait(lambda: re.search(
+            r'\[l2_(robot[12])\]: BOTTLENECK_REJECT', logfile.read_text()),
+            'bottleneck refuses uncleared segment', timeout=40).group(1)
+        for robot, request in requests.items():
+            reply = probe.wait(lambda: probe.responses.get(request), f'{robot} response')
+            task = reply['state']['booking']['id']
+            if robot == rejected:
+                probe.wait(lambda: probe.terminal(task), 'guard-rejected task terminal')
+            elif not probe.terminal(task):
+                cancel = probe.send({'type': 'cancel_task_request', 'task_id': task})
+                ack = probe.wait(lambda: probe.responses.get(cancel), 'peer cleanup cancellation')
+                if ack.get('success'):
+                    cleanup_tasks.add(task)
     rows = []
     for robot, request in requests.items():
         reply = probe.wait(lambda: probe.responses.get(request), f'{robot} response')
@@ -152,15 +206,23 @@ def verify(probe, logfile, scenario, observations):
         task = reply['state']['booking']['id']
         state = probe.wait(lambda: probe.terminal(task), f'{robot} terminal', timeout=45)
         assert state.get('assigned_to', {}).get('name') == robot, state
-        interrupted = robot == 'robot1' and scenario in {'cancel', 'offline'}
-        assert state['status'] == ('canceled' if interrupted else 'completed'), state
-        if not interrupted:
+        interrupted = robot == 'robot1' and scenario in {'cancel', 'offline', 'plan-replaced'}
+        guarded = scenario == 'guarded-bottleneck' and state['status'] == 'canceled'
+        assert state['status'] == ('canceled' if interrupted or guarded else 'completed'), state
+        if not (interrupted or guarded):
             assert math.dist(poses[robot], goals[robot][1]) <= 0.12, poses
         log = logfile.read_text()
         prefix = rf'\[l2_{robot}\]: '
         matches = re.findall(prefix + rf'GOAL_ACCEPTED task={re.escape(task)} uuid=([0-9a-f]{{32}})', log)
+        if guarded:
+            reason = 'fixture_cleanup' if task in cleanup_tasks else 'clearance_rejected'
+            if reason == 'clearance_rejected':
+                assert f"[l2_{robot}]: BOTTLENECK_REJECT" in log
+            rows.append(dict(robot=robot, task_id=task, terminal='canceled',
+                             action_goal_uuids=matches, reason=reason))
+            continue
         assert matches and (scenario != "disjoint" or len(matches) == 1), matches
-        action_result = '5 success=False' if interrupted else '4 success=True'
+        action_result = ('6 success=False' if scenario == 'plan-replaced' else '5 success=False') if interrupted else '4 success=True'
         probe.wait(lambda: re.search(
             prefix + rf'ACTION_RESULT task={re.escape(task)} status={action_result}',
             logfile.read_text()), f'{robot} Action terminal')
@@ -216,10 +278,12 @@ def stop_launch(process):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--scenario', choices=['disjoint', 'crossing', 'junction', 'lane-closed', 'lane-reopen', 'cancel', 'offline'], default='disjoint')
+    parser.add_argument('--scenario', choices=['negotiation', 'plan-replaced', 'guarded-bottleneck', 'disjoint', 'crossing', 'junction', 'lane-closed', 'lane-reopen', 'cancel', 'offline'], default='disjoint')
     parser.add_argument('--timed', action='store_true', help='follow RMF itinerary departure times')
     parser.add_argument('--evidence', type=Path, required=True)
     args = parser.parse_args()
+    if args.scenario in {'guarded-bottleneck', 'plan-replaced'} and not args.timed:
+        parser.error(f'{args.scenario} requires --timed')
     if (os.environ.get('ROS_DOMAIN_ID'), os.environ.get('ROS_AUTOMATIC_DISCOVERY_RANGE')) != ('152', 'LOCALHOST'):
         parser.error('requires isolated domain 152 and LOCALHOST discovery')
     args.evidence.mkdir(parents=True, exist_ok=True)
@@ -246,7 +310,10 @@ def main():
         uri = f'ws://127.0.0.1:{listener.getsockname()[1]}/_internal'
         with log.open('x') as stream:
             process = subprocess.Popen([sys.executable, '-u', __file__, '--launch', uri, *(['--timed'] if args.timed else []),
-                                        *(['--junction'] if args.scenario == 'junction' else [])],
+                                        *(['--junction'] if args.scenario == 'junction' else []),
+                                        *(['--negotiate'] if args.scenario == 'negotiation' else []),
+                                        *(['--guard'] if args.scenario == 'guarded-bottleneck' else []),
+                                        *(['--replace'] if args.scenario == 'plan-replaced' else [])],
                                        cwd=args.evidence,
                                        stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
             observations = {'negotiation': [], 'itinerary': [], 'pose': {'robot1': [], 'robot2': []}}
@@ -256,11 +323,17 @@ def main():
                 observations['rmf_traffic_waits'] = traffic_waits(log.read_text())
                 first, second = observations['pose'].values()
                 observations['min_sampled_separation_m'] = minimum_separation(first, second)
+                observations["initial_plan_min_separation_m"] = initial_plan_separation(observations["itinerary"])
                 (args.evidence / 'observations.json').write_text(json.dumps(observations, indent=2) + '\n')
                 stop_launch(process)
     assert log.read_text().count('process has finished cleanly') == 4, log
     (args.evidence / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
-    if args.scenario in {'crossing', 'junction'}:
+    if args.scenario == 'guarded-bottleneck':
+        minimum = observations['min_sampled_separation_m']
+        assert minimum is not None and minimum >= 1.34, minimum
+        assert any(row.get('reason') == 'clearance_rejected' for row in result['robots']), result
+        print(f'PASS guarded bottleneck rejection, minimum center separation {minimum:.3f} m')
+    elif args.scenario in {'crossing', 'junction'}:
         separation = observations.get('min_sampled_separation_m')
         print(f'PASS {args.scenario} task and Action completion')
         if separation is not None and separation < 2 * 0.67:
@@ -269,11 +342,13 @@ def main():
             print(f'PASS sampled itinerary-paced wait/resume and clearance: {separation:.3f} m')
         else:
             print('UNVERIFIED planned wait/resume and clearance')
+    elif args.scenario == 'negotiation':
+        print(f'PASS explicit RMF negotiation observed; resolved={result["negotiation_resolved"]}')
     else:
         print(f'PASS {args.scenario}')
 
 
 if __name__ == '__main__':
     if sys.argv[1:2] == ['--launch']:
-        raise SystemExit(launch(sys.argv[2], "--timed" in sys.argv[3:], "--junction" in sys.argv[3:]))
+        raise SystemExit(launch(sys.argv[2], "--timed" in sys.argv[3:], "--junction" in sys.argv[3:], "--negotiate" in sys.argv[3:], "--guard" in sys.argv[3:], "--replace" in sys.argv[3:]))
     main()

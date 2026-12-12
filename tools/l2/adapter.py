@@ -16,9 +16,9 @@ from rclpy.node import Node
 from rclpy.signals import SignalHandlerOptions
 from repair_interfaces.action import MoveTo
 from std_srvs.srv import SetBool
-from rmf_traffic_msgs.msg import ItinerarySet
-from rclpy.qos import qos_profile_sensor_data
-from schedule_gate import trajectory_segment
+from rmf_traffic_msgs.msg import ItineraryClear, ItineraryDelay, ItinerarySet
+from rclpy.qos import QoSProfile, ReliabilityPolicy
+from schedule_gate import SchedulePlans, point_segment_distance, trajectory_segment
 from repair_rmf.adapter import EFC, FakeFleet
 from repair_rmf.adapter import LEVEL
 
@@ -31,11 +31,16 @@ class Robot(FakeFleet):
         self.name = name
         self.timed = timed
         self.pending = None
-        self.itineraries = {}
+        self.peer = None
+        self.blocked_at = None
+        self.itineraries = SchedulePlans()
         if timed:
-            self.plans = self.create_publisher(ItinerarySet, f"/{name}/l2_itinerary", 10)
-            self.create_subscription(ItinerarySet, '/rmf_traffic/itinerary_set',
-                                     self.on_itinerary, qos_profile_sensor_data)
+            self.plans = self.create_publisher(ItinerarySet, f'/{name}/l2_itinerary', 10)
+            qos = QoSProfile(depth=100, reliability=ReliabilityPolicy.RELIABLE)
+            for message_type, suffix in ((ItinerarySet, 'set'), (ItineraryDelay, 'delay'),
+                                         (ItineraryClear, 'clear')):
+                self.create_subscription(message_type, f'/rmf_traffic/itinerary_{suffix}',
+                                         self.on_itinerary, qos)
         self.fleet = fleet
         self.robot_config = config.get_known_robot_configuration(name)
         if self.robot_config is None:
@@ -54,14 +59,18 @@ class Robot(FakeFleet):
         self.create_timer(0.1, self.tick)
 
     def on_itinerary(self, message):
-        previous = self.itineraries.get(message.participant)
-        if previous is None or message.itinerary_version > previous.itinerary_version:
-            self.itineraries[message.participant] = message
+        plan = self.itineraries.apply(message)
+        if plan is None or self.update_handle is None:
+            return
+        handle = self.update_handle.more()
+        if handle is not None and handle.unstable_get_participant().id == message.participant:
+            self.plans.publish(plan)
 
     def navigate(self, destination, execution):
         self.get_logger().info(f"RMF_WAYPOINT index={destination.graph_index} xy={destination.xy}")
         if self.timed and execution.okay() and math.dist(self.pose[:2], destination.xy) > 0.13:
             self.pending = (destination, execution, self.pose[:2], time.monotonic(), False)
+            self.blocked_at = None
         else:
             super().navigate(destination, execution)
 
@@ -74,7 +83,7 @@ class Robot(FakeFleet):
             return
         handle = self.update_handle.more()
         participant = handle.unstable_get_participant()
-        plan = self.itineraries.get(participant.id)
+        plan = self.itineraries.plans.get(participant.id)
         departure = None
         if plan is not None and plan.plan == participant.current_plan_id:
             segment = trajectory_segment(plan, LEVEL, start, destination.xy)
@@ -92,11 +101,26 @@ class Robot(FakeFleet):
                 )
                 self.pending = (destination, execution, start, since, True)
             return
+        if self.peer is not None and not self.peer_clear(start, destination.xy):
+            if self.blocked_at is None:
+                self.blocked_at = time.monotonic()
+                self.get_logger().warning('BOTTLENECK_HOLD peer active, stale, or occupies route')
+            elif time.monotonic() - self.blocked_at >= 6.0:
+                self.pending = None
+                self.get_logger().warning('BOTTLENECK_REJECT peer route clearance unavailable')
+                self.cancel_task(handle.current_task_id(), 'bottleneck_clearance_unavailable')
+            return
         self.pending = None
         if reported:
             self.get_logger().info(f'RMF_PLANNED_RESUME participant={participant.id} plan={plan.plan}')
         self.plans.publish(plan)
         super().navigate(destination, execution)
+
+    def peer_clear(self, start, target):
+        peer = self.peer
+        return (peer.pose is not None and time.monotonic() - peer.pose_received <= peer.pose_timeout
+                and peer.motion is None
+                and point_segment_distance(peer.pose[:2], start, target) >= 1.34)
 
     def tick(self):
         if self.update_handle is None:
@@ -161,6 +185,32 @@ def main():
             return response
 
         robots[0].create_service(SetBool, '/l2/test_central_closure', set_closed)
+        if '--guard' in sys.argv[2:]:
+            robots[0].peer, robots[1].peer = robots[1], robots[0]
+        if '--negotiate' in sys.argv[2:]:
+            from conflict_fixture import inject_conflict
+
+            def conflict(_request, response):
+                if any(robot.motion or not robot.available for robot in robots):
+                    response.message = 'fixture requires two commissioned idle robots'
+                    return response
+                inject_conflict(adapter, robots)
+                response.success = True
+                return response
+
+            robots[0].create_service(SetBool, '/l2/inject_schedule_conflict', conflict)
+        if '--replace' in sys.argv[2:]:
+            from conflict_fixture import replace_with_hold
+
+            def replace(_request, response):
+                if robots[0].motion is None:
+                    response.message = 'fixture requires active robot1 MoveTo'
+                    return response
+                replace_with_hold(adapter, robots[0])
+                response.success = True
+                return response
+
+            robots[0].create_service(SetBool, '/l2/replace_active_plan', replace)
         while not stopping and rclpy.ok():
             executor.spin_once(timeout_sec=0.2)
     finally:

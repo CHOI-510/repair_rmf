@@ -50,3 +50,18 @@ offline 주입 중 즉시 정지를 입증하지 않았다. 중단한 Fake를 �
 실제 토픽은 `/rmf_traffic/itinerary_set`, `/rmf_traffic/itinerary_delay`, `/rmf_traffic/negotiation_notice`, `/rmf_traffic/negotiation_conclusion`이다. 교차로는 native `waiting for traffic` 및 `done waiting for traffic` 근거로 **RMF 계획 기반 조율**을 확인했다. Notice/Conclusion은 0건이므로 명시적 협상 라운드는 미입증이다. 실험 결과에 각 로봇별 RMF 대기 원인과 시각을 기록하며 협동3 YIELDING 발행은 아직 연결하지 않았다. Activity는 EFC의 실행 객체로 검증하며 전송 가능한 Activity UUID는 별도 확보하지 않았다.
 
 시각 기반 Fake는 최초 itinerary 구간을 선형 보간하며 이후 delay와 재계획을 실시간 재생하지 않는다. 10 Hz pose의 공통 시간 표본으로 거리만 평가한다. 이 조건과 분리된 출구 구조에서 얻은 결과를 실제 Nav2의 물리 안전으로 일반화할 수 없다. 폐쇄 시 우회 불가, 장비 승인 실연동, 공유 통로에서의 취소·offline 후 교통 재개는 미검증이다.
+
+## 최종 독립 검증 · domain 152 · 기준 2078ec0
+
+| 항목 | 실제 결과 |
+|---|---|
+| 명시적 협상 관측 | 겹치는 Schedule trajectory를 4회 주입해 모두 실제 Notice와 동일 conflict version의 Conclusion을 수신했다. 4회 모두 `resolved=false`. 최종 주입의 계획 최소 중심 거리 0.000 m, 실제 정지 pose 간격 3.000 m, MoveTo 0건 |
+| active 계획 교체 | 1회 PASS. robot1 plan 0 → 1 수신 후 구 MoveTo ABORTED, RMF 작업 canceled, 새 pose 안정 확인. robot2는 독립 작업 완료 |
+| 양방향 병목 안전 거절 | 최종 1회 PASS. 초기 계획 최소 간격 0.000 m, 실측 표본 3.000 m. robot2 clearance 미확보로 대기 후 취소. robot1은 검증기가 종료를 위해 취소. 초기 시도는 robot2 거절 후 robot1 terminal 대기가 timeout되어 정리 절차를 고쳤다 |
+| 출구 분리 교차로 | 최종 동작 2회 PASS, 각 2.683 m. 둘 다 RMF native 대기·해제 관측. 사이 한 번은 Schedule query 등록 timeout으로 주행 전 중단. 재실행 성공 |
+| disjoint, close/open, cancel, offline | 각각 1회 PASS |
+| 단위 검사 | 7개 PASS |
+
+협상 토픽 `/rmf_traffic/negotiation_notice`, `/rmf_traffic/negotiation_conclusion`의 publisher QoS는 RELIABLE/VOLATILE이다. itinerary Set과 Delay는 RELIABLE/TRANSIENT_LOCAL이었다. 구독 증거는 실제 Schedule 토픽에 한정했다. 명시적 사후 협상 발생은 입증했으며, 협상으로 충돌을 해소하고 로봇이 진행하는 전체 사이클은 미검증이다. YIELDING 신규 발행은 없다.
+
+원래 병목의 안전 통과와 지속적인 종료점 점유 해소는 미검증이다. 별도 clearance gate로 진입 거절을 검증했다. TimedFake는 최신 Delay를 읽고 출발 전에 적용하며, 실행 중 같은 plan에 대한 피드백 지연은 기록한다. 재생 시각을 매 업데이트에 강제 동기화한 초기 구현은 순환 지연으로 교차로 2회 timeout을 일으켰다. 새 계획을 받으면 이전 작업을 중단하고 새 EFC 명령을 기다린다. 자동 재출발과 실제 Nav2·장비 연동은 미검증이다.

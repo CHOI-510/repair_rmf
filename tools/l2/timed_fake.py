@@ -18,7 +18,8 @@ class TimedFake(FakeMoveTo):
         self.create_subscription(ItinerarySet, 'l2_itinerary', self.receive_plan, 10)
 
     def receive_plan(self, message):
-        self.plan = message
+        if self.plan is None or message.itinerary_version >= self.plan.itinerary_version:
+            self.plan = message
 
     def _execute(self, goal):
         target = goal.request
@@ -32,30 +33,61 @@ class TimedFake(FakeMoveTo):
             if goal.is_cancel_requested:
                 goal.canceled()
                 return MoveTo.Result()
-            if self.plan is not None:
-                segment = trajectory_segment(self.plan, 'L1', start, end)
+            plan = self.plan
+            if plan is not None:
+                segment = trajectory_segment(plan, 'L1', start, end)
                 if segment:
                     break
             time.sleep(0.02)
         if not segment:
             goal.abort()
             return MoveTo.Result()
-        for a, b in zip(segment, segment[1:]):
-            while rclpy.ok():
-                if goal.is_cancel_requested:
-                    goal.canceled()
-                    return MoveTo.Result()
-                now = self.get_clock().now().nanoseconds
-                if now >= b.time:
+        cursor = segment[0].time
+        previous = self.get_clock().now().nanoseconds
+        version = plan.itinerary_version
+        underway = False
+        while rclpy.ok():
+            if goal.is_cancel_requested:
+                goal.canceled()
+                return MoveTo.Result()
+            latest = self.plan
+            if latest.plan != plan.plan or not latest.itinerary:
+                # Freeze at the measured pose. A new EFC command must authorize motion.
+                self.get_logger().warning(f'TIMED_INVALIDATED plan={plan.plan} new_plan={latest.plan}')
+                goal.abort()
+                return MoveTo.Result()
+            now = self.get_clock().now().nanoseconds
+            # EFC publishes active ETA feedback on the same delay stream. Use
+            # shifts to schedule departure and retain active timing as evidence,
+            # without commanding the robot to follow its own ETA feedback.
+            updated = trajectory_segment(latest, 'L1', start, end)
+            if not updated:
+                goal.abort()
+                return MoveTo.Result()
+            shift = updated[0].time - segment[0].time
+            if latest.itinerary_version != version:
+                self.get_logger().info(f'TIMED_UPDATE plan={plan.plan} version={latest.itinerary_version} shift_ns={shift}')
+                version = latest.itinerary_version
+            if underway or now >= segment[0].time + shift:
+                underway = True
+                cursor += max(0, now - previous)
+            previous = now
+            if cursor >= segment[-1].time:
+                break
+            for a, b in zip(segment, segment[1:]):
+                if cursor < b.time:
+                    fraction = (cursor - a.time) / (b.time - a.time)
+                    self.x, self.y = [u + fraction * (v - u)
+                                      for u, v in zip(a.position[:2], b.position[:2])]
                     break
-                fraction = max(0.0, (now - a.time) / (b.time - a.time))
-                self.x, self.y = [u + fraction * (v - u)
-                                  for u, v in zip(a.position[:2], b.position[:2])]
-                time.sleep(0.02)
+            time.sleep(0.02)
         if not rclpy.ok():
-            goal.abort()
             return MoveTo.Result()
         self.x, self.y, self.yaw = target.x, target.y, target.yaw
+        self.get_logger().info(
+            f'TIMED_ARRIVAL plan={plan.plan} scheduled_ns={updated[-1].time} '
+            f'actual_ns={self.get_clock().now().nanoseconds}'
+        )
         goal.succeed()
         return MoveTo.Result(success=True)
 

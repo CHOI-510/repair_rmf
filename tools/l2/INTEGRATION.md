@@ -19,3 +19,10 @@ PR #19의 목적지 예약과 경로 구역 권한은 실제 정지와 종결 �
 기존 `check_map.py`로 설정 waypoint 18개를 정적 검사했다. 검증할 후보는 충전점에서 공용 통로 접근까지, 공용 통로에서 정비 대기점까지, 대기점에서 트레이·보관소까지다. 기존 locations 설정과 Isaac TF로 각 접근점·대기점을 대조하고, 실제 주행 로그에서 구간을 확정한다. 확정한 방향별 lane과 footprint 확장 구역을 교차 검사해 `lane_lift_1`, `lane_lift_2`의 lane 인덱스 후보를 산출한다. 형상 없는 구역은 매핑에서 보류한다.
 
 Isaac 검증에서는 시계와 map 기준을 먼저 확인하고 두 로봇을 서로 다른 안전한 대기점에 둔다. TF/odom과 Nav2 경로, RMF 계획·dependency 이벤트를 같은 시계로 수집한다. 한 번에 한 구간을 실행해 경로 정합과 정지 위치를 확인한 뒤, 종료점이 분리된 동일 교차로 시나리오를 반복한다. 겹치는 정지 영역 또는 계획 밖 경로가 발견되면 다중 시험을 중단하고 그래프와 실행 조건을 재검토한다.
+
+## 최종 독립 검증에서 확인한 수정과 책임 경계
+
+- `adapter.py`의 `on_itinerary`는 participant별 Set/Delay/Clear를 version 순서로 materialize한다. Delay는 절대 시간이 아닌 나노초 증분이다. 중복 버전은 무시하고 누락 버전이나 Clear는 재생을 무효화한다. RMF의 새 전체 itinerary와 현재 plan ID가 확인되면 새 명령을 검토한다. 나노초 이동 근거는 [RMF Traffic 3.3.3 Participant 구현](https://github.com/open-rmf/rmf_traffic/blob/3.3.3/rmf_traffic/src/rmf_traffic/schedule/Participant.cpp)에 있다.
+- active MoveTo 중 같은 plan의 Delay는 EFC 자신의 ETA 피드백과 섞여 있다. 매 Delay로 이동을 다시 멈춘 첫 시도는 피드백이 누적되어 두 번 timeout을 유발했다. 최종 fixture는 실제 출발 전 지연을 반영하고, 출발 뒤에는 최신 지연을 기록하면서 원래 실행 구간의 속도를 유지한다. 새 plan ID 또는 무효화 수신 시 구 계획을 정지·중단한다. 본체에서는 명령 수명과 Schedule 변화의 출처를 분리하고 Nav2의 새 경로 및 ETA로 재계획하도록 연결한다. 실험 보간기를 본체에 이식하지 않는다.
+- 기존 병목의 charger 출구는 각각 west_wait와 east_wait 하나다. 서로의 목표가 상대의 필수 출구다. 북쪽 두 waypoint는 별도 대기 후보지만 연결 lane이 우회로에도 쓰이고 목표점의 지속 점유를 해소하지 못한다. 출구를 비우는 임무 및 검증된 대기·정지 영역이 확보될 때까지 실험에서는 상대 pose·footprint, stale 및 진행 중 명령을 확인해 미확인 진입을 보류하고 제한 시간 뒤 취소한다. 이 정책은 fixture safety gate이며 RMF 협상이나 장비 Reservation으로 분류하지 않는다.
+- 실제 사후 협상은 `NegotiationNotice`와 같은 `conflict_version`의 `NegotiationConclusion`으로 관측한다. `resolved=false`는 실패/종결이며 승인과 양보의 근거가 아니다. 출구 분리 교차로의 dependency 대기·해제는 별도 이벤트다. 두 경로 모두 실제 제어와 pose를 대조한 뒤 관제 이벤트 계약을 적용한다. 협동3의 장비 승인, 예약 및 정지 확인 책임은 3차 계약을 따른다.

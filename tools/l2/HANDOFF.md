@@ -19,3 +19,9 @@
 도메인 152에서 README의 `junction --timed`를 우선 재현한다. 최종 3/3 성공이며 native RMF dependency 대기·해제와 중심 간격을 확인했다. 기존 `crossing --timed`는 3/3 footprint 실패를 재현한다. 두 경우 모두 명시적 협상 메시지는 수집되지 않았다.
 
 남은 핵심 작업은 서로의 중간점에 도착하는 병목의 종점 점유 모델, 교통 Schedule 업데이트와 실제 동작의 온라인 대조, 협동3 YIELDING 이벤트 계약 구현이다. 장비 인터락 시나리오와 정비소 실측 lane 검증은 별도 단계다.
+
+## 최종 독립 검증 이후
+
+`negotiation`은 정지한 두 participant에 겹치는 계획만 주입한다. Notice와 Conclusion을 얻었으며 Conclusion은 `resolved=false`였다. `junction --timed`는 따로 RMF 초기 계획 dependency가 실행되는 회귀 시나리오다. `guarded-bottleneck --timed`는 clearance가 부족한 실제 진입을 보류·거절하며 나머지 작업은 검증기가 명시적으로 취소한다. `plan-replaced --timed`는 구 Action 중단과 다른 로봇의 완료를 검증한다.
+
+남은 검증은 실제 움직임을 포함한 협상 해소, 검증된 별도 대기·종료점으로 병목 통과 후 정상 복구, 장비 Reservation과 zone 승인 연결이다. 원본 로그와 증거는 로컬 runtime에 보존하며 Git에는 넣지 않는다.

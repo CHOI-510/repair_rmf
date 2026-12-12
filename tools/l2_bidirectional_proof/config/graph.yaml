@@ -1,0 +1,30 @@
+building_name: l2_bidirectional_proof
+doors: {}
+levels:
+  L1:
+    vertices:
+      - [-6.0, -2.0, {name: r1_start, is_charger: true}]
+      - [-6.0, 2.0, {name: r2_goal}]
+      - [-3.0, 0.0, {name: west_entry}]
+      - [0.0, 0.0, {name: bottleneck_mid}]
+      - [3.0, 0.0, {name: east_entry}]
+      - [6.0, -2.0, {name: r2_start, is_charger: true}]
+      - [6.0, 2.0, {name: r1_goal}]
+      - [0.0, 2.8, {name: siding}]
+    lanes:
+      - [0, 2, {}]
+      - [2, 0, {}]
+      - [1, 2, {}]
+      - [2, 1, {}]
+      - [2, 3, {}]
+      - [3, 2, {}]
+      - [3, 4, {}]
+      - [4, 3, {}]
+      - [4, 5, {}]
+      - [5, 4, {}]
+      - [4, 6, {}]
+      - [6, 4, {}]
+      - [2, 7, {}]
+      - [7, 2, {}]
+      - [7, 4, {}]
+      - [4, 7, {}]

@@ -2,21 +2,24 @@
 
 fetch 기준 repair_rmf `564c440`, 협동3 `aadd520`.
 
+캐시된 `repair-rmf:jazzy` 이미지와 네트워크 격리 컨테이너를 사용했다.
+협동3 소스는 기준 커밋의 Git archive를 별도 runtime에 풀었다. 12개 패키지 빌드가 완료됐다.
+
 | 실행 | 결과 |
 |---|---|
-| 기존 TF/fleet 단위 | 7 PASS |
-| 기존 전체 단위 | Jazzy 환경에서 rmf_adapter 누락으로 수집 중단 |
-| 신규 CPU Fake TF 회귀 | 5 PASS |
-| 격리 DDS Fake tf2 | 1 PASS |
-| robot1 읽기 전용 관측 | 빈 도메인에서 0 publisher 및 not_localized 출력 |
-| 최신 PoC 1 E2E, FSM/RMF Fake 통합 | 미검증. RMF 및 Docker CLI 부재 |
+| 최신 PoC 1 실제 RMF + Fake robot1 E2E | 5/5 PASS. 이동·완료, 취소·정지, MoveTo 실패, timeout, active task 중 stale. 각 사례의 launch 프로세스 3개 정상 종료 |
+| 기존 repair_rmf 전체 단위 | 13/13 PASS. 중복 activity, 늦은 goal 수락과 결과, 수락 전 Stop 슬롯 포함 |
+| FSM/RMF Fake 통합 | 8/8 PASS. 양쪽 소환·복귀·비상정지·재개. RMF 완료 3건 및 취소 1건 |
+| PoC 3 Fake 관측·보고 | 1/1 PASS. fresh TF/odom 수집 및 발행 중단 뒤 clock_stopped 전환 표시 |
+| 이전 별도 회귀 | CPU Fake TF 5 PASS, 격리 DDS Fake tf2 1 PASS |
 
-이전 E2E 5 PASS와 단위 13 PASS는 과거 세션 기록이다. 최신 HEAD에서
-정상 이동·완료, 취소·정지, 실패, timeout, stale 중 신규 요청 차단,
-중복·늦은 응답 및 이전 task/activity/UUID 무시는 미검증이다.
-CPU에서 fresh 복구와 clock reset 뒤 재측위는 확인했다.
-활성 task 중 stale, odom 단독 중단, RMF/Action 지연·유실, 실패 후 새 요청,
-cancel timeout, pause 중 신규 이동 차단, RMF 중단 및 관제 재시작 후 task/예약은 미검증이다.
+실패 주입에서 Fake 위치는 3.000 m 이동했고 Action은 ABORTED/false,
+RMF는 canceled로 끝났다. stale 중 신규 요청 거절과 fresh 복구 후 재가용 상태를 확인했다.
+이전 motion 결과 무시는 단위 테스트 범위이며 UUID 교차 주입 E2E는 미검증이다.
+
+odom 단독 중단, RMF/Action 지연·유실, 실패 후 새 요청, cancel timeout,
+pause 중 신규 요청 차단, RMF 중단 및 관제 재시작 후 task·예약은 미검증이다.
+Isaac 순간 tf_stale 원인, PoC 3 전체 preflight 및 이동·취소도 미검증이다.
 
 내일 실행할 명령은 [README](README.md)의 관측 절차를 사용한다. 실제 이동 전
 clock publisher와 전진, 측위, TF/odom freshness, Nav2 lifecycle, Action 서버,

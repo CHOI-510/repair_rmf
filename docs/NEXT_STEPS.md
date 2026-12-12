@@ -31,7 +31,7 @@ footprint 0.67/0.87, stale 시 fleet state offline, 측위 전 미등록, clock 
 
 ### TODO (PoC 3 전, 순서대로)
 
-1. 순간 tf_stale 오탐: max_age 0.5 s(sim)는 1.8배속에서 wall 0.28 s 다. 부하 때 0.1 s offline 이 1회 있었다. 빈도를 재고 임계값 · 유예를 정한다 (이동 중이면 작업 취소).
+1. 순간 tf_stale 오탐: **원인 미확정 · 코드 수정 안 함** (아래 분석).
 2. clock reset 후 Nav2 재시작이 필요하다. 운영 절차 또는 lifecycle reset 자동화를 정한다.
 3. 실이동 전: RMF use_sim_time(adapter 는 현재 wall time 만 허용), goal_timeout 12 s 와 fake SOC 재설정, Isaac 용 fleet · nav graph 분리 (PoC 5).
 4. odom 수신 중단을 별도 사유로 구분 (지금은 tf_stale).
@@ -39,3 +39,19 @@ footprint 0.67/0.87, stale 시 fleet state offline, 측위 전 미등록, clock 
 6. 측위 유효성: amcl_pose 1건 수신만 본다. covariance · scan 정합 기준을 정한다.
 7. 관제 노드 전체(move_backend:=rmf, rmf_pose_source:=tf)를 Isaac 에서 확인.
 8. task_state_relay 종료 시 KeyboardInterrupt traceback 정리 (동작 영향 없음).
+
+### TODO 1 분석 · 순간 tf_stale (2026-12-12, 로그만 분석 · Isaac 재실행 없음)
+
+관측: adapter 로그에 tf_stale(1797064792.826) → fresh(…792.926). 1 tick(0.1 s) 지속, 1회. 관제 관측 프로세스(control_tf.py)를 띄운 지 약 3초 뒤이고, 같은 무렵 그 프로세스가 첫 데이터를 받기 시작했다. 의도한 일시정지(…799.5)보다 6.6초 앞이다. 17:21 세션 adapter 로그에는 일시정지 · EKF 종료 외의 stale 전환이 없었다.
+
+판정식: age = clock − TF stamp 가 -0.2 ~ 0.5 s(sim) 밖이면 tf_stale. 평소 odom→base_link age 는 약 0.02 s 다. 로그에 age 를 남기지 않아 어느 쪽 경계를 넘었는지 알 수 없다.
+
+가설 (검증 안 됨):
+- A. 구독 큐 비대칭: adapter 는 단일 스레드 executor 다. /clock 은 depth 5(best effort)라 밀리면 최신만 남고, TF 는 depth 100(reliable)이라 옛 것부터 처리한다. executor 가 잠깐 밀리면 새 clock 과 옛 TF 를 비교해 age > 0.5.
+- B. 새 participant 가 붙는 동안 ekf 의 TF 전달만 wall 0.28 s(1.8배속의 sim 0.5 s) 이상 지연.
+- C. 반대로 clock 전달이 밀려 age < -0.2.
+
+수정하지 않은 이유: 임계값 확대나 'N tick 연속' 유예는 실제 TF 중단 감지도 늦춘다. 원인을 모른 채 바꾸지 않는다.
+
+PoC 3 첫 관측 때 할 일: 전환 로그에 age 와 마지막 clock · TF 수신 wall 간격을 함께 남기고, 정지 상태에서 노드를 새로 붙였다 떼며 재현한다. A 면 TF 를 다 처리한 뒤 판정하도록 구독/판정 순서를 바꾸고, B 면 wall 유예를 정한다. 재현 전에는 이 오탐이 이동 작업을 취소시킬 수 있다고 본다.
+

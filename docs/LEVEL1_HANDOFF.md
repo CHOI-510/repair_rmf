@@ -8,7 +8,7 @@
 |---|---|---|
 | PoC 1 Fake 한 대 | PASS | 이전 세션의 E2E 5 · 단위 4 ([NEXT_STEPS](NEXT_STEPS.md)). 이번에는 재실행하지 않음 (adapter.py 무변경) |
 | PoC 2 Isaac 상태 | PASS (관측 전용) | 측위 전 미등록, level · pose · footprint, 소스 중단, clock pause · reset 을 실측. 조건: clock reset 뒤에는 Nav2 재시작 필요 |
-| PoC 3 Isaac 이동 | BLOCKED | 별도 승인 필요. 이동 명령은 낸 적 없음 |
+| PoC 3 Isaac 이동 | BLOCKED (미착수) | 2026-12-12 사용자 승인: 2026-12-13 Isaac PC 에서 진행. 이동 명령은 아직 낸 적 없음 |
 | PoC 4 두 대 교통 | BLOCKED | 미착수 |
 | PoC 5 정비소 graph | BLOCKED | 실측 없음. 기존 fake.graph.yaml(charge_A ↔ test_goal) 재사용 |
 | PoC 6 move_backend | PARTIAL | Fake robot1 의 소환 · 복귀 · 비상정지만. 아래 '미검증' 참조 |
@@ -117,6 +117,10 @@ git clone -b feat-26-rmf-level1 https://github.com/CHOI-510/rokey10_b2_3rd_proje
 | pose 오차 (장면 실제 위치 대비) | set_initial_pose 시 1.6 cm, initialpose(분산 0.25 m²) 뒤 6.7–6.9 cm (이동 없이 1회 갱신) |
 
 위 17:25 표의 '판정 PARTIAL 인 이유' 중 footprint · 미실측 · stale 표시는 이 절에서 해결했다. PASS 는 관측 전용 범위다. 일시정지 시험 중 한 번, 관제 관측 프로세스가 시작하는 순간 adapter 에 0.1초짜리 tf_stale → offline 이 있었다. 이동 중이면 작업이 취소되므로 PoC 3 전에 확인한다. 협동3 관제 노드 전체를 Isaac 에 붙인 시험과 이동은 하지 않았다.
+
+### PoC 3 승인과 시작 조건
+
+2026-12-12 사용자가 PoC 3(robot1 Isaac 이동)을 2026-12-13 Isaac PC 에서 진행하도록 승인했다. 범위는 robot1 단독이며 실 장비는 제외다. 이동 명령을 켜기 전에 [NEXT_STEPS 의 TODO 1](NEXT_STEPS.md) 관측(순간 tf_stale), TODO 2(clock reset 절차), TODO 3(use_sim_time · timeout · fleet/graph)을 확인한다. observe_only 를 끄는 것은 그 뒤다.
 
 ### 재현 (위에서부터 순서대로)
 

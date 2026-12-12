@@ -25,4 +25,4 @@ source install/local_setup.bash
 - [협동3 분석 및 설계](docs/analysis/REPORT.md)
 - [시스템과 시퀀스 구성도](docs/analysis/DIAGRAMS.md)
 - [PoC 1~7 및 회귀 테스트 계획](docs/analysis/POC_PLAN.md)
-- [공식 Demo Phase 2 검증 보고서](docs/evidence/REPORT.md)
+- 공식 Demo Phase 2 검증 보고서(docs/evidence/REPORT.md)는 Git 제외 · 작성한 PC 에만 있음

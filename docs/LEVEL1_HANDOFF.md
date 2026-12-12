@@ -15,7 +15,7 @@
 
 ## 기준과 산출물
 
-- 협동3: origin/main 908e88130dc70ef3e2b53c9cdd56e1a8024026df 에서 딴 브랜치 `feat-26-rmf-level1` (Draft PR, Closes #26). main 은 수정 · 병합하지 않았다.
+- 협동3: origin/main 908e88130dc70ef3e2b53c9cdd56e1a8024026df 에서 딴 브랜치 `feat-26-rmf-level1` (Draft PR https://github.com/CHOI-510/rokey10_b2_3rd_project/pull/28 , Closes #26). main 은 수정 · 병합하지 않았다.
 - 이 저장소: https://github.com/CHOI-510/repair_rmf (public).
 - PR #19 인터락: 관제가 목적지 try_acquire 후에만 RMF 요청. 도착 또는 정지(RMF 작업 종결 + move_to goal 없음 + pose 정지) 확인 전에는 예약을 풀지 않고, 그동안 로봇 동선 구역 잠금을 거절.
 

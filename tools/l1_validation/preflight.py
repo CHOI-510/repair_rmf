@@ -56,7 +56,7 @@ def main():
             odom_sim_age = None if odom is None or tf.clock is None else tf.clock - odom[1]
             print(json.dumps({
                 'wall_monotonic': now, 'ros_time': tf.clock, 'tf_stamp': tf.stamp,
-                'tf_age': None if tf.stamp is None else tf.clock - tf.stamp if tf.clock is not None else None,
+                'tf_age': None if tf.stamp is None or tf.clock is None else tf.clock - tf.stamp,
                 'clock_publishers': node.count_publishers('/clock'),
                 'clock_progress_wall_age': clock_age,
                 'localized': tf.localized, 'pose': tf.get(), 'stale_reason': reason,

@@ -12,4 +12,4 @@ PoC 1 ROS Fake E2E 및 FSM/RMF 통합은 RMF 설치와 Docker CLI 부재로 미�
 `tools/l1_validation/verify_l1.sh poc1 --case all --evidence /tmp/l1-poc1`.
 캐시 이미지가 있는 경우 `tools/l1_validation/verify_l1.sh backend <feature-checkout> /tmp/l1-backend`.
 
-Task B. CPU TF fault 회귀 및 robot1 시계·TF·odom 관측 도구 추가. Task C–D 진행 예정.
+Task B. CPU TF fault 회귀 및 robot1 시계·TF·odom 관측 도구 추가. 격리 DDS의 실제 tf2 frame 및 robot1/robot2 테스트 1 PASS. Task C–D 진행 예정.

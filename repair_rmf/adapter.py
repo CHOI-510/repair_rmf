@@ -34,6 +34,18 @@ class Motion:
     stopping: bool = False
 
 
+def tf_detail(state):
+    """Values behind a stale verdict, for diagnosis only."""
+    now = state.wall()
+
+    def fmt(value):
+        return 'none' if value is None or not math.isfinite(value) else f'{value:.3f}'
+
+    age = None if state.clock is None or state.stamp is None else state.clock - state.stamp
+    return (f'tf_stamp={fmt(state.stamp)} sim_now={fmt(state.clock)} age={fmt(age)} '
+            f'wall_since_clock={fmt(now - state.clock_wall)} wall_since_tf={fmt(now - state.advanced)}')
+
+
 class FakeFleet(Node):
     """One fake robot. The ROS executor owns all mutable action state."""
 
@@ -122,7 +134,8 @@ class FakeFleet(Node):
             reason = self.tf.stale_reason()
             if reason != self.stale_reason:
                 self.stale_reason = reason
-                self.get_logger().info(f'TF_POSE {reason or "fresh"}')
+                detail = f' {tf_detail(self.tf)}' if reason else ''
+                self.get_logger().info(f'TF_POSE {reason or "fresh"}{detail}')
             if reason:
                 self.pose_received = -math.inf
             else:

@@ -16,6 +16,8 @@ from pathlib import Path
 import rclpy
 import uvicorn
 from geometry_msgs.msg import PoseWithCovarianceStamped
+from std_srvs.srv import SetBool
+from rmf_traffic_msgs.msg import NegotiationNotice, NegotiationConclusion
 from launch import LaunchDescription, LaunchService
 from launch.actions import ExecuteProcess
 from launch_ros.actions import Node
@@ -36,15 +38,34 @@ def launch(uri):
     return service.run()
 
 
-def verify(probe, logfile):
+def verify(probe, logfile, scenario, observations):
     goals = {'robot1': ('west_wait', (-15.5, -4.7)),
              'robot2': ('east_wait', (-12.5, -4.7))}
     poses = {}
+    central_seen = False
     subscriptions = []
+    types = {'rmf_traffic_msgs/msg/NegotiationNotice': NegotiationNotice,
+             'rmf_traffic_msgs/msg/NegotiationConclusion': NegotiationConclusion}
+
+    def record(message):
+        row = {'type': type(message).__name__, 'conflict_version': message.conflict_version}
+        if isinstance(message, NegotiationNotice):
+            row['participants'] = list(message.participants)
+        else:
+            row['resolved'] = message.resolved
+            row['selected_participants'] = [key.participant for key in message.table]
+        observations['negotiation'].append(row)
 
     def pose(robot, message):
+        nonlocal central_seen
         point = message.pose.pose.position
+        if robot == "robot1" and abs(point.x + 14) < 0.15 and abs(point.y + 4.7) < 0.12:
+            central_seen = True
         poses[robot] = (point.x, point.y)
+        if len(poses) == 2:
+            separation = math.dist(poses['robot1'], poses['robot2'])
+            previous = observations.get('min_sampled_separation_m', math.inf)
+            observations['min_sampled_separation_m'] = min(previous, separation)
 
     for robot in goals:
         subscriptions.append(probe.node.create_subscription(
@@ -58,6 +79,26 @@ def verify(probe, logfile):
                    and f'[l2_{robot}]: DIRECT_TASKS enabled' in log for robot in goals)
 
     probe.wait(ready, 'two fleet entries with independent pose and commission', timeout=45)
+    participant_re = r'Registered participant \[(\d+)\] named \[(robot[12])\] owned by \[repair\]'
+    participants = {name: int(pid) for pid, name in re.findall(participant_re, logfile.read_text())}
+    assert participants.keys() == goals.keys() and len(set(participants.values())) == 2
+    if scenario == 'crossing':
+        goals = {'robot1': ('east_wait', (-12.5, -4.7)),
+                 'robot2': ('west_wait', (-15.5, -4.7))}
+    if scenario.startswith('lane-'):
+        goals = {'robot1': ('east_wait', (-12.5, -4.7))}
+        client = probe.node.create_client(SetBool, '/l2/test_central_closure')
+        for closed in (True, False) if scenario == 'lane-reopen' else (True,):
+            assert client.wait_for_service(timeout_sec=5)
+            future = client.call_async(SetBool.Request(data=closed))
+            probe.wait(future.done, 'lane update response')
+            assert future.result().success
+            until = time.monotonic() + 1
+            while time.monotonic() < until:
+                rclpy.spin_once(probe.node, timeout_sec=0.05)
+    for topic, topic_types in probe.node.get_topic_names_and_types():
+        for type_name in types.keys() & set(topic_types):
+            subscriptions.append(probe.node.create_subscription(types[type_name], topic, record, 10))
     starts = dict(poses)
     requests = {}
     requested = time.time()
@@ -69,6 +110,23 @@ def verify(probe, logfile):
                               'description': {'one_of': [{'waypoint': waypoint}]}}}
             ]}},
         })
+    if scenario in {'cancel', 'offline'}:
+        reply = probe.wait(lambda: probe.responses.get(requests['robot1']), 'robot1 acceptance')
+        task = reply['state']['booking']['id']
+        probe.wait(lambda: math.dist(poses['robot1'], starts['robot1']) > 0.2, 'robot1 moving')
+        if scenario == 'cancel':
+            request = probe.send({'type': 'cancel_task_request', 'task_id': task})
+            assert probe.wait(lambda: probe.responses.get(request), 'cancel ack')['success']
+        else:
+            match = re.search(r'\[fake_move_to_server-2\]: process started with pid \[(\d+)\]', logfile.read_text())
+            assert match, 'robot1 Fake process not found'
+            pid = int(match[1])
+            os.kill(pid, signal.SIGSTOP)
+            try:
+                probe.wait(lambda: '[l2_robot1]: POSE_STATUS offline' in logfile.read_text(), 'offline')
+                probe.wait(lambda: probe.terminal(task), 'offline task terminal')
+            finally:
+                os.kill(pid, signal.SIGCONT)
     rows = []
     for robot, request in requests.items():
         reply = probe.wait(lambda: probe.responses.get(request), f'{robot} response')
@@ -76,25 +134,46 @@ def verify(probe, logfile):
         task = reply['state']['booking']['id']
         state = probe.wait(lambda: probe.terminal(task), f'{robot} terminal', timeout=45)
         assert state.get('assigned_to', {}).get('name') == robot, state
-        assert state['status'] == 'completed', state
-        assert math.dist(poses[robot], goals[robot][1]) <= 0.12, poses
+        interrupted = robot == 'robot1' and scenario in {'cancel', 'offline'}
+        assert state['status'] == ('canceled' if interrupted else 'completed'), state
+        if not interrupted:
+            assert math.dist(poses[robot], goals[robot][1]) <= 0.12, poses
         log = logfile.read_text()
         prefix = rf'\[l2_{robot}\]: '
         matches = re.findall(prefix + rf'GOAL_ACCEPTED task={re.escape(task)} uuid=([0-9a-f]{{32}})', log)
-        assert len(matches) == 1, matches
-        assert re.search(prefix + rf'ACTION_RESULT task={re.escape(task)} status=4 success=True', log)
-        rows.append(dict(robot=robot, task_id=task, action_goal_uuid=matches[0],
+        assert matches and (scenario != "disjoint" or len(matches) == 1), matches
+        action_result = '5 success=False' if interrupted else '4 success=True'
+        probe.wait(lambda: re.search(
+            prefix + rf'ACTION_RESULT task={re.escape(task)} status={action_result}',
+            logfile.read_text()), f'{robot} Action terminal')
+        if interrupted:
+            settled = poses[robot]
+            until = time.monotonic() + 0.5
+            while time.monotonic() < until:
+                rclpy.spin_once(probe.node, timeout_sec=0.05)
+                assert math.dist(poses[robot], settled) < 0.025
+        rows.append(dict(robot=robot, task_id=task, action_goal_uuid=matches[0], action_goal_uuids=matches,
                          terminal=state['status'], start=starts[robot], end=poses[robot],
                          displacement_m=math.dist(starts[robot], poses[robot])))
-    assert len({row['task_id'] for row in rows}) == 2
-    assert len({row['action_goal_uuid'] for row in rows}) == 2
-    return dict(data_kind='actual', scenario_id='disjoint_edges', robot_count=2,
-                graph_id='l2/config/graph.yaml', requested_unix_s=requested, robots=rows)
+    assert len({row['task_id'] for row in rows}) == len(rows)
+    all_goals = [goal for row in rows for goal in row['action_goal_uuids']]
+    assert len(set(all_goals)) == len(all_goals)
+    log = logfile.read_text()
+    waypoints = [int(i) for i in re.findall(r'\[l2_robot1\]: RMF_WAYPOINT index=(\d+)', log)]
+    if scenario == 'disjoint':
+        assert log.rfind('GOAL_ACCEPTED task=') < log.find('ACTION_RESULT task='), 'actions did not overlap'
+    if scenario == 'lane-closed':
+        assert {4, 5}.issubset(waypoints) and 6 not in waypoints, waypoints
+    if scenario == 'lane-reopen':
+        assert central_seen and not {4, 5}.intersection(waypoints), waypoints
+    return dict(data_kind='actual', scenario_id=scenario, robot_count=2,
+                graph_id='l2/config/graph.yaml', requested_unix_s=requested,
+                participants=participants, robot1_waypoints=waypoints, robots=rows)
 
 
 def stop_launch(process):
     if process.poll() is None:
-        process.send_signal(signal.SIGINT)
+        os.killpg(process.pid, signal.SIGINT)
     try:
         status = process.wait(timeout=20)
     except subprocess.TimeoutExpired:
@@ -106,6 +185,7 @@ def stop_launch(process):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--scenario', choices=['disjoint', 'crossing', 'lane-closed', 'lane-reopen', 'cancel', 'offline'], default='disjoint')
     parser.add_argument('--evidence', type=Path, required=True)
     args = parser.parse_args()
     if (os.environ.get('ROS_DOMAIN_ID'), os.environ.get('ROS_AUTOMATIC_DISCOVERY_RANGE')) != ('141', 'LOCALHOST'):
@@ -135,13 +215,22 @@ def main():
         with log.open('x') as stream:
             process = subprocess.Popen([sys.executable, '-u', __file__, '--launch', uri],
                                        stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
+            observations = {'negotiation': []}
             try:
-                result = verify(probe, log)
+                result = verify(probe, log, args.scenario, observations)
             finally:
+                (args.evidence / 'observations.json').write_text(json.dumps(observations, indent=2) + '\n')
                 stop_launch(process)
     assert log.read_text().count('process has finished cleanly') == 4, log
     (args.evidence / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
-    print('PASS two disjoint direct tasks')
+    if args.scenario == 'crossing':
+        separation = observations.get('min_sampled_separation_m')
+        print('PASS crossing task and Action completion')
+        if separation is not None and separation < 2 * 0.67:
+            raise SystemExit(f'FAIL crossing Fake footprint clearance: {separation:.3f} m')
+        print('UNVERIFIED crossing collision avoidance and YIELDING')
+    else:
+        print(f'PASS {args.scenario}')
 
 
 if __name__ == '__main__':

@@ -21,3 +21,18 @@ repair_rmf 기준 `564c440`, 협동3 main `fccb66f`, Draft PR #28 브랜치 `aad
 호스트 Jazzy 실행 시 검증기는 `uvicorn` import에서 멈췄다. 별도 probe에서 `rmf_adapter` import도 실패했고 `docker` 명령을 찾을 수 없었다. 이 실행에서 ROS 자식 프로세스를 시작하지 않았다.
 
 `check_map.py`로 최신 협동3 설정의 waypoint 18개를 반경 0.67 m와 보수적인 셀 여유로 검사했다. 18개 모두 정적 free였다. 실측 lane 목록은 제공되지 않아 lane과 실제 연결성은 미검증이다.
+
+## 실제 RMF 재실행 · 기존 Jazzy 이미지
+
+협동3 Fake 소스 `fccb66f`, 기존 이미지 `repair-rmf:jazzy` (`9b04c567fa22`). 앞의 호스트 실행 제약은 아래 컨테이너 검증으로 해소됐다. 네트워크 격리, domain 141, CPU, wall time. 런타임에 Fake 의존 패키지 3개만 빌드했다.
+
+| 시나리오 | 판정 | 실제 관측 |
+|---|---|---|
+| disjoint | PASS | Schedule의 별도 robot1/2 participant ID 확인. 서로 다른 task와 MoveTo UUID, 두 Action 실행 구간 중첩, 각각 3.000 m 변위, Action SUCCEEDED 및 RMF completed 확인 |
+| lane-closed | PASS | 실제 FleetUpdateHandle로 차선 4–7 폐쇄. robot1 waypoint 4 → 5 → 3 및 task completed |
+| lane-reopen | PASS | 폐쇄 후 open 호출. robot1 waypoint 2 → 3 및 중앙 통로의 pose 표본 확인. RMF가 같은 직선 위의 중간 waypoint 6을 별도 콜백으로 내보내지 않았다 |
+| crossing | FAIL · Fake 간격 | 양방향 작업과 Action은 완료. pose 표본 최소 간격 0.000 m. 수집된 NegotiationNotice/Conclusion 0건. 협상 발생·충돌 방지·YIELDING 입증 실패 |
+| cancel | PASS | robot1 RMF canceled와 Action CANCELED, 종결 뒤 0.5 s pose 안정 확인. robot2는 3.000 m 이동 및 완료 |
+| offline | PASS · 영향 분리 | robot1 Fake 일시 중단으로 pose offline 및 RMF 취소 확인. Fake 재개 후 Action CANCELED와 종결 뒤 pose 안정 확인. robot2는 3.000 m 이동 및 완료 |
+
+offline 주입 중 즉시 정지를 입증하지 않았다. 중단한 Fake를 재개하면 취소가 전달되기 전 보간이 진행될 수 있다. 폐쇄 시험 서비스는 합성 그래프에서 RMF API를 호출한다. 실제 장비 승인과 예약 연동, 우회 없는 차선의 실패 처리와 재진입 차단은 미검증이다. 각 최종 시나리오에서 launch 자식 4개 정상 종료를 확인했고, 검증 컨테이너가 제거됐다. 실행 원본은 로컬 임시 runtime에만 보존했다.

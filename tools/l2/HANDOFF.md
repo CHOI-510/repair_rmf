@@ -7,3 +7,9 @@
 `lanes.py`와 합성 graph의 `config/zones.yaml`을 추가했다. `PYTHONPATH=tools/l2 python3 -B -m unittest discover -s tools/l2/tests`로 정책 테스트를 실행한다. 실제 FleetUpdateHandle 소유 프로세스에서 API 바인딩과 이벤트 연결을 확인하고, 예약 및 pose를 검증하는 같은 직렬화 경계 안에서 정책을 호출하는 작업이 남았다.
 
 정적 지도 검사에서 waypoint 18개 모두 통과했다. README의 지도 검사 명령을 재사용하고 실측한 링크를 확보하면 `--lanes`로 입력한다. Level 3 예시 레코드는 `fixtures/disjoint.example.json`에 있다.
+
+## 실제 RMF 재검증 이후
+
+기존 이미지 재사용으로 두 participant, 동시 독립 이동, 차선 폐쇄·재개 경로, 취소와 offline 영향 분리를 확인했다. 현재 판정은 PARTIAL이다. 반대 방향 병목의 Fake pose가 겹쳤고 협상 메시지는 수집되지 않았다. README의 `--scenario crossing`으로 재현한다. Task 완료와 통로 간격을 별도로 판정한다.
+
+재개 시 Schedule itinerary와 협상 토픽 연결을 먼저 계측하고, 각 Fake MoveTo 구간이 RMF가 허가한 시간·공간 범위 안에 있는지 대조한다. 협상 원인으로 인한 로봇별 대기 및 재개 근거를 확보한 뒤 YIELDING으로 연결한다. 실제 장비 연결 전 예약·pose·terminal 검증을 차선 변경 경계에 통합해야 한다.

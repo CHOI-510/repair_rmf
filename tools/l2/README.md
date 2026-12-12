@@ -22,3 +22,5 @@ python3 tools/l2/check_map.py "$shop/repair_navigation/maps/shop.yaml" "$shop/re
 지도 검사에는 Pillow와 PyYAML이 필요하다. `--lanes`로 이미 근거를 확보한 방향별 이름 쌍만 전달하면 정적 장애물, 장비 직사각형, 방향별 연결성을 검사한다. 미측정 구간은 자동으로 만들지 않는다.
 
 Level 3 소비자는 `data_kind=actual` 레코드만 집계한다. `fixtures/disjoint.example.json`은 형식 예시다. 좌표와 변위는 미터, 요청 시각은 Unix 초다. 변위는 샘플을 따라 잰 주행 거리와 구분된다. Activity ID, 협상 근거, 최소 거리와 복구 수치는 현재 수집하지 않는다.
+
+`--scenario`로 `disjoint`, `lane-closed`, `lane-reopen`, `crossing`, `cancel`, `offline`을 선택한다. 실행마다 새 evidence 폴더를 사용한다. crossing은 Action과 작업이 완료되어도 Fake footprint 간격 검사에 실패하면 종료 코드가 0이 아니다. 별도의 `observations.json`에 최소 표본 간격과 수신한 협상 메시지가 기록된다. 이 간격은 서로 다른 pose 메시지의 최근 표본을 비교한 값이다.

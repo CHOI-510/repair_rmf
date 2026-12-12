@@ -14,6 +14,7 @@ from rclpy.executors import SingleThreadedExecutor
 from rclpy.node import Node
 from rclpy.signals import SignalHandlerOptions
 from repair_interfaces.action import MoveTo
+from std_srvs.srv import SetBool
 from repair_rmf.adapter import EFC, FakeFleet
 from repair_rmf.adapter import LEVEL
 
@@ -40,6 +41,10 @@ class Robot(FakeFleet):
             PoseWithCovarianceStamped, f'/{name}/amcl_pose', self.on_pose, 10
         )
         self.create_timer(0.1, self.tick)
+
+    def navigate(self, destination, execution):
+        self.get_logger().info(f"RMF_WAYPOINT index={destination.graph_index} xy={destination.xy}")
+        super().navigate(destination, execution)
 
     def tick(self):
         if self.update_handle is None:
@@ -96,6 +101,14 @@ def main():
             robot = Robot(name, config, fleet)
             robots.append(robot)
             executor.add_node(robot)
+        def set_closed(request, response):
+            update = fleet.more()
+            operation = update.close_lanes if request.data else update.open_lanes
+            operation([4, 5, 6, 7])
+            response.success = True
+            return response
+
+        robots[0].create_service(SetBool, '/l2/test_central_closure', set_closed)
         while not stopping and rclpy.ok():
             executor.spin_once(timeout_sec=0.2)
     finally:

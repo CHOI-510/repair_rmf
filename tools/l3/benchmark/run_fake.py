@@ -27,7 +27,7 @@ def domain_preflight():
 
 def run(args, backend, config_id, config_files):
     run_id = f"s01-{backend}-{uuid.uuid4().hex[:12]}"
-    out = args.out / run_id
+    out = args.out.resolve() / run_id
     out.mkdir(parents=True)
     config = args.rmf.resolve() / "config"
     snapshot = out / "config"
@@ -73,7 +73,8 @@ def run(args, backend, config_id, config_files):
                     raise
                 time.sleep(0.2)
         with (out / "stdout.log").open("w") as stdout, (out / "stderr.log").open("w") as stderr:
-            proc = subprocess.Popen(cmd, env=env, stdout=stdout, stderr=stderr, start_new_session=True)
+            proc = subprocess.Popen(cmd, cwd=out, env=env, stdout=stdout, stderr=stderr,
+                                    start_new_session=True)
             try:
                 code = proc.wait(timeout=args.timeout)
             except subprocess.TimeoutExpired:

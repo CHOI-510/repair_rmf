@@ -87,7 +87,16 @@ def generate(runs, mode, out):
              "표본은 지표가 측정된 실행 수이며 편차는 표본 표준편차다. 유의성 검정은 수행하지 않았다.",
              "", "## 구조, 기능 지원 및 검증 상태", "",
              (Path(__file__).parent / "ASSESSMENT.md").read_text(),
-             "## 정량 평가", ""]
+             "## 실행별 검증 상태", "",
+             "| 실행 ID | 환경 | backend | 요청 | 성공 | 실패 | 취소 | timeout | 미종결 |",
+             "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    for run in sorted(runs, key=lambda item: item["metadata"]["run_id"]):
+        meta = run["metadata"]
+        values = (display(run["metrics"][field]) for field in
+                  ("requests", "success", "failure", "canceled", "timeout", "unfinished"))
+        lines.append(f'| {meta["run_id"]} | {meta["environment"]} | {meta["backend"]} | '
+                     + " | ".join(values) + " |")
+    lines += ["", "## 정량 평가", ""]
     if not groups:
         lines += ["선택한 증거 유형에서 사용할 실행 없음.", ""]
     scaling = defaultdict(list)

@@ -132,6 +132,21 @@ class BenchmarkTest(unittest.TestCase):
             generate(runs, "fixture", root / "demo")
             self.assertIn("FIXTURE", next((root / "demo").glob("*.svg")).read_text())
 
+    def test_timeout_with_late_backend_result(self):
+        metrics = summary(event("run_start", 1), event("request", 2),
+                          event("terminal", 4, status="timeout"),
+                          event("late_backend_result", 5, status="success"))["metrics"]
+        self.assertEqual(metrics["timeout"], 1)
+        self.assertEqual(metrics["success"], 0)
+        self.assertEqual(metrics["readiness_s"], 1)
+
+    def test_existing_output_cannot_mix_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            generate([], "fixture", root)
+            with self.assertRaisesRegex(ValueError, "must be empty"):
+                generate([], "measured", root)
+
     def test_history_does_not_invent_duration(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "console.log"

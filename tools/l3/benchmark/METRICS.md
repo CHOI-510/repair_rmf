@@ -5,6 +5,7 @@
 | 요청, 성공, 실패, 취소, timeout, 미종결 | 고유 논리 요청별 최종 상태. 누락 또는 상충 terminal은 미종결. 고아 결과는 진단 |
 | 성공률 | 성공 / 전체 요청, 0–1 |
 | 배정 지연, 큐, 실행, 전체 지연 | assignment−request, start−assignment, terminal−start, terminal−request (s). 완료 시간 집계는 모든 관측 terminal을 포함하며 성공 작업 시간도 별도 표기 |
+| 준비 시간 | 동일 clock의 run_start에서 첫 요청까지의 소요 시간 (s). 프로세스 시작 및 준비 조건 충족 포함 |
 | Makespan | 모든 요청이 관측 terminal에 도달한 경우 마지막 terminal−첫 request (s) |
 | 처리량 | 성공 수 / makespan (tasks/s) |
 | 로봇별 작업 수 | 배정 이벤트에서 확인한 작업 수. 배정 신호 미측정이면 null |

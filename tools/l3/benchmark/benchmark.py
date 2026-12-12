@@ -188,7 +188,11 @@ def summarize(events):
     if starts and all(starts) and all(ends) and len({clock(e) for e in starts + ends}) == 1:
         if all(seconds(a, b) is not None for a, b in zip(starts, ends)):
             window = max(e["timestamp"] for e in ends) - min(e["timestamp"] for e in starts)
-    metrics.update(requests=len(requested), **{k: outcomes[k] for k in (*sorted(TERMINAL), "unfinished")},
+    run_start = only([e for e in events if e["event_type"] == "run_start"])
+    valid_starts = [e for e in starts if e and run_start and clock(e) == clock(run_start)]
+    first_request = min(valid_starts, key=lambda e: e["timestamp"], default=None)
+    metrics.update(readiness_s=seconds(run_start, first_request),
+                   requests=len(requested), **{k: outcomes[k] for k in (*sorted(TERMINAL), "unfinished")},
                    success_rate=outcomes["success"] / len(requested) if requested else None,
                    post_fault_success_rate=mean(post_fault) if post_fault else None,
                    makespan_s=window, throughput_tasks_s=outcomes["success"] / window if window else None)

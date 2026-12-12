@@ -38,3 +38,13 @@ fresh TF와 odom으로 정지 상태를 확인한다. 예약과 장비 인터락
 - `FakeFleet.navigate/on_result`의 task/UUID 로그와 RMF 상태 이벤트에 활동 식별 및
   terminal 증거를 연결한다. 실제 이동 전에 실측 graph, fleet 정합, Nav2 오차,
   adapter wall-time 및 goal timeout 설정을 확인한다.
+
+## 안정판 PoC 3 도구와 함께 사용
+
+`3a42bcb`의 `scripts/poc3.py`가 preflight 및 실제 이동·취소의 읽기 전용
+판정기다. `verify_poc3.py observe/report`는 clock reset, TF stamp/age,
+odom 중단과 stale 전환을 JSONL로 저장하는 보조 진단이다.
+보조 preflight는 센서 및 서비스 발견을 출력하고 종료 코드 1을 반환한다.
+어느 도구도 이동을 발행하지 않는다. `prepare_graph.py`는 실제 map 이미지,
+두 실측 좌표, 경로 검토를 받은 뒤에만 graph를 생성한다.
+실행 순서는 [GPU_CHECKLIST](GPU_CHECKLIST.md)의 최종 고정 기준 절을 따른다.

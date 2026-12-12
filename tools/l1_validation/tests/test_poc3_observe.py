@@ -17,12 +17,15 @@ def test_observe_and_report_fake_robot(tmp_path):
 
     import rclpy
     from geometry_msgs.msg import PoseWithCovarianceStamped, TransformStamped
+    from lifecycle_msgs.msg import State
+    from lifecycle_msgs.srv import GetState
     from nav_msgs.msg import Odometry
     from rclpy.qos import DurabilityPolicy, QoSProfile
     from rosgraph_msgs.msg import Clock
     from tf2_msgs.msg import TFMessage
 
     cli = Path(__file__).resolve().parents[1] / 'verify_poc3.py'
+    healthy = os.environ.get('L1_HEALTHY_PREFLIGHT') == '1'
     trace = tmp_path / 'trace.jsonl'
     rclpy.init(args=[])
     node = rclpy.create_node('l1_poc3_fake')
@@ -37,8 +40,28 @@ def test_observe_and_report_fake_robot(tmp_path):
         localization = PoseWithCovarianceStamped()
         localization.header.frame_id = 'map'
         amcl.publish(localization)
+        if healthy:
+            from rclpy.action import ActionServer
+            from rclpy.action.server import GoalResponse
+            from repair_interfaces.action import MoveTo
+
+            def reject(_goal):
+                return GoalResponse.REJECT
+
+            action = ActionServer(node, MoveTo, '/robot1/move_to',
+                                  execute_callback=lambda _: MoveTo.Result(), goal_callback=reject)
+
+            def active(_request, response):
+                response.current_state.id = State.PRIMARY_STATE_ACTIVE
+                response.current_state.label = 'active'
+                return response
+
+            for name in ('map_server', 'amcl', 'controller_server', 'planner_server',
+                         'bt_navigator', 'velocity_smoother', 'collision_monitor'):
+                node.create_service(GetState, f'/robot1/{name}/get_state', active)
+        command = ['preflight', '--seconds', '2.5'] if healthy else ['observe', '--seconds', '12']
         with trace.open('w') as stream, subprocess.Popen(
-            [sys.executable, str(cli), 'observe', '--seconds', '12'], stdout=stream,
+            [sys.executable, str(cli), *command], stdout=stream,
         ) as child:
             start = time.monotonic()
             while child.poll() is None and time.monotonic() - start < 16:
@@ -62,12 +85,21 @@ def test_observe_and_report_fake_robot(tmp_path):
                     message.header.frame_id = 'odom'
                     message.child_frame_id = 'base_link'
                     odom.publish(message)
+                if healthy:
+                    rclpy.spin_once(node, timeout_sec=.01)
                 time.sleep(.04)
             if child.poll() is None:
                 child.kill()
-            assert child.wait() == 0
+            assert child.wait() == (1 if healthy else 0)
         samples = [json.loads(line) for line in trace.read_text().splitlines()]
         assert any(s['pose'] == [1., 0., 0.] and s['odom_wall_age'] is not None for s in samples)
+        if healthy:
+            assert any(not s['sensor_blockers']
+                       and set(s['nav2_lifecycle'].values()) == {'active'}
+                       and s['move_to_available'] is True for s in samples)
+            action.destroy()
+            assert all(s['unverified_gates'] for s in samples)
+            return
         summary = json.loads(subprocess.check_output(
             [sys.executable, str(cli), 'report', '--trace', str(trace)], text=True,
         ))

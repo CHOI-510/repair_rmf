@@ -58,3 +58,23 @@ Nav2 lifecycle 조회와 MoveTo server 발견을 preflight에 추가했다. Fake
 서비스가 없는 상태를 확인했으며 실제 Nav2와 Action 준비 상태는 미검증이다.
 preflight는 fleet·활성 task/goal·좌표·명령 소유권·예약 증거가 미완료라 종료 코드 1이다.
 move/cancel은 차단 응답만 검증했다. GPU 절차와 본체 인계는 별도 문서 참조.
+
+## 최종 안정 SHA 호환 검증
+
+repair_rmf `3a42bcb`, 협동3 `5a53689`, 통합 계약 `aa9d042`.
+두 소스를 Git archive로 풀고 캐시된 이미지에서 네트워크를 격리했다.
+안정 인터페이스를 빌드하고 최종 검증 **11 PASS**를 확인했다.
+
+| 검사 | 결과 |
+|---|---|
+| Fake 건강 상태 preflight | 1 PASS. 실제 ROS 서비스로 7개 lifecycle active, clock·AMCL·TF·odom 수신, 안정 MoveTo 인터페이스 server 발견. 외부 게이트가 미완료여서 preflight는 종료 코드 1 |
+| Claude 안정판 `test_poc3.py` | 4 PASS. Fake 이동·취소 수락과 증거 누락, graph 실측 비교 |
+| 정적 graph 입력 | 6 PASS. 정상 합성 fixture와 좌표 누락·NaN·범위 밖·점유·중복 키 거절 |
+| 실제 shop map + charge_A 단독 | BLOCKED (의도). 실제 지도는 trinary PGM이며 두 번째 실측이 없어 graph를 생성하지 않았다 |
+| 이전 관측 CLI 호환 | 안정판 TF 모듈로 기존 관측 CLI 1 PASS |
+
+`scripts/poc3.py` 판정은 관측 창의 새 task와 Action 상태를 이용한다.
+task/activity/UUID 귀속, 명령 소유권, 관제 예약을 직접 대조해야 한다.
+특히 `keep_reservation`은 로봇 정지와 Action 상태에 근거한 표시이므로 RMF 종결이
+불명확하면 값과 관계없이 관제 예약을 유지한다. 위치·방향 허용 오차는 미실측이다.
+GPU/Isaac 실행, 실제 Nav2 및 현장 map 정합, 두 번째 waypoint와 실제 이동·취소는 미검증이다.

@@ -41,3 +41,102 @@ python3 tools/l1_validation/verify_poc3.py preflight --seconds 10 > "$runtime/pr
 
 preflight 종료 코드 1은 미완료 판정이다. RMF 이벤트, Action 결과 및 pose/odom,
 예약 전이를 시간과 함께 runtime에 저장한다. Git에는 검토한 요약만 기록한다.
+
+## 최종 고정 기준과 실행 순서
+
+이 절이 위의 3차 절차보다 우선한다. 협동3 `5a536899443a129df97344d06e6197abee050447`,
+repair_rmf `3a42bcb1bfff41bf010a858bbf95ed783ca17262`, 통합 계약
+`aa9d042e57eb4dbd11ce41a422f6a2f7c737f856`. 안정판 Isaac 절차는 도메인 **141**이다.
+다음 GPU 기동·실환경 연결 명령은 검증 필요. 안정 ROS/RMF 의존성이 설치된 별도
+GPU runtime에서 실행한다. 이미 준비된 환경은 해당 경로를 그대로 지정한다.
+
+### 1. 별도 작업 경로 준비와 Isaac 기동
+
+```bash
+export W=$(mktemp -d /tmp/poc3-gpu.XXXXXX)
+git clone -b feat-26-rmf-level1 https://github.com/CHOI-510/rokey10_b2_3rd_project.git "$W/coop"
+git clone -b agent/l1-integration https://github.com/CHOI-510/repair_rmf.git "$W/stable"
+git clone -b agent/l1-validation https://github.com/CHOI-510/repair_rmf.git "$W/validation"
+git -C "$W/coop" checkout --detach 5a536899443a129df97344d06e6197abee050447
+git -C "$W/stable" checkout --detach 3a42bcb1bfff41bf010a858bbf95ed783ca17262
+source /opt/ros/jazzy/setup.bash
+colcon --log-base "$W/log" build --base-paths "$W/coop" "$W/stable" --build-base "$W/build" --install-base "$W/install"
+"$W/stable/scripts/prepare_isaac_robot1.sh" "$W/coop" HEAD "$W/isaac_robot1"
+"$W/stable/scripts/isaac_stack.sh" up "$W/isaac_robot1" "$W/install" "$W/isaac-log"
+```
+
+공통 환경은 별도 터미널에서 동일한 `W`를 export한 뒤 아래를 실행한다.
+Nav2 lifecycle 7개, clock, AMCL 지도 정합 및 초기 자세, TF/odom을 확인한다.
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source "$W/install/setup.bash"
+source "$W/stable/scripts/env_poc.sh"
+export PYTHONDONTWRITEBYTECODE=1
+python3 "$W/validation/tools/l1_validation/verify_poc3.py" observe --seconds 30 > "$W/observe.jsonl"
+python3 "$W/validation/tools/l1_validation/verify_poc3.py" report --trace "$W/observe.jsonl" > "$W/observe-summary.json"
+```
+
+### 2. 두 번째 독립 실측 후 graph 생성
+
+**현재 중단 지점**. `charge_A` 외 독립 실측 및 양방향 경로 검토가 완료될 때까지
+이동을 차단한다. 좌표는 map 프레임으로 계측해 `$W/measured.json`에
+`{"charge_A":[x,y],"<실측 이름>":[x,y]}` 형태로 보관한다.
+YAW는 별도의 목표 방향 근거로 기록한다. 정적 검사는 지도상의 두 끝점과 graph
+구조를 확인한다. 통과 구간, footprint, 장비 구역 및 Nav2 costmap은 현장에서 검토한다.
+
+```bash
+read -r -p '실측 waypoint 이름: ' WAYPOINT
+MAP="$W/coop/repair_navigation/maps/shop.yaml"
+GRAPH="$W/isaac.graph.yaml"
+python3 "$W/validation/tools/l1_validation/prepare_graph.py" --map "$MAP" --measured "$W/measured.json" --destination "$WAYPOINT" --write "$GRAPH" --reviewed-route
+python3 "$W/validation/tools/l1_validation/prepare_graph.py" --map "$MAP" --measured "$W/measured.json" --destination "$WAYPOINT" --check "$GRAPH"
+```
+
+Isaac 전용 fleet YAML은 `$W/isaac.fleet.yaml`에 준비한다. robot1 charger, fleet 이름,
+footprint와 실제 경로를 대조한다. 관제의 목적지 이름·좌표도 graph와 일치해야 한다.
+Fake fixture를 실주행 설정으로 사용하지 않는다.
+
+### 3. RMF 관측 및 판정
+
+공통 환경을 적용한 개별 터미널에서 각 명령을 실행한다. adapter timeout은 경로 검토로 확정한다.
+
+```bash
+ros2 run rmf_traffic_ros2 rmf_traffic_schedule --ros-args -p use_sim_time:=true
+```
+```bash
+ros2 run repair_rmf task_state_relay
+```
+```bash
+read -r -p '검토한 goal timeout(초): ' GOAL_TIMEOUT
+ros2 run repair_rmf adapter --ros-args -p use_sim_time:=true -p pose_source:=tf -p observe_only:=true -p fake_battery_soc:=1.0 -p "goal_timeout_sec:=$GOAL_TIMEOUT" -p "graph_file:=$W/isaac.graph.yaml" -p "fleet_file:=$W/isaac.fleet.yaml" -p server_uri:=ws://127.0.0.1:7878/_internal
+```
+```bash
+python3 "$W/stable/scripts/poc3.py" preflight --graph "$W/isaac.graph.yaml" --measured "$W/measured.json" --out "$W/evidence"
+```
+
+PASS 이후에도 RMF online, 활성 task/goal 부재, 의도한 단일 관제 소유권,
+예약과 인터락을 직접 대조한다. 권한 전환은 관측 adapter를 종료하고 같은 설정에
+`observe_only:=false`를 지정해 재기동한다. 관제 결합 자체는 Isaac 미검증이다.
+
+```bash
+ros2 launch repair_bringup pc_b.launch.py move_backend:=rmf rmf_pose_source:=tf "db_path:=$W/poc3.db"
+```
+
+각 시험 전에 독립 터미널에서 아래 watch를 시작하고 READY 뒤 승인된 관제에서 한 건만
+요청한다. 취소 시험은 별도 주행에서 동일 관제 작업을 취소한다.
+
+```bash
+read -r -p '검토한 X Y YAW: ' X Y YAW
+python3 "$W/stable/scripts/poc3.py" watch --mode move --target "$X" "$Y" "$YAW" --out "$W/evidence"
+python3 "$W/stable/scripts/poc3.py" watch --mode cancel --target "$X" "$Y" "$YAW" --out "$W/evidence"
+```
+
+watch는 관측 창의 새 task와 goal을 비교한다. 별도의 RMF booking/activity/goal
+연결 증거와 관제 예약을 함께 남긴다. PASS가 없거나 증거가 모호하면 다음 요청을 차단한다.
+정상 정지 확인 및 FSM 전환은 위의 8–9단계를 따른다. 각 프로세스는 소유 터미널에서
+종료하고 Isaac/Nav2는 아래 명령으로 정리한다.
+
+```bash
+"$W/stable/scripts/isaac_stack.sh" down "$W/isaac_robot1" "$W/install" "$W/isaac-log"
+```

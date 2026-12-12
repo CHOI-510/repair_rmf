@@ -41,3 +41,16 @@ tools/l1_validation/run_fault_recovery.sh "$runtime/coop" "$runtime/evidence"
 
 위 Fake 관측 재현 명령의 `export`에 `ROS_DOMAIN_ID=151`을 추가하면 3차 실행과 일치한다.
 Claude 안정화 SHA가 도착하면 별도 archive를 만들고 기준 SHA와 결과를 남긴다.
+
+## 최종 안정판 GPU 인계
+
+고정 입력은 repair_rmf `3a42bcb`, 협동3 `5a53689`, 계약 `aa9d042`.
+GPU는 서로 다른 ROS 환경을 섞지 말고 [GPU_CHECKLIST](GPU_CHECKLIST.md)의
+최종 절에 따라 도메인 141로 시작한다. 최신 CPU 결과는 11 PASS이고
+실제 shop map의 charge_A 단독 입력은 의도한 대로 차단됐다.
+두 번째 지점과 양방향 경로 확인 전에는 graph를 만들거나 관측 전용을 해제하지 않는다.
+
+명령 판정은 안정판 `scripts/poc3.py`, 진단은 검증 브랜치 `verify_poc3.py observe/report`.
+재검증은 안정 ROS overlay에서 `L1_POC3_FAKE=1 L1_HEALTHY_PREFLIGHT=1`과
+`scripts/env_poc.sh`를 적용한 격리 컨테이너에서 두 저장소의
+`test_prepare_graph.py`, `test_poc3_observe.py`, 안정판 `tests/test_poc3.py`를 실행한다.

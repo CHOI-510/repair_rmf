@@ -40,11 +40,11 @@ def main():
             raise RuntimeError("domain 155 already has ROS participants")
         path = Path(__file__).resolve().parents[1] / "serve.py"
         process = subprocess.Popen([sys.executable, str(path), "--port", "0", "--mode", "live-fake",
-                                    "--backend", "rmf"], stdout=subprocess.PIPE, text=True)
+                                    "--backend", "rmf", "--pose-topic", "robot2=/cell_b/robot2/amcl_pose"], stdout=subprocess.PIPE, text=True)
         url = process.stdout.readline().strip().split(" · ")[-1]
         assert url.startswith("http://127.0.0.1:")
         robot1 = node.create_publisher(PoseWithCovarianceStamped, "/robot1/amcl_pose", 10)
-        robot2 = node.create_publisher(PoseWithCovarianceStamped, "/robot2/amcl_pose", 10)
+        robot2 = node.create_publisher(PoseWithCovarianceStamped, "/cell_b/robot2/amcl_pose", 10)
         fleet = node.create_publisher(FleetState, "/fleet_states", 10)
         qos = QoSProfile(depth=50, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         lanes = node.create_publisher(LaneStates, "/lane_states", qos)
@@ -88,6 +88,7 @@ def main():
             first, second = state["robots"]
             return (first["availability"] == second["availability"] == "FRESH"
                     and first["state"] == "WAITING" and len(first["trail"][0]) == 2
+                    and second["pose"]["source"] == "/cell_b/robot2/amcl_pose"
                     and first["plan"]["points"][0][0] == -13.5
                     and state["lanes"][0]["closed"] == [0]
                     and state["task"][0]["status"] == "completed"

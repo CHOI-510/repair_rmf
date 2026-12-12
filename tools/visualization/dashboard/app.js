@@ -81,6 +81,18 @@ function renderMap(state) {
     height: config.map.height, opacity: 0.55});
   const snapshot = state.lanes.find(item => item.key === config.fleet);
   const closed = new Set(snapshot?.closed ?? []);
+  for (const zone of config.locations?.zones ?? []) {
+    if (!zone.polygon) continue;
+    svg(map, 'polygon', {points: zone.polygon.map(p => project(...p).join(',')).join(' '),
+      fill: '#a0b5c4', 'fill-opacity': .1, stroke: '#7f9ba9',
+      'stroke-dasharray': '4 4', 'vector-effect': 'non-scaling-stroke'});
+    label(map, ...project(...zone.polygon[0]), zone.name + ' · 후보');
+  }
+  for (const place of config.locations?.places ?? []) {
+    const [cx,cy] = project(place.x, place.y);
+    const dot = svg(map, 'circle', {cx, cy, r: 2*scale, fill: '#a0b5c4'});
+    svg(dot, 'title', {}, place.name);
+  }
   for (const zone of state.zone) {
     if (!['LOCKED', 'RESERVED'].includes(zone.status) || !zone.polygon || (zone.level && zone.level !== config.level)) continue;
     svg(map, 'polygon', {points: zone.polygon.map(p => project(...p).join(',')).join(' '),
@@ -144,9 +156,36 @@ function render(state) {
     ? 'Live · ROS 155' : `${state.elapsed.toFixed(1)} s · ${state.replay_complete ? '재생 완료' : '재생 중'}`;
   const robots = $('robots'), tasks = $('tasks'), traffic = $('traffic'), timeline = $('timeline'), levels = $('levels');
   for (const panel of [robots,tasks,traffic,timeline,levels]) panel.replaceChildren();
+  const sources = $('sources');
+  sources.replaceChildren();
+  const control = state.control;
+  const controlFresh = control && state.cursor-control.at <= 3;
+  for (const source of state.sources) {
+    const age = source.age.toFixed(1) + ' s 전';
+    const status = source.status !== 'RECEIVED' ? source.status :
+      (source.key.includes('task') || source.key.includes('events')) ? '이벤트 수신 이력' :
+        source.age > 3 ? 'STALE' : '수신 중';
+    entry(sources, source.key, status, age);
+  }
+  if (controlFresh) {
+    entry(sources, '관제 snapshot', control.estop ? 'ESTOP 보고' : '수신 중',
+      `${(state.cursor-control.at).toFixed(1)} s 전`);
+    for (const row of [...control.locations, ...control.equipment]) {
+      entry(sources, row.key, row.status, row.holder, row.phase, row.position);
+    }
+  } else {
+    entry(sources, '협동3 관제', control ? 'STALE' : unknown);
+  }
   for (const r of state.robots) {
     entry(robots, r.name, r.availability, `이동 ${r.state} / 목표 ${r.plan?.goal ?? unknown}`,
       r.pose && `최근 pose ${r.pose.x.toFixed(2)}, ${r.pose.y.toFixed(2)} m · ${r.age.toFixed(1)} s 전 · ${r.pose.source ?? unknown}`,
+      config.mode === 'live-fake' && r.pose?.source_stamp &&
+        `원본 갱신 ${new Date(r.pose.source_stamp * 1000).toLocaleTimeString('ko-KR')}`,
+      r.pose_health && `유효성 ${r.pose_health.status}`,
+      r.participant && `Schedule ${r.participant.status} · ID ${r.participant.participant ?? unknown} · snapshot`,
+      r.registration ? `Fleet ${r.registration.fleet} · Core 보고` : 'Fleet 등록 UNKNOWN',
+      controlFresh && control.robots.find(row => row.name === r.name)?.status &&
+        `관제 ${control.robots.find(row => row.name === r.name).status}`,
       r.plan && `예정 경로 출처 ${r.plan.source ?? unknown}`,
       r.schedule && `Itinerary ${r.schedule.segments.length}개 · ${r.schedule.source}`);
   }
@@ -157,6 +196,10 @@ function render(state) {
       `RMF ID ${task.rmf_id ?? unknown} · 배정 ${task.robot ?? unknown}`,
       [task.category, task.phase, task.activity].filter(value => value != null).join(' / '),
       ...(task.details ?? []).map(d => typeof d === 'object' ? `${d.name ?? unknown} · ${d.status ?? unknown}` : d));
+  }
+  for (const row of controlFresh ? control.tasks : []) {
+    entry(tasks, row.key + ' · 협동3 관제', row.status,
+      row.robots.join(', '), row.workplace, row.step);
   }
   const groups = [['교통 협상', state.traffic], ['구역 잠금/예약', state.zone],
                   ['Lane Closure', state.lanes], ['장비', state.equipment]];
@@ -180,21 +223,40 @@ function render(state) {
 function comparison(data) {
   const root = $('benchmark');
   root.replaceChildren();
-  if (!data?.runs?.length) {
+  if (!data || (!data.runs?.length && !data.comparison?.length && !data.manifest?.length)) {
     element(root, 'p', '가져온 Benchmark 결과 없음', 'meta');
     return;
   }
+  if (data.runs?.length) renderRunMetrics(root, data);
+  for (const [title, rows, keys] of [
+    ['공식 집계', data.comparison, ['scenario_id','environment','evidence_type','metric','fsm_mean','rmf_mean','verdict']],
+    ['실행 이력', data.manifest, ['series','run_id','scenario','outcome','exit_code']],
+  ]) {
+    if (!rows?.length) continue;
+    element(root, 'h3', title);
+    const table = element(root, 'table');
+    const header = element(element(table,'thead'),'tr');
+    for (const key of keys) element(header,'th',key);
+    const body = element(table, 'tbody');
+    for (const row of rows) {
+      const tr = element(body, 'tr');
+      for (const key of keys) element(tr,'td',row[key] == null || row[key] === '' ? '미측정' : row[key]);
+    }
+  }
+}
+
+function renderRunMetrics(root, data) {
   element(root, 'p', `Benchmark 원본 분류 ${data.mode ?? unknown} · 제외 ${data.excluded ?? unknown}`, 'meta');
   const table = element(root,'table');
   const head = element(element(table,'thead'),'tr');
   for (const value of ['실행 / 시나리오','Backend','환경 / 근거','성공률','완료 평균 s',
-    '작업/s','로봇 배분 σ / 작업 수','교통 대기','복구 평균 s']) element(head,'th',value);
+    '작업/s','Queue 평균 s','로봇 배분 σ / 작업 수','교통 대기','복구 평균 s']) element(head,'th',value);
   const body = element(table,'tbody');
   for (const {metadata: m, metrics: v} of data.runs) {
     const row = element(body,'tr');
     for (const value of [`${m.run_id ?? unknown} / ${m.scenario_id ?? unknown}`,m.backend,
       `${m.environment ?? unknown} / ${m.evidence_type ?? unknown}`,v.success_rate,
-      v.completion_s?.mean,v.throughput_tasks_s,[v.distribution_stddev, ...Object.entries(v.robots ?? {})
+      v.completion_s?.mean,v.throughput_tasks_s,v.queue_s?.mean,[v.distribution_stddev, ...Object.entries(v.robots ?? {})
         .map(([id, r]) => r.tasks == null ? null : id + ' ' + r.tasks)].filter(value => value != null).join(' / ') || null,
       Object.entries(v.robots ?? {}).map(([id, r]) => r.wait_duration == null ? null : id + ' ' + r.wait_duration + ' s').filter(Boolean).join(', ') || null,v.recovery_s?.mean]) {
       element(row,'td',typeof value === 'number' ? String(Number(value.toFixed(5))) : value ?? '미측정');
@@ -226,6 +288,10 @@ async function poll() {
 
 function clock() {
   $('clock').textContent = new Date().toLocaleTimeString('ko-KR');
+}
+if (new URLSearchParams(location.search).get('view') === 'benchmark') {
+  document.body.classList.add('benchmark-view');
+  $('comparison').open = true;
 }
 clock();
 setInterval(clock, 1000);

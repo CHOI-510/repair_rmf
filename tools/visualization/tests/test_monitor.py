@@ -10,6 +10,7 @@ from urllib.request import Request, urlopen
 
 from assets import load_graph, load_map
 from events import Monitor, load_recording, task_update
+from input_formats import benchmark, evidence_event
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -77,6 +78,53 @@ class MonitorTests(unittest.TestCase):
             self.assertTrue(png.startswith(b"\x89PNG"))
         graph = load_graph(ROOT / "fixtures/demo.graph.yaml")
         self.assertEqual(graph["levels"]["L1"]["lanes"][1]["id"], 1)
+
+    def test_clock_reset_late_task_and_missing_pose(self):
+        monitor = Monitor("live-fake", robots=["north/robot"])
+        def apply(kind, at, **fields):
+            monitor.apply(dict(fields, type=kind, id=f"{kind}:{at}", key="north/robot", at=at))
+        apply("pose", 1, x=2, y=0, yaw=0, level="L1")
+        apply("robot", 1, status="IDLE")
+        apply("pose_health", 2, status="CLOCK_RESET")
+        robot = monitor.snapshot(2)["robots"][0]
+        self.assertEqual((robot["availability"], robot["state"], robot["trail"]), ("STALE", "UNKNOWN", []))
+        apply("pose", 3, x=3, y=0, yaw=0, level="L1")
+        self.assertEqual(monitor.snapshot(3)["robots"][0]["trail"], [[[3, 0, "L1"]]])
+        apply("task", 4, status="completed")
+        apply("task", 5, status="queued")
+        self.assertEqual(monitor.snapshot(5)["task"][0]["status"], "completed")
+        self.assertEqual(monitor.snapshot(30)["robots"][0]["state"], "UNKNOWN")
+
+    def test_wrapped_schema_and_evidence_reordering(self):
+        normalized = task_update({"type":"task_state_update", "data": {
+            "booking": {"id":"booking"}, "assigned_to": {"name":"robot1"}, "status":"queued"
+        }})
+        self.assertEqual((normalized["status"], normalized["robot"]), ("queued", "robot1"))
+        monitor = Monitor("live-fake")
+        row = dict(schema_version=1, run_id="run", zone_id="lift", clock_type="ros_sim",
+                   clock_epoch=1, timestamp=4, event_type="zone_unlock")
+        monitor.apply(evidence_event(row, 10))
+        monitor.apply(evidence_event(dict(row, timestamp=9, clock_epoch=0, event_type="zone_lock"), 11))
+        self.assertEqual(monitor.snapshot(11)["zone"][0]["status"], "RELEASED")
+        with self.assertRaises(ValueError):
+            evidence_event(dict(row, schema_version=2), 12)
+        with self.assertRaises(ValueError):
+            evidence_event({"type": "pose", "key": "robot1", "id": "x"}, 12)
+
+    def test_published_benchmark_shapes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            (path/"metrics.json").write_text('{"runs":[{"metadata":{"environment":"fake"},"metrics":{"success_rate":1}}]}')
+            (path/"manifest.json").write_text('{"logs":{"location":"private"},"runs":[{"series":"smoke","outcome":"PASS"}]}')
+            (path/"comparison.csv").write_text(
+                "scenario_id,environment,evidence_type,metric,verdict,fsm_n,fsm_mean,rmf_n,rmf_mean\n"
+                "S01,fake,fake_e2e,success_rate,observed,3,1,3,1\n"
+            )
+            imported = benchmark(path)
+            self.assertEqual(imported["manifest"][0]["series"], "smoke")
+            self.assertEqual(imported["comparison"][0]["rmf_mean"], "1")
+            self.assertEqual(imported["runs"][0]["metrics"]["success_rate"], 1)
+            self.assertNotIn("logs", benchmark(path/"manifest.json"))
 
     @unittest.skipUnless(os.environ.get("VIZ_HTTP_TEST"), "opt in to loopback socket test")
     def test_read_only_http_and_shutdown(self):

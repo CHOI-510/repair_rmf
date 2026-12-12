@@ -63,3 +63,22 @@ def load_graph(path):
             next_lane += 1
         levels[name] = {"vertices": vertices, "lanes": lanes}
     return {"name": graph["building_name"], "levels": levels}
+
+
+def load_locations(path):
+    if not path:
+        return None
+    config = yaml.safe_load(path.read_text())
+    places = [{"name": name, **{key: float(data[key]) for key in ("x", "y", "yaw")}}
+              for name, data in config["locations"].items()]
+    zones = []
+    for name, data in config.get("zones", {}).items():
+        rect = data.get("rect")
+        polygon = None
+        if rect:
+            a, b, c, d = map(float, rect)
+            if not all(map(math.isfinite, (a, b, c, d))) or not (a < c and b < d):
+                raise ValueError(f"invalid zone rectangle for {name}")
+            polygon = [[a, b], [c, b], [c, d], [a, d]]
+        zones.append({"name": name, "label": data.get("label", name), "polygon": polygon})
+    return {"places": places, "zones": zones}

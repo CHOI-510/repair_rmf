@@ -37,10 +37,16 @@ def watch(monitor, args, stop):
                 while not stop.is_set():
                     ws.send(query)
                     response = json.loads(ws.recv(timeout=2))
+                    if response.get("response") == "trajectory":
+                        now = time.monotonic()
+                        monitor.apply({"type": "health", "key": "RMF Schedule WS", "at": now,
+                                       "id": f"schedule:{next(sequence)}", "status": "RECEIVED"})
                     for robot, segments in routes(response, args.fleet, args.robots, args.level).items():
                         monitor.apply({"type": "schedule", "key": robot, "at": time.monotonic(),
                                        "id": f"schedule:{next(sequence)}", "segments": segments,
                                        "source": "RMF Schedule WebSocket · spline knots"})
                     stop.wait(1)
-        except (OSError, ValueError, KeyError, TypeError, WebSocketException):
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, WebSocketException):
+            monitor.apply({"type": "health", "key": "RMF Schedule WS", "at": time.monotonic(),
+                           "id": f"schedule:{next(sequence)}", "status": "RETRYING"})
             stop.wait(2)

@@ -4,13 +4,15 @@ import argparse
 import json
 import math
 import os
+import re
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from threading import Event, Thread
 from urllib.parse import urlsplit
 
-from assets import load_graph, load_map
+from assets import load_graph, load_map, load_locations
+from input_formats import benchmark
 from events import Monitor, load_recording
 
 ROOT = Path(__file__).resolve().parent
@@ -18,24 +20,18 @@ REPO = ROOT.parent.parent
 
 
 def serve(args):
-    monitor = Monitor(args.mode, load_recording(args.recording) if args.recording else (), args.speed)
+    monitor = Monitor(args.mode, load_recording(args.recording) if args.recording else (), args.speed, args.robots)
     graph = load_graph(args.graph)
     if args.level not in graph["levels"]:
         raise ValueError(f"level {args.level} absent from graph")
     map_info, png = load_map(args.map) if args.map else (None, None)
-    benchmark = json.loads(args.benchmark.read_text()) if args.benchmark else None
-    if benchmark is not None and (
-        not isinstance(benchmark, dict) or not isinstance(benchmark.get("runs"), list)
-        or any(not isinstance(run, dict) or not isinstance(run.get("metadata"), dict)
-               or not isinstance(run.get("metrics"), dict) for run in benchmark["runs"])
-    ):
-        raise ValueError("expected Codex 4 metrics.json with runs[].metadata and runs[].metrics")
+    benchmark_result = benchmark(args.benchmark)
 
     config = {
-        "graph": graph, "map": map_info, "level": args.level, "mode": args.mode,
+        "graph": graph, "map": map_info, "locations": load_locations(args.locations), "level": args.level, "mode": args.mode,
         "backend": args.backend, "provenance": args.provenance, "fleet": args.fleet,
         "graph_status": "Temporary Fake graph" if args.graph == REPO / "config/fake.graph.yaml"
-        or args.mode == "fixture" else "Operator-supplied graph · alignment unverified here",
+        or args.mode in {"fixture", "live-fake"} else "Operator-supplied graph · alignment unverified here",
     }
     endpoints = {
         "/": ("text/html; charset=utf-8", (ROOT / "dashboard/index.html").read_bytes()),
@@ -44,7 +40,7 @@ def serve(args):
     }
     if png:
         endpoints["/map.png"] = ("image/png", png)
-    json_endpoints = {"/api/config": config, "/api/benchmark": benchmark}
+    json_endpoints = {"/api/config": config, "/api/benchmark": benchmark_result}
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -132,6 +128,13 @@ def main():
     parser.add_argument("--benchmark", type=Path)
     parser.add_argument("--trajectory-port", type=int)
     parser.add_argument("--map", type=Path)
+    parser.add_argument("--locations", type=Path)
+    parser.add_argument("--control-status", action="store_true")
+    parser.add_argument("--rmf-pose", action="store_true", help="explicit Fake model pose fallback")
+    parser.add_argument("--pose-topic", action="append", default=[], type=lambda value: value.split("=", 1),
+                        metavar="ROBOT=/TOPIC")
+    parser.add_argument("--task-topic", default="/repair_rmf/task_states")
+    parser.add_argument("--events-topic")
     parser.add_argument("--graph", type=Path)
     parser.add_argument("--level", default="L1")
     parser.add_argument("--fleet", default="repair")
@@ -140,6 +143,17 @@ def main():
     parser.add_argument("--provenance", choices=["fixture", "historical-fake", "historical-isaac",
                                                   "historical-unknown"])
     args = parser.parse_args()
+    if args.rmf_pose and (args.mode != "live-fake" or args.pose_topic):
+        parser.error("--rmf-pose requires live-fake and excludes --pose-topic")
+    if args.pose_topic and args.mode != "live-fake":
+        parser.error("--pose-topic requires live-fake; Isaac uses namespaced TF")
+    if any(len(item) != 2 or item[0] not in args.robots for item in args.pose_topic):
+        parser.error("--pose-topic expects a configured ROBOT=/TOPIC")
+    topics = [args.task_topic, *[item[1] for item in args.pose_topic]]
+    if args.events_topic:
+        topics.append(args.events_topic)
+    if any(not re.fullmatch(r"/[a-zA-Z0-9_/]+", topic) for topic in topics):
+        parser.error("ROS topic overrides must be absolute topic names")
     if not math.isfinite(args.speed) or args.speed <= 0:
         parser.error("--speed must be positive")
     if args.trajectory_port is not None and (not args.mode.startswith("live")

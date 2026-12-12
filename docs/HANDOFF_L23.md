@@ -76,3 +76,7 @@
 ### 기타
 - Codex 6 의 통합 E2E 도구는 아직 반영 대상이 아니다. 위 E2E 4종이 비교 기준.
 - PoC 3 (Isaac) 는 L1 태그 / `agent/l1-integration` 으로 진행한다. 이 브랜치는 Isaac 에서 쓰지 않는다.
+
+## L3 운영 DB · 복구 (2026-12-12 추가)
+
+C2 를 보강하고 장비 잠금 영속화 · 재실행 감지를 넣었다. [REPORT](l3_recovery/REPORT.md) · [HANDOFF](l3_recovery/HANDOFF.md)

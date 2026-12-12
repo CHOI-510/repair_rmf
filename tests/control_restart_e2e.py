@@ -18,6 +18,7 @@ from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from repair_interfaces.msg import SystemStatus
 from repair_interfaces.srv import Summon
+from rmf_task_msgs.msg import ApiRequest
 from std_msgs.msg import String
 from std_srvs.srv import SetBool
 
@@ -131,7 +132,7 @@ try:
     assert seen['active'] or seen['tasks'][row['booking_id']] == 'underway', 'task should outlive the control'
     print('PASS restart: RMF task keeps running after control is killed', flush=True)
 
-    control('control2')
+    second = control('control2')
     wait(lambda: seen['tasks'].get(row['booking_id']) == 'canceled' and not seen['active'], 'orphan canceled')
     wait(lambda: seen['robot'], 'control2 status')
     held = seen['pose']
@@ -147,6 +148,69 @@ try:
     assert len(rows) == 2 and all(r['released_at'] for r in rows), rows
     assert rows[0]['final_status'] == 'stopped' and rows[1]['final_status'] == 'completed', rows
     print('PASS restart: released after stop confirmation, one new request completed', flush=True)
+
+    # 원장 밖에서 끝난 요청 id 를 그대로 다시 publish → RMF 는 또 실행한다 → 관제가 취소
+    go('charge_B', -12.5, -7.7)
+    go('charge_A', -15.5, -7.7)
+    old = ledger()[-2]
+    assert old['destination'] == 'charge_B' and old['released_at'], old
+    call(params, SetParameters.Request(parameters=[Parameter('speed', value=0.15).to_parameter_msg()]))
+    api = node.create_publisher(ApiRequest, '/task_api_requests', latched)
+    wait(lambda: api.get_subscription_count() > 0, 'api subscriber')
+    wire = old['wire_request_id']
+    api.publish(ApiRequest(request_id=wire, json_msg=json.dumps({
+        'type': 'robot_task_request', 'fleet': 'repair', 'robot': 'robot1', 'request': {
+            'category': 'compose', 'labels': [f'l3-idem-{wire}'], 'description': {
+                'category': 'go_to_place', 'phases': [{'activity': {
+                    'category': 'go_to_place', 'description': {'one_of': [{'waypoint': 'test_goal'}]}}}]}}})))
+    wait(lambda: '재실행 감지' in (out / 'control2.log').read_text(), 'replay detected')
+    wait(lambda: seen['tasks'].get(wire) == 'canceled' and not seen['active'], 'replay canceled')
+    assert math.dist(seen['pose'], (-12.5, -7.7)) > 0.5, seen['pose']
+    count = len(ledger())
+    call(params, SetParameters.Request(parameters=[Parameter('speed', value=1.0).to_parameter_msg()]))
+    go('charge_B', -12.5, -7.7)
+    assert len(ledger()) == count + 1
+    print('PASS replay: re-executed booking canceled, next request allowed after stop', flush=True)
+
+    # RMF core · Fleet · relay 와 관제가 함께 죽었다가 다시 뜸: 상태를 알 수 없으므로 재전송하지 않는다
+    call(params, SetParameters.Request(parameters=[Parameter('speed', value=0.15).to_parameter_msg()]))
+    start = seen['pose']
+    assert call(summon, Summon.Request(robot_id='robot1', location='charge_A')).accepted
+    wait(lambda: math.dist(start, seen['pose']) > 0.2 and seen['active'], 'moving')
+    for proc in (second, procs[1]):
+        os.killpg(proc.pid, signal.SIGKILL)
+        proc.wait(timeout=10)
+    seen['robot'], seen['tasks'] = None, {}
+    launch('rmf2', 'ros2', 'launch', 'repair_rmf', 'control_backend.launch.py', 'goal_timeout_sec:=60.0')
+    wait(lambda: 'DIRECT_TASKS enabled' in (out / 'rmf2.log').read_text(), 'RMF re-enrollment')
+    third = control('control3')
+    wait(lambda: seen['robot'] and not seen['active'], 'orphan goal canceled')
+    count = len(ledger())
+    call(summon, Summon.Request(robot_id='robot1', location='charge_B'))
+    end, held = time.monotonic() + 22, seen['pose']
+    while time.monotonic() < end:
+        rclpy.spin_once(node, timeout_sec=0.05)
+        assert not seen['active'] and math.dist(held, seen['pose']) < 0.03, 'moved while quarantined'
+    rows = ledger()
+    assert len(rows) == count and rows[-1]['released_at'] is None, rows[-1]
+    print('PASS rmf restart: unknown booking held, nothing resent', flush=True)
+
+    # 사람이 확인한 뒤의 해제 (HANDOFF 의 절차): 관제를 끄고 원장을 닫고 다시 켠다
+    os.killpg(third.pid, signal.SIGINT)
+    third.wait(timeout=20)
+    con = sqlite3.connect(out / 'control.db')
+    with con:
+        con.execute("UPDATE rmf_requests SET phase='terminal', final_status='operator_cleared', "
+                    "released_at=strftime('%s','now') WHERE released_at IS NULL AND request_id=?",
+                    (rows[-1]['request_id'],))
+    con.close()
+    seen['robot'] = None
+    control('control4')
+    wait(lambda: seen['robot'], 'control4 status')
+    time.sleep(3)
+    call(params, SetParameters.Request(parameters=[Parameter('speed', value=1.0).to_parameter_msg()]))
+    go('charge_B', -12.5, -7.7)
+    print('PASS operator clear: moves again after the documented release', flush=True)
 finally:
     for p in reversed(procs):
         if p.poll() is None:

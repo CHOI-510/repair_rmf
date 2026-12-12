@@ -1,4 +1,4 @@
-"""Run S01 against an isolated, built cooperative and repair_rmf workspace."""
+"""Run benchmark scenarios against an isolated, built cooperative and repair_rmf workspace."""
 import argparse
 import hashlib
 import json
@@ -14,6 +14,8 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from scenarios import SCENARIOS, backend_order, blocker
+
 
 def domain_preflight():
     # Fast DDS UDP domain ports, including multicast and unicast participants.
@@ -25,8 +27,17 @@ def domain_preflight():
                 raise RuntimeError(f"domain 154 port already occupied: {port}")
 
 
-def run(args, backend, config_id, config_files):
-    run_id = f"s01-{backend}-{uuid.uuid4().hex[:12]}"
+def host_load():
+    mem = {}
+    for line in Path("/proc/meminfo").read_text().splitlines():
+        key, value = line.split(":", 1)
+        if key in {"MemTotal", "MemAvailable"}:
+            mem[key + "_bytes"] = int(value.split()[0]) * 1024
+    return {"load_average": list(os.getloadavg()), "logical_cpus": os.cpu_count(), **mem}
+
+
+def run(args, backend, config_id, config_files, order_index):
+    run_id = f"{args.scenario.lower()}-{backend}-{uuid.uuid4().hex[:12]}"
     out = args.out.resolve() / run_id
     out.mkdir(parents=True)
     config = args.rmf.resolve() / "config"
@@ -51,7 +62,7 @@ def run(args, backend, config_id, config_files):
                  "FASTDDS_ENVIRONMENT_FILE"):
         env.pop(name, None)
     cmd = [sys.executable, str(Path(__file__).resolve().with_name("fake_probe.py")),
-           backend, str(out), run_id, args.source_sha, config_id]
+           backend, str(out), run_id, args.source_sha, config_id, args.scenario, args.stage]
     info = dict(run_id=run_id, start=datetime.now(timezone.utc).isoformat(), host=socket.gethostname(),
                 software=dict(python=platform.python_version(), kernel=platform.release(),
                               ros=env.get("ROS_DISTRO"), rmw=env["RMW_IMPLEMENTATION"]),
@@ -59,10 +70,16 @@ def run(args, backend, config_id, config_files):
                 branch=git("branch", "--show-current").strip() or None,
                 dirty=bool(status) if git("rev-parse", "HEAD") else None,
                 domain=154, command=cmd,
-                hypothesis="Both backends reach charge_B with equivalent Fake motion conditions.",
-                scenario="S01", config_id=config_id, timeout_s=args.timeout, timing="wall monotonic seconds")
+                hypothesis="The selected scenario meets its configured acceptance criteria on the pinned backend.",
+                scenario=args.scenario, backend=backend, measurement_stage=args.stage, order_index=order_index,
+                load_before=host_load(), config_id=config_id, timeout_s=args.timeout, timing="wall monotonic seconds")
     code = 125
     try:
+        blocked = blocker(args.scenario, backend)
+        if blocked is not None:
+            code = 126
+            info["error"] = blocked
+            return code
         deadline = time.monotonic() + 5
         while True:
             try:
@@ -90,7 +107,8 @@ def run(args, backend, config_id, config_files):
         print(f"{run_id}: {error}", file=sys.stderr)
     finally:
         info.update(exit_code=code, finish=datetime.now(timezone.utc).isoformat(),
-                    outcome={0: "PASS", 124: "TIMEOUT", 125: "PREFLIGHT_FAILURE"}.get(code, "FAIL"))
+                    load_after=host_load(),
+                    outcome={0: "PASS", 124: "TIMEOUT", 125: "PREFLIGHT_FAILURE", 126: "BLOCKED"}.get(code, "FAIL"))
         (out / "metadata.json").write_text(json.dumps(info, indent=2))
         print(f"{run_id} {info['outcome']}")
     return code
@@ -98,8 +116,9 @@ def run(args, backend, config_id, config_files):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scenario", choices=["S01"], default="S01")
+    parser.add_argument("--scenario", choices=SCENARIOS, default="S01")
     parser.add_argument("--backend", choices=["fsm", "rmf", "both"], default="both")
+    parser.add_argument("--stage", choices=["preliminary", "final"], default="preliminary")
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--timeout", type=float, default=100)
     parser.add_argument("--source-sha", required=True, help="RMF SHA + cooperative SHA")
@@ -109,8 +128,13 @@ def main():
     args = parser.parse_args()
     if args.repeat < 1 or args.timeout <= 0 or os.environ.get("ROS_DISTRO") != "jazzy":
         parser.error("positive repeat and timeout and sourced ROS Jazzy required")
-    for package in ("repair_control", "repair_bringup", "repair_rmf"):
-        subprocess.run(["ros2", "pkg", "prefix", package], check=True, stdout=subprocess.DEVNULL)
+    order = backend_order(args.backend, args.repeat)
+    if args.stage == "final" and (args.backend != "both" or args.repeat % 2
+                                   or any(blocker(args.scenario, b) for b in order)):
+        parser.error("final comparisons require an even number of paired, runnable repeats")
+    if any(not blocker(args.scenario, b) for b in order):
+        for package in ("repair_control", "repair_bringup", "repair_rmf"):
+            subprocess.run(["ros2", "pkg", "prefix", package], check=True, stdout=subprocess.DEVNULL)
     digest = hashlib.sha256()
     sources = [(args.rmf, f"config/{file}") for file in
                        ("fake.graph.yaml", "fake.fleet.yaml", "fastdds_loopback.xml")] + [
@@ -120,9 +144,10 @@ def main():
     config_files = [root / name for root, name in sources]
     for path in config_files:
         digest.update(path.read_bytes())
-    backends = ("fsm", "rmf") if args.backend == "both" else (args.backend,)
-    codes = [run(args, backend, "s01-" + digest.hexdigest()[:16], config_files)
-             for _ in range(args.repeat) for backend in backends]
+    for name in ("scenarios.py", "fake_probe.py"):
+        digest.update(Path(__file__).with_name(name).read_bytes())
+    codes = [run(args, backend, args.scenario.lower() + "-" + digest.hexdigest()[:16], config_files, index)
+             for index, backend in enumerate(order, 1)]
     return next((code for code in codes if code), 0)
 
 

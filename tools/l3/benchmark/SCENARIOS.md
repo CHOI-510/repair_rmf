@@ -25,3 +25,13 @@ S01만 현재 자동 실행한다. S02–S08, S11은 양쪽 구현이 동일한 
 | S11 | 2 또는 4/4 | 동일 graph, 고정 작업 4건, 1 s 간격 | 없음, 180 s | 네 요청 성공, 로봇별 거리·대기·배정 관측 |
 
 S04–S05의 결과는 관측 시간과 동일 frame에서의 표본으로 해석한다. 동일 구역 이벤트는 로봇과 작업 식별자로 분리한다. S06의 구성 차이는 기능 검증 표에 기록한다.
+
+## 2차 실행과 선행 조건
+
+기준 빌드에서 S01/S02/S08 양쪽과 S03 FSM을 실행한다. S02는 소환 B→A→B, 이전 종결 뒤 1 s에 다음 요청을 발행한다. S03 FSM은 robot1 A→C와 robot2 B→D의 평행 2.6 m 구간을 사용하고 같은 dispatch loop에서 두 요청을 발행한다. 도달/Action 성공 외에 UUID별 실행 구간이 중첩돼야 통과한다. RMF S03은 같은 구간의 두 로봇 등록, 배정과 상태 연결이 가능한 통합 adapter 및 graph가 선행 조건이다.
+
+S08의 현재 CPU smoke는 유휴 상태에서 벤치마크가 소유한 Fake 로봇 launch만 종료한다. OFFLINE 및 pose 공백을 기록한 뒤 같은 launch를 새로 시작하고 fresh pose와 ready, RMF re-commission을 확인해 소환 한 건을 실행한다. 위 표의 이동 중 pose 차단 시험은 통합 단계에 남는다.
+
+S07 사전 점검에서는 양쪽 공통 Summon 응답의 취소용 작업 ID가 없어 BLOCKED를 기록한다. 향후 `/work/cancel`과 동일 논리 작업 ID, 이동 중 취소 trigger, 퇴행 없는 terminal 및 정지 계측이 있어야 한다. 직접 RMF 취소나 비상정지 기반 검증은 별도 기능 근거다.
+
+모든 S01–S11을 `run_fake.py --scenario Sxx`로 선택할 수 있다. S04/S05는 협상 및 경로 점유, S06은 Fake 장비와 holder 연결, S09/S10은 배정/Compose 공통 진입점, S11은 4대 fleet 및 동일 워크로드가 갖춰지기 전 BLOCKED 사전 점검을 실행한다. ROS 시작과 종료가 포함된 재현 옵션은 [README](README.md)에 있다.

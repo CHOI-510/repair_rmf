@@ -14,7 +14,7 @@ DIRECTION = {
     "makespan_s": -1, "execution_s": -1, "distribution_stddev": -1,
 }
 CHARTS = ("successful_completion_s", "success_rate", "throughput_tasks_s", "queue_s",
-          "makespan_s", "cancel_to_terminal_s", "cancel_to_stop_s", "recovery_s")
+          "makespan_s", "cancel_to_terminal_s", "cancel_to_stop_s", "recovery_s", "action_execution_s")
 
 
 def display(value):
@@ -76,7 +76,7 @@ def generate(runs, mode, out):
     groups = defaultdict(list)
     axes = ("evidence_type", "environment", "scenario_id", "source_sha", "config_id", "robot_count")
     for run in runs:
-        key = tuple(run["metadata"][k] for k in axes) + (tuple(map(tuple, run["clocks"])),)
+        key = tuple(run["metadata"][k] for k in axes) + (tuple(map(tuple, run["clocks"])), run["metadata"].get("measurement_stage", "preliminary"))
         groups[key].append(run)
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
@@ -101,8 +101,8 @@ def generate(runs, mode, out):
         lines += ["선택한 증거 유형에서 사용할 실행 없음.", ""]
     scaling = defaultdict(list)
     for index, (key, group) in enumerate(sorted(groups.items()), 1):
-        evidence, environment, scenario, source, config, robots, clocks = key
-        label = f"{evidence.upper()} {environment} {scenario} {robots} robots"
+        evidence, environment, scenario, source, config, robots, clocks, stage = key
+        label = f"{evidence.upper()} {environment} {scenario} {robots} robots · {stage.upper()}"
         applicability = [run["metadata"]["run_id"] for run in group]
         lines += [f"### {label}", "", f"기준 {source} · 조건 {config} · 시계 {clocks}",
                   f"실행 ID {' / '.join(applicability)}", "",
@@ -115,14 +115,14 @@ def generate(runs, mode, out):
             lines.append(f'| {metric} | {display(fsm["mean"])} | {display(rmf["mean"])} | '
                          f'{display(row["delta"])} | {display(row["percent"])} | {fsm["n"]}/{rmf["n"]} | '
                          f'{environment} | {verdict} |')
-            comparisons.append(dict(group=index, **dict(zip(axes, key)), clocks=clocks,
+            comparisons.append(dict(group=index, **dict(zip(axes, key)), clocks=clocks, measurement_stage=stage,
                                     **{**row, "verdict": verdict}))
             if metric in CHARTS:
                 chart(out / f"{index}-{metric}.svg", f"{label} {metric}",
                       [(b.upper(), row[b]["mean"]) for b in ("fsm", "rmf")],
                       1 if metric == "success_rate" else None)
             if metric in ("makespan_s", "throughput_tasks_s"):
-                scaling[(evidence, environment, scenario, source, config, clocks, metric)].extend(
+                scaling[(evidence, environment, scenario, source, config, clocks, stage, metric)].extend(
                     (robots, b, row[b]["mean"], row[b]["n"]) for b in ("fsm", "rmf"))
         lines.append("")
         for run in group:
@@ -133,10 +133,13 @@ def generate(runs, mode, out):
                       for sequence, run in enumerate(group, 1) for robot, metrics in run["robots"].items()]
         chart(out / f"{index}-robots.svg", f"{label} assigned tasks",
               [(f"{b.upper()} run {i} {robot}", value) for b, i, robot, value in robot_rows])
+        chart(out / f"{index}-traffic-wait.svg", f"{label} observed traffic wait (s)",
+              [(f"{run['metadata']['backend'].upper()} run {i} {robot}", metrics["wait_duration"])
+               for i, run in enumerate(group, 1) for robot, metrics in run["robots"].items()])
     for index, (key, points) in enumerate(sorted(scaling.items()), 1):
-        evidence, environment, scenario, _, _, _, metric = key
+        evidence, environment, scenario, _, _, _, stage, metric = key
         if len({point[0] for point in points}) > 1:
-            chart(out / f"scaling-{index}.svg", f"{evidence.upper()} {environment} {scenario} {metric}",
+            chart(out / f"scaling-{index}.svg", f"{evidence.upper()} {environment} {scenario} {metric} {stage.upper()}",
                   [(f"{robots} robots / {b.upper()} (n={n})", value)
                    for robots, b, value, n in sorted(points)])
     lines += ["## 시연 근거", "", "이 보고서와 동일 폴더의 CSV, JSON, SVG를 실행 ID와 함께 사용한다.",

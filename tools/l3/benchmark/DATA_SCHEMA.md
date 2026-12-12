@@ -32,3 +32,14 @@ JSON 배열, `{"events": [...]}`, JSONL 및 헤더가 있는 CSV를 읽는다. J
 ```
 
 `--mapping examples/mapping.json`은 필드명, 상수 기본값과 상태 매핑을 적용한다. 파일별 매핑이 다르면 각 입력을 별도로 정규화해 JSONL로 저장한 후 함께 제출한다. 증거 유형과 원본 SHA는 원본 데이터 근거로 제공한다.
+
+## 2차 계측과 Dashboard
+
+`measurement_stage`는 preliminary(기본값) 또는 final이다. 같은 run_id 안에서 값이 같아야 한다. 기존 S01 입력은 preliminary로 해석한다. fixture/mock/historical은 final로 지정할 수 없다. 집계는 기존 환경·SHA·config·clock 키와 단계까지 일치해야 한다.
+
+- `action_start`, `action_terminal`은 관측된 MoveTo UUID와 상태를 제공한다. 권위 있는 작업 terminal은 별도로 제공한다.
+- `pose_sample`은 frame_id, x/y(m), source_stamp_s가 선택적으로 있다. 이동 거리 계산에 사용하려면 robot_id와 task_id가 검증되어야 한다.
+- `clock_sample`은 ros_sim 시간 및 epoch를 가진다. TF/odom/Action 구독은 입력 header stamp와 monotonic 수신 시간을 보존한다. 입력 header stamp 차이만으로 장애로 판정하지 않는다.
+- `duplicate_request`, `request_recovered`, `request_uncertain`은 명시적으로 관측한 producer 이벤트다. 동일 event_id의 재전송 제거와 애플리케이션 중복 요청 판정은 별도다.
+- Dashboard는 기존 `metrics.json`의 `runs[].metadata/metrics/robots`와 `comparisons`, `comparison.csv`의 기존 열 및 SVG 파일을 계속 사용할 수 있다. 새 `measurement_stage`, 로봇별 `requested_tasks` 및 표본 coverage를 선택적으로 소비한다. 요청 로봇과 실제 배정 로봇은 각각 별도 값이다.
+- 2차 run manifest의 `runs[]`는 실행/사전 점검 ID, 결과, 순서, 환경, UTC 창과 load/RAM을 포함한다. BLOCKED는 모션 발생 이전의 선행 조건 검사로 성능 지표 입력에서 제외한다.

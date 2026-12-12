@@ -27,3 +27,27 @@ python3 tools/l3/benchmark/benchmark.py "$RUN_DIR/events.jsonl" --out "$RUN_DIR/
 ```
 
 토픽은 `ros2 topic list -t`로 확인하고 실제 filtered odom, Nav2 Action status 및 robot2 토픽을 필요에 따라 추가한다. 시간 reset 직후 epoch를 증가시킨다. 별도 wall monotonic 및 ROS sim 이벤트를 구분한다. 도착 판정, pelvis/base frame, 정지 임계값 및 관찰 지속 시간을 사전에 고정하고 기록한다. collector에서 잘못된 JSON은 ROS 진단으로 남기므로 stderr를 함께 보존한다.
+
+## 2차 통합 계약
+
+| 발행 위치 | 이벤트와 상관 ID | 완료 조건 |
+| --- | --- | --- |
+| 협동3 `control_node.py`의 `on_summon`, 작업 접수·취소 콜백 | `request`, `assigned`, `cancel_requested`, `request_accepted`. 논리 task_id와 request_id 보존 | 서비스 수락과 배정을 각각 타임스탬프 |
+| 협동3 `scenario_fsm.py`의 worker 및 `SummonRunner._run` | `start`, `terminal`, `duplicate_request`, `request_recovered`, `request_uncertain` | 하나의 논리 요청당 권위 있는 terminal 하나. late_result는 별도 이벤트 |
+| 협동3 `rmf_backend.py`의 `RmfIo.send`, 상태 수신과 `RmfBackend` 이동 경로 | 요청 ID → RMF booking → activity → MoveTo UUID 결합, 취소와 정지 구분 | 연결 근거와 상태 출처를 저장 |
+| repair_rmf `adapter.py`의 goal callbacks, pose freshness 및 `set_available` | `action_start`, `action_terminal`, `fault_detected`, `recovered`, booking/activity/goal 및 fault_id | stale, action unavailable 및 실제 정지의 개별 확인 |
+| 협동3 `reservations.py`의 예약·잠금 전이, L2 협상 계측 | `zone_lock`, `zone_unlock`, `lane_closure`, `negotiation`, `yield`, `wait_start` | holder, lane index, graph ID, 원인 이벤트, wait interval. WAITING을 YIELDING으로 변환하지 않음 |
+
+모든 producer는 run/scenario/condition, clock_type, clock_epoch, seconds를 기록한다. 로컬 도달 관측과 프로세스 시간은 monotonic, Isaac /clock은 ros_sim이다. 역행 시 epoch 증가, pause에서는 timestamp가 유지된다. source stamp·수신 시각·실제 정지 확인은 각각 보존한다. L3의 wall UNIX timestamp는 `clock_type:wall`로 가져올 수 있다. 동일 task의 request_id와 booking은 명시적 응답 연결을 통해 결합하며, fixture 장비 완료와 이동 실행 표본의 증거 유형을 보존한다.
+
+참조한 원격 추적 브랜치의 공개 계약 및 보고 자료는 L1 `f92cda7`, L2 `26014c0`, L3 `3cada25`, 시각화 `85d8dca`다. L1의 직접 RMF 취소, L2의 독립 다중 로봇과 폐쇄 차선, L3의 Core 배정/Compose는 각 도구의 조건에서 관측했다. 공통 관제 API, 동일 graph/config, 복합 작업 종결, 재시도/중복 동작과 실제 정지는 통합 SHA에서 다시 계측한다.
+
+Isaac 승인 환경에서 12월 13–16일의 이전 수집 일정에 다음 옵션을 추가한다. `--clock`은 ros_sim reset epoch를 계산한다. namespaced AMCL, TF, odom, MoveTo Action 상태는 monotonic 수신 시각과 원본 header stamp를 함께 보존한다. Frame 합성, 실제 정지, booking↔UUID 연결은 검증된 통합 이벤트나 후처리에서 수행한다.
+
+```bash
+python3 tools/l3/benchmark/collect.py --metadata "$RUN_DIR/isaac.metadata.json" \
+  --out "$RUN_DIR/events.jsonl" --topic /benchmark/events --robot robot1 \
+  --clock --odom-topic odom --seconds 180
+```
+
+두 대 실험에서는 `--robot robot2`를 추가한다. 실제 odom topic이 다르면 `--odom-topic`에 로봇 상대 이름을 전달한다. 최종 승인 조건에서 수집하는 경우 메타데이터의 `measurement_stage`를 `final`로 설정한다.

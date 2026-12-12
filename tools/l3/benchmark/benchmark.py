@@ -50,6 +50,9 @@ def normalize(rows):
     metadata = {}
     for row in rows:
         event = dict(row)
+        stage = event.setdefault("measurement_stage", "preliminary")
+        if stage not in {"preliminary", "final"} or (stage == "final" and event.get("evidence_type") not in {"fake_e2e", "isaac"}):
+            raise ValueError("invalid measurement_stage")
         for key in (*KEYS, "schema_version", "event_type", "clock_type"):
             if event.get(key) in (None, ""):
                 raise ValueError(f"missing {key}")
@@ -89,7 +92,7 @@ def normalize(rows):
                 event[key] = float(event[key])
                 if event[key] < 0 or not math.isfinite(event[key]):
                     raise ValueError(f"invalid {key}")
-        meta = tuple(event[key] for key in KEYS)
+        meta = tuple(event[key] for key in (*KEYS, "measurement_stage"))
         run = event["run_id"]
         if metadata.setdefault(run, meta) != meta:
             raise ValueError(f"conflicting run metadata: {run}")
@@ -119,6 +122,29 @@ def seconds(first, last):
 
 def only(items):
     return items[0] if len(items) == 1 else None
+
+
+def sampled_distance(points, request, terminal):
+    """Estimate covered path on one frame/timebase with bounded sample gaps."""
+    if len(points) < 2 or not request or not terminal:
+        return None
+    if len({clock(e) for e in [request, terminal, *points]}) != 1:
+        return None
+    frames = {e.get("frame_id") for e in points}
+    if len(frames) != 1 or not next(iter(frames)):
+        return None
+    try:
+        samples = sorted((float(e.get("observed_at", e["timestamp"])), float(e["x"]), float(e["y"]))
+                         for e in points)
+    except (ValueError, TypeError, KeyError):
+        return None
+    if not all(math.isfinite(n) for point in samples for n in point):
+        return None
+    intervals = [b[0] - a[0] for a, b in zip(samples, samples[1:])]
+    edges = [samples[0][0] - request["timestamp"], terminal["timestamp"] - samples[-1][0]]
+    if min(intervals) <= 0 or min(edges) < 0 or max(intervals + edges) > 0.35:
+        return None
+    return sum(math.dist(a[1:], b[1:]) for a, b in zip(samples, samples[1:]))
 
 
 def summarize(events):
@@ -153,6 +179,8 @@ def summarize(events):
     starts, ends = [], []
     diagnostics = Counter()
     post_fault = []
+    sampled_paths = defaultdict(list)
+    requested_robots = Counter()
     requested = [task for task in tasks.values() if task["request"]]
     for task in tasks.values():
         req = only(task["request"])
@@ -168,6 +196,19 @@ def summarize(events):
         starts.append(req)
         ends.append(end)
         assignment, start = only(task["assigned"]), only(task["start"])
+        robot = (assignment or req or {}).get("robot_id")
+        if robot:
+            requested_robots[robot] += 1
+            distance = sampled_distance([e for e in events if e["event_type"] == "pose_sample"
+                                         and e.get("task_id") == req["task_id"] and e.get("robot_id") == robot],
+                                        req, end) if req else None
+            if distance is not None:
+                sampled_paths[robot].append(distance)
+        goal = (end or {}).get("goal_uuid")
+        if goal:
+            action = [e for e in events if e.get("task_id") == end["task_id"] and e.get("goal_uuid") == goal]
+            record("action_execution_s", only([e for e in action if e["event_type"] == "action_start"]),
+                   only([e for e in action if e["event_type"] == "action_terminal"]))
         if assignment and assignment.get("robot_id"):
             assignments[assignment["robot_id"]] += 1
         for name, first, last in (
@@ -206,10 +247,13 @@ def summarize(events):
         for field in ("path_distance", "wait_duration", "active_duration"):
             reported = [e[field] for e in values if e["event_type"] == "robot_summary" and field in e]
             measures[field] = only(reported)
+        if measures["path_distance"] is None and sampled_paths[robot] and len(sampled_paths[robot]) == requested_robots[robot]:
+            measures["path_distance"] = sum(sampled_paths[robot])
         active_rows = [e for e in values if e["event_type"] == "robot_summary" and "active_duration" in e]
         active = measures.pop("active_duration")
         same_clock = bool(starts and starts[0] and len(active_rows) == 1 and clock(active_rows[0]) == clock(starts[0]))
-        robot_metrics[robot] = dict(tasks=assignments.get(robot), **measures,
+        robot_metrics[robot] = dict(tasks=assignments.get(robot), requested_tasks=requested_robots.get(robot),
+                                    sampled_path_tasks=len(sampled_paths[robot]), **measures,
                                     utilization=active / window if same_clock and window and active <= window else None)
     metrics["distribution_stddev"] = (pstdev(assignments.get(robot, 0) for robot in robot_ids)
                                       if len(robot_ids) == events[0]["robot_count"] and sum(assignments.values()) == len(requested)
@@ -218,12 +262,12 @@ def summarize(events):
         (e["minimum_robot_distance"] for e in events if "minimum_robot_distance" in e), default=None)
     for name in ("request_to_assignment_s", "queue_s", "execution_s", "completion_s",
                  "successful_completion_s", "cancel_to_terminal_s", "cancel_to_stop_s",
-                 "fault_detection_s", "recovery_s"):
+                 "fault_detection_s", "recovery_s", "action_execution_s"):
         if len(sample_clocks[name]) > 1:
             diagnostics["mixed_metric_timebases"] += 1
         metrics[name] = stats(samples[name] if len(sample_clocks[name]) <= 1 else [])
         metrics[name]["clock"] = next(iter(sample_clocks[name])) if len(sample_clocks[name]) == 1 else None
-    return dict(metadata={k: events[0][k] for k in KEYS}, metrics=metrics, robots=robot_metrics,
+    return dict(metadata={k: events[0][k] for k in (*KEYS, "measurement_stage")}, metrics=metrics, robots=robot_metrics,
                 clocks=sorted({clock(e) for e in events}), diagnostics=dict(diagnostics),
                 verifications=[e for e in events if e["event_type"] == "verification"],
                 duration_clock=starts[0]["clock_type"] if window is not None else None)

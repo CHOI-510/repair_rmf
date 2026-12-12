@@ -11,5 +11,8 @@ setup(
         ('share/repair_rmf/config', glob('config/*.yaml')),
         ('share/repair_rmf/launch', glob('launch/*.launch.py')),
     ],
-    entry_points={'console_scripts': ['adapter = repair_rmf.adapter:main']},
+    entry_points={'console_scripts': [
+        'adapter = repair_rmf.adapter:main',
+        'task_state_relay = repair_rmf.task_state_relay:main',
+    ]},
 )

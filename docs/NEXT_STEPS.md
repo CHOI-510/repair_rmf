@@ -17,6 +17,6 @@
 - PoC 1의 첫 시험에서 상태 수집기의 ASGI 자동 인식이 실패했다. ASGI3 명시 이후 최종 다섯 사례에서 실제 상태 이벤트를 수신했다. 가속 제어, 실제 Nav2 정지, Isaac 좌표 정합, 다중 로봇 조율 및 PR #19 장비 통과는 아직 검증 범위 밖이다.
 - [최종 콘솔](../evidence/poc1/console.log) · [stale 로그](../evidence/poc1/stale.launch.log) · [단위 테스트 로그](../evidence/poc1/unit.log)
 
-## Level 1 보류
+## PoC 6 (Fake) 결과 · 2026-12-12
 
-리프트 연동 테스트 종료 후 사용자 요청을 받으면 PoC 2를 재개한다. [실행 기록 및 재개 지점](LEVEL1_HANDOFF.md)
+PARTIAL. 협동3 브랜치 feat-26-rmf-level1 에 move_backend:=fsm(기본) · reservations(별칭) · rmf 를 연결했다. 단위 111개, RMF 미설치 smoke(T001), 격리 컨테이너의 fsm · rmf 소환 · 복귀 · 비상정지가 통과했다. PoC 2 는 시간 제한으로 BLOCKED. [범위와 재개 지점](LEVEL1_HANDOFF.md)

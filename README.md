@@ -1,6 +1,6 @@
 # repair_rmf
 
-협동3의 기존 ROS 2 MoveTo를 Open-RMF Easy Full Control에 연결하는 별도 ROS 2 Jazzy 워크스페이스다. 현재 범위는 robot1 Fake MoveTo와 합성 시험 그래프다. 기존 관제, reservations 및 인터페이스의 기준은 협동3 main 05e801325d3e02562be722f796016af7d7338b03이다.
+협동3의 기존 ROS 2 MoveTo를 Open-RMF Easy Full Control에 연결하는 별도 ROS 2 Jazzy 워크스페이스다. 현재 범위는 robot1 Fake MoveTo와 합성 시험 그래프다. 협동3 관제의 move_backend:=rmf 연동(브랜치 feat-26-rmf-level1)은 `./scripts/verify_control_backend.sh <협동3 checkout> <결과 디렉터리>`로 검증한다. 상태와 다른 PC 재현은 [인계 문서](docs/LEVEL1_HANDOFF.md)를 본다. 기존 관제, reservations 및 인터페이스의 기준은 협동3 main 05e801325d3e02562be722f796016af7d7338b03이다.
 
 ## 설치 및 실행
 

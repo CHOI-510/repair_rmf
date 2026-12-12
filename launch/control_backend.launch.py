@@ -19,13 +19,16 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('server_uri', default_value='ws://127.0.0.1:7878/_internal'),
         DeclareLaunchArgument('goal_timeout_sec', default_value='12.0'),
+        DeclareLaunchArgument('robots', default_value='robot1'),
+        DeclareLaunchArgument('config', default_value='fake'),     # fake | fake2 (두 대 합성 graph)
         Node(package='rmf_traffic_ros2', executable='rmf_traffic_schedule', output='screen'),
         Node(package='repair_rmf', executable='task_state_relay', output='screen'),
         Node(
             package='repair_rmf', executable='adapter', output='screen',
             parameters=[{
-                'graph_file': str(share / 'config/fake.graph.yaml'),
-                'fleet_file': str(share / 'config/fake.fleet.yaml'),
+                'graph_file': [str(share / 'config') + '/', LaunchConfiguration('config'), '.graph.yaml'],
+                'fleet_file': [str(share / 'config') + '/', LaunchConfiguration('config'), '.fleet.yaml'],
+                'robots': ParameterValue(LaunchConfiguration('robots'), value_type=str),
                 'server_uri': ParameterValue(LaunchConfiguration('server_uri'), value_type=str),
                 'goal_timeout_sec': ParameterValue(
                     LaunchConfiguration('goal_timeout_sec'), value_type=float),

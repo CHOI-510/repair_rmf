@@ -1,0 +1,5 @@
+{
+  "fields": {"type": "event_type", "time_s": "timestamp", "job": "task_id"},
+  "values": {"event_type": {"finished": "terminal"}, "status": {"COMPLETED": "success"}},
+  "defaults": {"schema_version": 1}
+}

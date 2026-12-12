@@ -28,7 +28,8 @@ class PoseStatusTest(unittest.TestCase):
         wall[0] = 100.25
         self.assertEqual(
             tf_detail(state),
-            'tf_stamp=9.000 sim_now=10.000 age=1.000 wall_since_clock=0.250 wall_since_tf=0.250')
+            'tf_stamp=9.000 sim_now=10.000 age=1.000 wall_since_clock=0.250 wall_since_tf=0.250 '
+            'odom_stamp=none wall_since_odom=none')
         self.assertEqual(state.stale_reason(), 'tf_stale')
 
 

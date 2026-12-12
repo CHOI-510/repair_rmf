@@ -39,7 +39,7 @@ def test_old_stamp_against_sim_time_is_stale():
 def test_rereading_the_same_transform_does_not_refresh():
     s, wall = fresh()
     wall.t += 2.0
-    s.on_clock(10.0)
+    s.on_clock(10.05)
     s.update(9.9, 1.0, 2.0, 0.0)
     assert s.stale_reason() == 'tf_not_advancing'
 
@@ -53,3 +53,24 @@ def test_stopped_clock():
 def test_clock_going_back_requires_localization_again():
     s, _ = fresh()
     assert s.on_clock(1.0) and s.stale_reason() == 'not_localized'
+
+
+def test_repeated_same_clock_value_is_a_stopped_clock():
+    s, wall = fresh()
+    wall.t += 2.0
+    s.on_clock(10.0)
+    assert s.stale_reason() == 'clock_stopped'
+
+
+def test_required_odom_must_be_fresh():
+    wall = Wall()
+    s = TfPose(wall=wall, require_odom=True)
+    s.on_clock(10.0)
+    s.on_localization('map')
+    s.update(10.0, 1.0, 2.0, 0.0)
+    assert s.stale_reason() == 'no_odom'
+    s.on_odom(10.0, 0.0, 0.0)
+    assert s.get() and not s.moving()
+    s.on_clock(11.0)
+    s.update(11.0, 1.0, 2.0, 0.0)
+    assert s.stale_reason() == 'odom_stale'

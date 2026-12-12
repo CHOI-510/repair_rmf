@@ -16,3 +16,7 @@
 - 최종 E2E 5개 사례는 매번 프로세스 3개 정상 종료 및 다음 사례 재실행을 확인했다. 별도 단위 테스트 4개는 중복 Activity, 늦은 goal 수락 취소, 이전 goal 결과 무시, 수락 전 Stop 슬롯 보유를 검사한다.
 - PoC 1의 첫 시험에서 상태 수집기의 ASGI 자동 인식이 실패했다. ASGI3 명시 이후 최종 다섯 사례에서 실제 상태 이벤트를 수신했다. 가속 제어, 실제 Nav2 정지, Isaac 좌표 정합, 다중 로봇 조율 및 PR #19 장비 통과는 아직 검증 범위 밖이다.
 - [최종 콘솔](../evidence/poc1/console.log) · [stale 로그](../evidence/poc1/stale.launch.log) · [단위 테스트 로그](../evidence/poc1/unit.log)
+
+## Level 1 보류
+
+리프트 연동 테스트 종료 후 사용자 요청을 받으면 PoC 2를 재개한다. [실행 기록 및 재개 지점](LEVEL1_HANDOFF.md)

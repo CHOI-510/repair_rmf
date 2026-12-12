@@ -55,3 +55,40 @@ footprint 0.67/0.87, stale 시 fleet state offline, 측위 전 미등록, clock 
 
 PoC 3 첫 관측 때 할 일: TF_POSE 전환 로그의 tf_stamp · sim_now · age · wall_since_clock · wall_since_tf(2026-12-12 17:48 추가, 판정 로직 무변경)를 보고, 정지 상태에서 노드를 새로 붙였다 떼며 재현한다. A 면 TF 를 다 처리한 뒤 판정하도록 구독/판정 순서를 바꾸고, B 면 wall 유예를 정한다. 재현 전에는 이 오탐이 이동 작업을 취소시킬 수 있다고 본다.
 
+
+## 2026-12-12 밤 · L1 안정화 (CPU/Fake, GPU · Isaac 미사용)
+
+기준: 협동3 main fccb66f(#29), feat-26-rmf-level1 5a53689 (PR #28 Draft, 병합 안 함), repair_rmf agent/l1-integration. 다른 브랜치의 고정 SHA 와 Phase C · D 는 [INTEGRATION_PLAN](INTEGRATION_PLAN.md).
+
+### 결과
+
+| 검사 | main 반영 전 aadd520 | 반영 후 4a98ec0 | 수정 후 cc986ca |
+|---|---|---|---|
+| 협동3 ./test.sh | 117 | 117 | 122 |
+| RMF 미설치 fsm smoke (T001) | PASS | PASS | PASS |
+| fsm · rmf 백엔드 E2E | 미실행 | 8/8 | 8/8 |
+
+수정 후(repair_rmf 1fd6ead): 단위 19 PASS · PoC 1 E2E 5/5 · sim time E2E(이동 · 취소 · odom 중단 · clock pause · 복구 · 판정 도구 · preflight 거절) PASS · L1 도구(e1df6a6) 6 PASS 1 skip 및 장애 복구 harness PASS. E2E 는 ec0c27e 에서 실행했고 1fd6ead 는 단위 테스트만 바꿨다.
+
+### 바뀐 것
+
+- `use_sim_time` 허용(pose_source:=tf 만). **발견한 결함**: sim time 타이머는 /clock 이 멈추면 감시도 멈춘다 → steady clock 타이머.
+- /clock 은 값이 바뀔 때만 진행. TF 위치 소스는 odometry/filtered 최신성 필수(`no_odom` · `odom_stale`), 정지 판정에 yaw 와 odom 속도 추가.
+- stop 중 비종결 Action 결과는 슬롯 유지. 응답 없던 RMF 요청은 늦은 응답 확인 → 취소 → 정지 확인 뒤 해제.
+- `scripts/poc3.py`(읽기 전용 preflight · 판정), `scripts/verify_sim_tf.sh`, `tests/tf_backlog_repro.py`.
+- 변경 파일: repair_rmf adapter.py · tf_pose.py · 위 새 파일 · 테스트 / 협동3 rmf_backend.py · tf_pose.py · 테스트 · README.
+
+### 순간 tf_stale (TODO 1) · 원인 여전히 미확정
+
+`tests/tf_backlog_repro.py`: executor 를 0.5 s · 1.0 s 멈추면 일시적 tf_stale(0.5 s 에서는 odom_stale 도), 0 · 0.1 s 는 없음. clock(queue 5)은 최신만, TF(queue 100)는 옛 것부터 처리하기 때문이다. 가설 A 가 코드상 가능하다는 근거일 뿐 Isaac 원인 확정이 아니다. 임계값은 바꾸지 않았고 stale 로그에 `tick_gap` 을 추가했다.
+
+### 남은 것
+
+- Isaac 이동 · 취소(PoC 3) 미검증. preflight 는 실측 waypoint 부족으로 통과할 수 없다(의도).
+- odom 정지 임계 0.02 m/s · 0.05 rad/s, 도착 허용 0.2 m · 0.25 rad 는 미실측. odom 필수 조건도 Isaac 미관측.
+- 측위 유효성은 여전히 amcl_pose 1건 (covariance · scan 정합 기준 없음). clock reset 뒤 Nav2 재시작은 수동.
+- 관제 재시작 시 남은 RMF 작업 · 격리 상태 복원 없음 (INTEGRATION_PLAN C2). task_state_relay 종료 traceback 은 손대지 않음.
+
+### 내일 Isaac
+
+[INTEGRATION_PLAN 5절](INTEGRATION_PLAN.md). preflight PASS 전에는 observe_only 를 끄지 않는다.

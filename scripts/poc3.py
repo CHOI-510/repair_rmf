@@ -164,9 +164,17 @@ def preflight(obs, args) -> dict:
 def watch(obs, args) -> dict:
     from repair_interfaces.action import MoveTo
 
+    startup_deadline = time.monotonic() + min(10.0, args.timeout)
     obs.spin(2.0)                                    # latched 이력을 먼저 받는다
+    start = None
+    while start is None and time.monotonic() < startup_deadline:
+        obs.spin()
+        start = obs.still()
+    if start is None:
+        evidence = {'target': args.target, 'start': None, 'still': False}
+        return {**judge(args.mode, evidence), 'evidence': evidence,
+                'blocker': 'stationary_start_pose_unverified'}
     old_goals, old_tasks = set(obs.goals), set(obs.tasks)
-    start = obs.still()
     print('READY: 이제 요청을 내라', file=sys.stderr, flush=True)
     end = time.monotonic() + args.timeout
     goals, task_status, pose = {}, None, None

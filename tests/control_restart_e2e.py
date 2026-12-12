@@ -113,7 +113,8 @@ def ledger():
 
 try:
     launch('pc_a', 'ros2', 'launch', 'repair_bringup', 'pc_a.launch.py', 'use_fake:=true', 'robots:=robot1')
-    launch('rmf', 'ros2', 'launch', 'repair_rmf', 'control_backend.launch.py', 'goal_timeout_sec:=60.0')
+    launch('rmf', 'ros2', 'launch', 'repair_rmf', 'control_backend.launch.py', 'goal_timeout_sec:=60.0',
+           f'ownership_db:={out}/control.db')
     wait(lambda: 'DIRECT_TASKS enabled' in (out / 'rmf.log').read_text(), 'RMF enrollment')
     first = control('control1')
     wait(lambda: seen['pose'] and seen['robot'], 'control ready')
@@ -149,28 +150,28 @@ try:
     assert rows[0]['final_status'] == 'stopped' and rows[1]['final_status'] == 'completed', rows
     print('PASS restart: released after stop confirmation, one new request completed', flush=True)
 
-    # 원장 밖에서 끝난 요청 id 를 그대로 다시 publish → RMF 는 또 실행한다 → 관제가 취소
-    go('charge_B', -12.5, -7.7)
-    go('charge_A', -15.5, -7.7)
+    # 원장 밖에서 끝난 id 재전송 · 처음 보는 id → adapter 가 MoveTo 전에 거절한다
     old = ledger()[-2]
     assert old['destination'] == 'charge_B' and old['released_at'], old
-    call(params, SetParameters.Request(parameters=[Parameter('speed', value=0.15).to_parameter_msg()]))
+    call(params, SetParameters.Request(parameters=[Parameter('speed', value=1.0).to_parameter_msg()]))
     api = node.create_publisher(ApiRequest, '/task_api_requests', latched)
     wait(lambda: api.get_subscription_count() > 0, 'api subscriber')
     wire = old['wire_request_id']
-    api.publish(ApiRequest(request_id=wire, json_msg=json.dumps({
-        'type': 'robot_task_request', 'fleet': 'repair', 'robot': 'robot1', 'request': {
-            'category': 'compose', 'labels': [f'l3-idem-{wire}'], 'description': {
-                'category': 'go_to_place', 'phases': [{'activity': {
-                    'category': 'go_to_place', 'description': {'one_of': [{'waypoint': 'test_goal'}]}}}]}}})))
-    wait(lambda: '재실행 감지' in (out / 'control2.log').read_text(), 'replay detected')
-    wait(lambda: seen['tasks'].get(wire) == 'canceled' and not seen['active'], 'replay canceled')
-    assert math.dist(seen['pose'], (-12.5, -7.7)) > 0.5, seen['pose']
+    goals = (out / 'rmf.log').read_text().count('NAVIGATE task=')
+    for request_id in (wire, 'repair-control-foreign-1'):
+        api.publish(ApiRequest(request_id=request_id, json_msg=json.dumps({
+            'type': 'robot_task_request', 'fleet': 'repair', 'robot': 'robot1', 'request': {
+                'category': 'compose', 'labels': [f'l3-idem-{request_id}'], 'description': {
+                    'category': 'go_to_place', 'phases': [{'activity': {
+                        'category': 'go_to_place', 'description': {'one_of': [{'waypoint': 'test_goal'}]}}}]}}})))
+        wait(lambda: f'REFUSED task={request_id}' in (out / 'rmf.log').read_text(), 'refused')
+        wait(lambda: seen['tasks'].get(request_id) == 'canceled' and not seen['active'], 'refused task canceled')
+    assert (out / 'rmf.log').read_text().count('NAVIGATE task=') == goals
+    assert math.dist(seen['pose'], (-15.5, -7.7)) < 0.2, seen['pose']
     count = len(ledger())
-    call(params, SetParameters.Request(parameters=[Parameter('speed', value=1.0).to_parameter_msg()]))
     go('charge_B', -12.5, -7.7)
     assert len(ledger()) == count + 1
-    print('PASS replay: re-executed booking canceled, next request allowed after stop', flush=True)
+    print('PASS ownership: replayed and foreign requests refused before MoveTo', flush=True)
 
     # RMF core · Fleet · relay 와 관제가 함께 죽었다가 다시 뜸: 상태를 알 수 없으므로 재전송하지 않는다
     call(params, SetParameters.Request(parameters=[Parameter('speed', value=0.15).to_parameter_msg()]))
@@ -181,7 +182,8 @@ try:
         os.killpg(proc.pid, signal.SIGKILL)
         proc.wait(timeout=10)
     seen['robot'], seen['tasks'] = None, {}
-    launch('rmf2', 'ros2', 'launch', 'repair_rmf', 'control_backend.launch.py', 'goal_timeout_sec:=60.0')
+    launch('rmf2', 'ros2', 'launch', 'repair_rmf', 'control_backend.launch.py', 'goal_timeout_sec:=60.0',
+           f'ownership_db:={out}/control.db')
     wait(lambda: 'DIRECT_TASKS enabled' in (out / 'rmf2.log').read_text(), 'RMF re-enrollment')
     third = control('control3')
     wait(lambda: seen['robot'] and not seen['active'], 'orphan goal canceled')

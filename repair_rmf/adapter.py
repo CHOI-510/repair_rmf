@@ -15,7 +15,7 @@ from rclpy.node import Node
 from rclpy.signals import SignalHandlerOptions
 from repair_interfaces.action import MoveTo
 
-from repair_rmf import tf_pose
+from repair_rmf import ownership, tf_pose
 
 EFC = rmf_adapter.easy_full_control
 LEVEL = 'L1'
@@ -227,6 +227,13 @@ class RobotUnit:
         if not getattr(getattr(self, 'node', None), 'allow_concurrent', True) and self.other_robot_moving():
             self.cancel_task(task_id, 'another_robot_moving')
             return
+        ledger = getattr(getattr(self, 'node', None), 'ownership_db', '')
+        if ledger:
+            allowed, why = ownership.owned(ledger, task_id, self.name)
+            if not allowed:
+                self.get_logger().warning(f'REFUSED task={task_id} robot={self.name} {why}')
+                self.cancel_task(task_id, why.split(':')[0])
+                return
         target = tuple(float(value) for value in destination.position)
         if (
             getattr(self, 'observe_only', False)
@@ -361,6 +368,8 @@ class FleetAdapter(Node):
         self.observe_only = bool(self.declare_parameter('observe_only', False).value)
         # Traffic negotiation is unverified (L2): one commanded robot at a time by default.
         self.allow_concurrent = bool(self.declare_parameter('allow_concurrent_motion', False).value)
+        # 관제 DB 경로를 주면 원장에 열린 요청만 실행한다 ('' = 끔)
+        self.ownership_db = str(self.declare_parameter('ownership_db', '').value)
         names = [n.strip() for n in str(self.declare_parameter('robots', 'robot1').value).split(',') if n.strip()]
         self.pose_source = self.declare_parameter('pose_source', 'amcl').value
         if self.pose_source not in ('amcl', 'tf'):

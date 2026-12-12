@@ -125,11 +125,12 @@ def test_observe_and_report_fake_robot(tmp_path, mode, synthetic_evidence):
             expected = 'PASS' if mode == 'preflight-pass' else 'BLOCKED'
             assert summary['verdict'] == expected
             assert summary['blockers'] == ([] if expected == 'PASS' else ['charge_B_measurement_missing'])
-            assert any(not s['sensor_blockers']
-                       and set(s['nav2_lifecycle'].values()) == {'active'}
-                       and s['move_to_available'] is True
-                       and s['frame_chain_observed'] and s['stationary_sample']
-                       and s['amcl']['frame'] == 'map' for s in samples)
+            live = summary['live']
+            assert not live['sensor_blockers']
+            assert set(live['nav2_lifecycle'].values()) == {'active'}
+            assert live['move_to_available'] is True
+            assert live['frame_chain_observed'] and live['stationary_sample']
+            assert live['amcl_initialized'] and live['amcl']['frame'] == 'map'
             action.destroy()
             assert all(s['unverified_gates'] for s in samples)
             return

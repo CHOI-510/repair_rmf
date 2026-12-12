@@ -107,6 +107,12 @@ def main():
         wait(lambda: at("charge_A", (-15.5, -7.7)) and client.service_is_ready()
              and seen["robot"].state in (seen["robot"].CHARGING, seen["robot"].WAITING)
              and not seen["robot"].task_id, "baseline readiness")
+        # The upstream test uses a shared discovery grace period after control readiness.
+        settle_until = time.monotonic() + 3
+        wait(lambda: time.monotonic() >= settle_until and
+             (backend == "fsm" or (node.count_subscribers("/task_api_requests") > 0
+                                   and node.count_publishers("/repair_rmf/task_states") > 0)),
+             "discovery settle")
         old_goals, old_tasks = set(seen["goals"]), set(seen["tasks"])
         emit("request")
         requested = True
@@ -118,6 +124,8 @@ def main():
         emit("request_accepted")
 
         def done():
+            if seen["robot"] and seen["robot"].state == seen["robot"].FAILED:
+                raise RuntimeError("control reported FAILED before successful arrival")
             goals = {key: status for key, status in seen["goals"].items() if key not in old_goals}
             tasks = {key: status for key, status in seen["tasks"].items() if key not in old_tasks}
             return (at("charge_B", (-12.5, -7.7)) and list(goals.values()) == [4]

@@ -101,31 +101,37 @@ git clone -b feat-26-rmf-level1 https://github.com/CHOI-510/rokey10_b2_3rd_proje
 
 관측 중 고친 것: 등록 직후 update_handle.more() 가 None 이라 observe_only 에서 adapter 가 죽던 문제. 컨테이너 ↔ 호스트 DDS 는 --network host 만으로는 수신이 안 됐고 --pid host --ipc host 를 더해야 했다.
 
-### 관측 재현 (tools/observe)
+### 재현 (위에서부터 순서대로)
 
-isaac_stack.sh up 뒤, 저장소 루트의 상위 작업 공간에서:
+필요: ~/isaacsim, Docker, ROS 2 Jazzy + nav2_bringup · robot_localization (호스트). 먼저 '다른 노트북에서 재현'의 clone 두 줄로 작업 공간(src/repair_rmf, coop)을 만든다. 모든 명령은 작업 공간 루트에서 실행한다. 이동 명령은 없다.
 
 ~~~bash
-mkdir -p runtime/rmfc runtime/poc2
+source /opt/ros/jazzy/setup.bash
+colcon --log-base runtime/coop/log build --base-paths coop --build-base runtime/coop/build --install-base runtime/coop/install
+./src/repair_rmf/scripts/prepare_isaac_robot1.sh coop HEAD runtime/isaac_robot1
+./src/repair_rmf/scripts/isaac_stack.sh up runtime/isaac_robot1 runtime/coop/install runtime/poc2
+sleep 30
+(source src/repair_rmf/scripts/env_poc.sh && ./src/repair_rmf/scripts/probe_robot1.py --seconds 20 --out runtime/poc2/probe.json)
+~~~
+
+RMF 관측 전용 등록 · 일시정지 시험:
+
+~~~bash
+mkdir -p runtime/rmfc
 docker build -t repair-rmf:jazzy src/repair_rmf/docker
 O="$PWD/src/repair_rmf/tools/observe"; U="--user $(id -u):$(id -g) -e HOME=/tmp"
 docker run --rm $U -v $PWD/coop:/coop:ro -v $PWD/src/repair_rmf:/rmf:ro -v $PWD/runtime/rmfc:/out -v $O/rmfc_build.sh:/b.sh:ro --entrypoint bash repair-rmf:jazzy /b.sh
 docker run -d --name repair-rmf-observe --network host --pid host --ipc host $U -v $PWD/coop:/coop:ro -v $PWD/src/repair_rmf:/rmf:ro -v $PWD/runtime/rmfc:/rmfc:ro -v $PWD/runtime/poc2:/out -v $O/observe.sh:/o.sh:ro -v $O/observe.py:/observe.py:ro -v $O/fleet_ws.py:/fleet_ws.py:ro --entrypoint bash repair-rmf:jazzy /o.sh
-docker exec repair-rmf-observe bash -c 'source /opt/ros/jazzy/setup.bash; source /rmf/scripts/env_poc.sh; python3 /observe.py'
-docker rm -f repair-rmf-observe      # adapter 로그 · fleet.jsonl 은 runtime/poc2/
+sleep 20
+docker exec repair-rmf-observe bash -c 'source /opt/ros/jazzy/setup.bash; source /rmf/scripts/env_poc.sh; timeout 40 python3 /observe.py'
+./src/repair_rmf/tools/observe/pause_test.sh runtime/poc2
 ~~~
 
-observe.sh 는 120초 뒤 끝난다. 장면 실제 위치는 tools/observe/gt.py 를 Isaac 의 pxr(extscache/omni.usd.libs) 환경에서 실행한다.
-
-### 스택 재현
+종료:
 
 ~~~bash
-# ~/isaacsim 필요. 장면 USD 는 협동3 git 에 포함
-colcon --log-base runtime/coop/log build --base-paths coop --build-base runtime/coop/build --install-base runtime/coop/install
-./src/repair_rmf/scripts/prepare_isaac_robot1.sh coop HEAD runtime/isaac_robot1
-./src/repair_rmf/scripts/isaac_stack.sh up runtime/isaac_robot1 runtime/coop/install runtime/poc2
-source /opt/ros/jazzy/setup.bash && source src/repair_rmf/scripts/env_poc.sh && ./src/repair_rmf/scripts/probe_robot1.py --seconds 20 --out runtime/poc2/probe.json
+docker rm -f repair-rmf-observe
 ./src/repair_rmf/scripts/isaac_stack.sh down runtime/isaac_robot1 runtime/coop/install runtime/poc2
 ~~~
 
-up 은 끝날 때까지 기다린다. 중간에 감싼 작업을 중지하면 Isaac 도 함께 종료될 수 있다. 다음 순서는 [NEXT_STEPS 의 TODO](NEXT_STEPS.md) → PoC 2 PASS → 승인 후 PoC 3 이동이다.
+--pid host --ipc host 를 빼면 컨테이너가 호스트 토픽을 받지 못한다. isaac_stack.sh up 을 감싼 작업을 중간에 중지하면 Isaac 도 종료될 수 있다. 장면 실제 위치는 tools/observe/gt.py 를 Isaac 의 pxr(extscache/omni.usd.libs) 환경에서 실행한다. 남은 일은 [NEXT_STEPS 의 TODO](NEXT_STEPS.md)를 본다.

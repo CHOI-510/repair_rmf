@@ -64,7 +64,7 @@ def verify(probe, logfile):
     for robot, (waypoint, _) in goals.items():
         requests[robot] = probe.send({
             'type': 'robot_task_request', 'fleet': 'repair', 'robot': robot,
-            'request': {'category': 'compose', 'description': {'phases': [
+            'request': {'category': 'compose', 'description': {'category': 'go_to_place', 'phases': [
                 {'activity': {'category': 'go_to_place',
                               'description': {'one_of': [{'waypoint': waypoint}]}}}
             ]}},
@@ -139,6 +139,7 @@ def main():
                 result = verify(probe, log)
             finally:
                 stop_launch(process)
+    assert log.read_text().count('process has finished cleanly') == 4, log
     (args.evidence / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
     print('PASS two disjoint direct tasks')
 

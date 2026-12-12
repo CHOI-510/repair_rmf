@@ -99,3 +99,11 @@ GPU/Isaac 실행, 실제 Nav2 및 현장 map 정합, 두 번째 waypoint와 실�
 odom 선속도·각속도와 정지 표본을 기록한다. AMCL covariance는 진단 증거이며
 통과 기준을 임의로 설정하지 않았다. `prepare_graph.py --inspect`는 계측한
 좌표의 자유 셀을 점검하며 graph를 생성하거나 승인하지 않는다.
+
+## 세션 종료 확인
+
+검증 기준 커밋은 `1ba24d2`다. 종료 정리에서는 기존 격리 CPU/Fake
+11 PASS와 graph 입력의 의도된 차단 결과를 그대로 보존했다. 새 테스트는
+실행하지 않았다. 두 번째 실측 waypoint와 양방향 경로 검토가 없어 PoC 3
+주행은 **BLOCKED**다. 실제 Isaac 초기 위치, 이동, 취소 후 정지 및
+재시작 복구는 미검증이다.

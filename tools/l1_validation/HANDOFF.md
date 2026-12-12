@@ -67,3 +67,11 @@ test_goal을 옮겨 쓰지 않는다. [GPU_CHECKLIST](GPU_CHECKLIST.md)의
 초기 자세와 재시작 후 자세는 별도 preflight JSONL로 저장한다.
 안정판 watch와 관제의 동일 booking/activity/goal 증거를 묶어 이동·취소를 판정한다.
 pose/odom 정지의 단일 표본으로 후속 이동을 승인하지 않는다.
+
+## 종료 인계
+
+검증 기준은 `1ba24d2`이며 종료 변경은 문서에만 적용했다. 이 세션이
+시작한 테스트와 백그라운드 프로세스가 남아 있지 않음을 확인했다.
+다음 세션은 [GPU_CHECKLIST](GPU_CHECKLIST.md)의 좌표 취득·검증부터 재개한다.
+두 번째 실측 waypoint와 경로 검토 전에는 graph를 생성하거나 관측 전용을
+해제하지 않는다. 진단·판정 명령은 체크리스트와 위 재현 절차를 따른다.

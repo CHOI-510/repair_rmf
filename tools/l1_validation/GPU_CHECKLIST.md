@@ -181,3 +181,10 @@ python3 "$W/validation/tools/l1_validation/verify_poc3.py" preflight --seconds 1
 adapter는 관측 전용으로 유지한다. 새 terminal에서 위 명령의 출력명을
 `preflight-after-restart.jsonl`로 바꿔 새 trace를 저장한다.
 안정 baseline에는 진행 중 작업의 재시작 복구 보장이 없다.
+
+## 세션 종료 시 출발 상태
+
+**BLOCKED**. 기존 `charge_A`의 지도 셀 확인까지 완료했다.
+두 번째 실측과 양방향 경로 검토가 완료되면 2절의 검사로 재개한다.
+Isaac 초기 위치, 이동, 취소·정지 및 재시작 판정은 승인된 GPU 세션에서
+수행한다. 위 명령과 판정 기준을 사용하고 관측 기록은 별도 runtime에 저장한다.

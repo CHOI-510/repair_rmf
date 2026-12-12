@@ -1,0 +1,17 @@
+building_name: 정비소 시연 도식
+levels:
+  L1:
+    vertices:
+      - [0, 0, {name: charge_A}]
+      - [3, 0, {name: west_gate}]
+      - [7, 0, {name: east_gate}]
+      - [10, 0, {name: lift_1}]
+      - [10, 4, {name: charge_B}]
+      - [3, 4, {name: bypass}]
+    lanes:
+      - [0, 1, {}]
+      - [1, 2, {viz_label: 공용 통로 · 병목}]
+      - [2, 3, {}]
+      - [4, 2, {}]
+      - [1, 5, {viz_label: 우회}]
+      - [5, 4, {}]

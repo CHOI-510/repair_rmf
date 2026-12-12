@@ -48,3 +48,30 @@ C는 booking 증거가 없어 보류됐고, D와 Direct 응답 유실은 재전�
   README의 Docker `suite=recovery`다.
 - 다음은 Claude 관제 진입점 및 DB 통합, Dispatcher 영구 request↔booking 매핑,
   릴레이/전체 Core 재시작, 기존 장비 정지·예약 해제 조건의 검증이다.
+
+## 세션 종료 인수인계
+
+- 브랜치 `agent/l3-task-management`. Worktree `~/repair_rmf_ws/worktrees/codex3`.
+  기능과 검증 증거는 `1c7210e4bcf5512f28efbb198183a6cb934458b7`까지 원격에 반영됐다.
+- 3차 구현 파일은 `request_ledger.py`, `task_client.py`, `verify_fake.sh`,
+  `verify_recovery.py`, `test_request_ledger.py`다. 관련 운영 문서와 검토한
+  3차 증거는 이 디렉터리의 `REPORT.md`, `EVENT_SCHEMA.md`, `INTEGRATION.md`,
+  `README.md`, `evidence/wave3_*`에 있다.
+- 최종 단위 테스트 6/6 PASS. 실제 Jazzy Core와 Fake 로봇 2대에서
+  `wave3-20261212T125509-recovery`의 32개 하위 실행 및 기존 자동 배정·Compose
+  회귀 PASS. C는 재전송 없이 보류했고, D와 Direct 응답 유실은 상태 라벨로 복구했다.
+- 미완료 항목은 운영 DB의 요청·작업 매핑 통합, 전체 Core/릴레이 재시작 복구,
+  실제 장비 예약 해제와 Isaac 검증이다. 후보별 비용은 PARTIAL이고 원장을
+  거치지 않은 동일 Direct ID 재전송은 기존 FAIL이다.
+- 다음 단계는 `INTEGRATION.md`의 Claude 적용 계약에 따라 관제 진입점과
+  영속 DB를 연결하고 격리 환경에서 회귀를 재실행하는 것이다.
+  이 종료 인수인계 커밋의 push는 사용자 확인을 기다린다.
+
+```bash
+cd ~/repair_rmf_ws/worktrees/codex3
+PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -m unittest discover -s tools/l3/task_management -v
+git rev-list --left-right --count origin/agent/l3-task-management...HEAD
+```
+
+실제 RMF 실행은 `README.md`의 Docker 명령에 `suite=recovery`, `suite=regression`
+또는 `suite=concurrent`를 지정한다.

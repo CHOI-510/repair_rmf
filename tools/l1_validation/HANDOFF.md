@@ -25,3 +25,19 @@ export PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="/rmf:${PYTHONPATH:-}" L1_POC3_FAKE=
 python3 -m pytest -q -p no:cacheprovider tools/l1_validation/tests/test_poc3_observe.py
 '
 ```
+
+## 3차 재개
+
+도메인 151에서 실제 RMF harness 2 PASS, 기존 단위 10 PASS, 관측 CLI 1 PASS.
+새 검증 기준 및 미검증 항목은 [REPORT](REPORT.md), 본체 연동은
+[INTEGRATION](INTEGRATION.md), 공용 GPU 절차는 [GPU_CHECKLIST](GPU_CHECKLIST.md).
+
+```bash
+runtime=$(mktemp -d /tmp/l1-recovery.XXXXXX)
+mkdir "$runtime/coop" "$runtime/evidence"
+git -C ~/3rd_project_ws/src/repair_project archive aadd520 | tar -xf - -C "$runtime/coop"
+tools/l1_validation/run_fault_recovery.sh "$runtime/coop" "$runtime/evidence"
+```
+
+위 Fake 관측 재현 명령의 `export`에 `ROS_DOMAIN_ID=151`을 추가하면 3차 실행과 일치한다.
+Claude 안정화 SHA가 도착하면 별도 archive를 만들고 기준 SHA와 결과를 남긴다.

@@ -33,3 +33,28 @@ fleet/graph 일치를 확인해야 한다. 현재 graph/fleet은 Fake 구성이�
 해당 시 예약 유지·해제 확인을 요구한다. 정지 근거가 불명확하면 미검증이며 예약을 유지한다.
 
 본체 변경 후보와 재현 조건은 [README](README.md)에 기록했다.
+
+## 3차 검증
+
+기준 repair_rmf `564c440` + 검증 브랜치 `f92cda7`, 협동3 `aadd520`.
+캐시 이미지, 도메인 151, LOCALHOST, 네트워크 격리를 사용했다.
+예전 PoC 1 launch는 도메인 151에서 시작을 거절했다. 임시 빌드 복사본의
+도메인 검사만 151로 바꾸고 재실행했다.
+
+| 항목 | 결과와 관측 |
+|---|---|
+| Odom 단독 중단 | PASS (관측 도구). TF fresh와 odom 차단이 동시에 관측됨. 본체 신규 요청 차단 미검증 |
+| TF 단독 중단 | PASS (관측 도구). clock/odom이 계속 진행하는 동안 tf_stale 전이. 실제 RMF에서는 기존 AMCL Fake 프로세스 일시 정지로 별도 stale 경로를 검증했고 Uncommissioned 거절 및 재가용 확인 |
+| RMF 응답 지연·유실 | 미검증 |
+| MoveTo 응답 지연·유실, cancel timeout, 이전 결과 | PARTIAL. 기존 motion 단위 테스트의 늦은 수락 및 이전 결과 무시 PASS. DDS 결과 유실과 cancel timeout 미검증 |
+| 이동 실패 후 신규 요청 | PASS (실제 RMF Core). ABORTED 뒤 첫 task canceled, 두 번째 task completed 및 복귀 pose 확인. task ID 및 goal UUID 각각 구별 |
+| Clock pause 및 reset | PASS (관측 도구). 동일 stamp 반복 발행 중 clock 진행 차단, reset 뒤 초기 측위가 없는 상태 확인. 본체 신규 요청 차단 미검증 |
+| RMF 중단·재시작 및 관제 재시작 | 미검증. 정상 종료 후 다음 사례 시작만 관측 |
+| 정지 미확인 시 예약 유지 | PASS (기존 관제 단위, 가짜 I/O). 실제 RMF와 관제 재시작을 결합한 검증 미실행 |
+| 중복 및 식별자 | PARTIAL. 기존 중복 activity 단위 PASS, 실패→복구의 task/goal UUID 구별 PASS, UUID 교차 주입 E2E 미검증 |
+
+이번 실행은 RMF harness 2개 사례, 기존 단위 10개, Fake 관측 CLI 1개가 통과했다.
+Nav2 lifecycle 조회와 MoveTo server 발견을 preflight에 추가했다. Fake에서는
+서비스가 없는 상태를 확인했으며 실제 Nav2와 Action 준비 상태는 미검증이다.
+preflight는 fleet·활성 task/goal·좌표·명령 소유권·예약 증거가 미완료라 종료 코드 1이다.
+move/cancel은 차단 응답만 검증했다. GPU 절차와 본체 인계는 별도 문서 참조.

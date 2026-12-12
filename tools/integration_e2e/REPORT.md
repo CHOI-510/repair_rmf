@@ -59,6 +59,6 @@ L1 관제 회귀는 D2의 테스트 종료 시 기존 relay와 일부 Fake 자�
 | D14 | Benchmark producer와 도구 미연결 |
 | D15 | 선택 SHA에 Dashboard 서버 미포함 |
 
-실행 당시 생성된 JSON과 로그는 보존했다. `/tmp/rmf-e2e-l23-verified/reviewed-results.json`에서 live 일부를 확인한 D7, D11, D13을 PARTIAL로 기록한다. 원본 `results.json`에는 실행 당시의 판정을 보존한다. D5 정지 구간의 재검토는 `D5/cancel-review.json`에 기록했다.
+실행 당시 생성된 JSON과 로그는 보존했다. [보존한 검토 결과 JSON](reviewed-results.json)에서 live 일부를 확인한 D7, D11, D13을 PARTIAL로 기록한다. 원본 `results.json`에는 실행 당시의 판정을 보존한다. D5 정지 구간의 재검토는 `D5/cancel-review.json`에 기록했다.
 
 로컬 증거는 `/tmp/rmf-e2e-l1-final`, `/tmp/rmf-e2e-l1-verified`, `/tmp/rmf-e2e-l23-c2`, `/tmp/rmf-e2e-l23-verified`에 보관한다. 원시 로그와 DB는 커밋에 포함하지 않는다.

@@ -1,0 +1,182 @@
+{
+  "manifest": {
+    "coop_sha": "cb37ff4046560c6982cda1f3d760f0499d5edb0d",
+    "rmf_sha": "0e20cfd9ffe8c2b43773f0def47659adc2b56fc9",
+    "contract": "aa9d042",
+    "domain": 156,
+    "discovery": "LOCALHOST",
+    "network": "none",
+    "hardware": "fake",
+    "image": "repair-rmf:jazzy",
+    "jobs": 2,
+    "scenarios": [
+      "D1",
+      "D2",
+      "D3",
+      "D4",
+      "D5",
+      "D6",
+      "D7",
+      "D8",
+      "D9",
+      "D10",
+      "D11",
+      "D12",
+      "D13",
+      "D14",
+      "D15"
+    ],
+    "started_at": "2026-12-12T14:01:44.262230+00:00",
+    "config": {
+      "backends": [
+        "fsm",
+        "rmf"
+      ],
+      "rmw": "rmw_fastrtps_cpp",
+      "dds_profile": "config/fastdds_loopback.xml",
+      "database": "scenario-local SQLite",
+      "schedule": "scenario-local process"
+    },
+    "harness_sha256": {
+      "action_trace/sitecustomize.py": "a659c9b33f9d6504248ac85ca58ab00d5c4549f67455136e1491db191f125b6a",
+      "adapt_domain.py": "e426acc6ebd1629d06704e1ed76758cb2afc364ab174b5c25ed556547fb9c831",
+      "connections.py": "5e10707b2d038500d738fd9e133994d9acecbc09313de1139df61aef7408c72d",
+      "container.sh": "5e71a109df4ff0017c5ec1e1d8f1324d3b9e35058e6e92f0199ecd1ac9009233",
+      "gates.py": "9ba5478b44846ec7fb2cfcb50bee1263818318652c60fcaf616464877699adaf",
+      "live.py": "4580622ca605cad46fca6f7504ea5e192c4e13d28857960f1edff8e4bd8086cc",
+      "recovery_contract.py": "ae6fadfc0b97070bddee10e5b5a1e00796025680a578daca6307bbd6dea20b68",
+      "runner.py": "b7462a475d2c14ce445da20c9cc3831bbe275e14cb6dba9a50d69836621dbb6b",
+      "scenarios.py": "5479e40a64a3ceade44cb609cb239419ea42015958d8a06ce25e1c1e5f9db2f2",
+      "verify_integration.sh": "a1819e85d9e6c05d259bc2aea8f3cb01c4fb816fafa09683f330c614aaac28ec"
+    },
+    "dds_profile_blob": "0feaec6a831f4ac2455ff441e58454df65bc84fb",
+    "coop_config_tree": "6fc3a75a8fe59514e88a37f9c029f30235740e36",
+    "rmf_config_tree": "7cd707de75b459d9150aad771ad54c194272ada2",
+    "image_id": "sha256:9b04c567fa221b3a5dfd47ab6f1549deda221c00cf5be224f008c1ad28ed1d51",
+    "container_exit": 0,
+    "cleanup_exit": 0,
+    "finished_at": "2026-12-12T14:09:30.821748+00:00",
+    "build": "PASS",
+    "domain_adaptations": [
+      "launch/control_backend.launch.py",
+      "launch/poc1.launch.py",
+      "tests/control_backend_e2e.py",
+      "tests/control_restart_e2e.py",
+      "tests/multi_robot_e2e.py",
+      "tests/poc1_e2e.py",
+      "tests/sim_tf_e2e.py",
+      "scripts/poc3.py"
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "D1",
+      "name": "FSM 전체 사이클",
+      "status": "PASS",
+      "detail": "T001 SUCCESS, SQLite 및 충전소 외 예약 해제",
+      "evidence": "D1/"
+    },
+    {
+      "id": "D2",
+      "name": "FSM/RMF 단일 이동 및 비상정지",
+      "status": "PASS",
+      "detail": "fsm/rmf 8 checks, pose / MoveTo / RMF booking terminal",
+      "evidence": "D2/"
+    },
+    {
+      "id": "D3",
+      "name": "sim time / TF / odom / pause",
+      "status": "PASS",
+      "detail": "Fake clock·TF·odom, 이동·취소·stale·복구",
+      "evidence": "D3/"
+    },
+    {
+      "id": "D4",
+      "name": "Fleet 단일 장애",
+      "status": "PASS",
+      "detail": "관제 없이 실행하는 본체 Fleet 단독 시험 PASS, 성공·취소·실패·timeout·stale 및 종료 확인",
+      "evidence": "D4/"
+    },
+    {
+      "id": "D5",
+      "name": "관제 작업 취소",
+      "status": "PASS",
+      "detail": "관제 취소 / MoveTo 및 booking 취소 / 목적지 예약 해제 / 충전소 복귀",
+      "evidence": "D5/"
+    },
+    {
+      "id": "D6",
+      "name": "RMF 전체 작업 사이클",
+      "status": "BLOCKED",
+      "detail": "작업 지점 graph 및 waypoint 매핑 필요 / 누락 후보: graph",
+      "evidence": "D6/"
+    },
+    {
+      "id": "D7",
+      "name": "다중 로봇 이동·취소·offline",
+      "status": "PARTIAL",
+      "detail": "두 로봇 순차 이동 PASS / 우회 요청 차단·동시 goal 없음·정지·재개 / 로봇별 offline·관제 개별 취소 영향 분리 미검증",
+      "evidence": "D7/",
+      "reviewed_evidence": "D7/multi.log"
+    },
+    {
+      "id": "D8",
+      "name": "교통 협상",
+      "status": "BLOCKED",
+      "detail": "동시 이동 게이트와 crossing 간격·협상 근거 필요",
+      "evidence": "D8/"
+    },
+    {
+      "id": "D9",
+      "name": "Lane Closure / 인터락",
+      "status": "BLOCKED",
+      "detail": "실측 zone-lane 매핑 및 ack·진입 관측 필요 / RMF backend 단위 회귀 PASS / 누락 후보: lane ack, authority",
+      "evidence": "D9/"
+    },
+    {
+      "id": "D10",
+      "name": "Dispatch / Compose",
+      "status": "BLOCKED",
+      "detail": "중복 방지, 다중 Fleet, 장비 executor 필요",
+      "evidence": "D10/"
+    },
+    {
+      "id": "D11",
+      "name": "Crash recovery",
+      "status": "PARTIAL",
+      "detail": "원장 단위 시험 PASS / 이동 중 관제 SIGKILL·재시작 live PASS / 저장 전후 세 crash window 및 relay/RMF 재시작 전체 live 미검증",
+      "evidence": "D11/",
+      "reviewed_evidence": "D11/restart.log"
+    },
+    {
+      "id": "D12",
+      "name": "중복 요청",
+      "status": "BLOCKED",
+      "detail": "원장 단위 시험 PASS / 동일 key 재전송 및 terminal 이후 중복 live 미검증",
+      "evidence": "D12/"
+    },
+    {
+      "id": "D13",
+      "name": "FSM/RMF 명령 소유권",
+      "status": "PARTIAL",
+      "detail": "단일 로봇 양쪽 모드 실제 MoveTo 송신자·4개 goal 확인 / 세대별·혼합 backend 소유권 미검증 / D7의 두 로봇 RMF 송신자 확인",
+      "evidence": "D2/",
+      "reviewed_evidence": "D2/rmf-senders.jsonl"
+    },
+    {
+      "id": "D14",
+      "name": "Benchmark 연결",
+      "status": "BLOCKED",
+      "detail": "실행 중 이벤트 상관 ID와 요청당 terminal 하나를 검증할 fixture 필요 / 누락 후보: control emitter, adapter emitter, benchmark tools",
+      "evidence": "D14/"
+    },
+    {
+      "id": "D15",
+      "name": "Dashboard 연결",
+      "status": "BLOCKED",
+      "detail": "본체 booking·pose freshness와 HTTP 응답을 대조할 fixture 필요 / 누락 후보: live monitor",
+      "evidence": "D15/"
+    }
+  ],
+  "review": "Preserved original results.json; classified demonstrated live subsets as PARTIAL."
+}

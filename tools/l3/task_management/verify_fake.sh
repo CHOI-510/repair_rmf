@@ -5,7 +5,7 @@ tool_dir=$(cd "$(dirname "$0")" && pwd)
 out=${1:?Provide a new evidence directory}
 suite=${2:-regression}
 case "$suite" in
-    regression|concurrent|fault|offline|stale|cost_robot1|timeout|duplicate) ;;
+    regression|concurrent|fault|offline|stale|cost_robot1|timeout|duplicate|recovery) ;;
     *) echo "Unknown suite: $suite" >&2; exit 2 ;;
 esac
 mkdir "$out"
@@ -22,6 +22,7 @@ ros2 run rmf_task_ros2 rmf_task_dispatcher >"$out/dispatcher.log" 2>&1 & pids+=(
 fixture_args=()
 case "$suite" in
     concurrent) fixture_args=(--move-seconds 5 --slow-task busy --slow-seconds 9 --late-move-result) ;;
+    recovery) fixture_args=(--move-seconds 4) ;;
     fault) fixture_args=(--fail-move robot1) ;;
     offline) fixture_args=(--offline robot1) ;;
     stale) fixture_args=(--stale robot1) ;;
@@ -34,6 +35,10 @@ for (( i=0; i<60; i++ )); do
     sleep 0.2
 done
 [[ $(grep -c fixture_ready "$out/fleet.log" || true) == 2 ]]
+if [[ $suite == recovery ]]; then
+    python3 "$tool_dir/verify_recovery.py" "$out"
+    exit
+fi
 if [[ $suite != regression ]]; then
     python3 "$tool_dir/scenarios.py" "$out" "$suite"
     exit

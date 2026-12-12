@@ -101,3 +101,7 @@ PoC 3 첫 관측 때 할 일: TF_POSE 전환 로그의 tf_stamp · sim_now · ag
 ## 2026-12-12 밤 · L2/L3 본체 통합 (agent/l23-integration)
 
 C2 요청 원장 · C3 다중 로봇(동시 이동 1대) CPU/Fake PASS. C1 · C4 · C5 는 미구현. [HANDOFF_L23](HANDOFF_L23.md)
+
+## 2026-12-13 · Phase C 본체 통합
+
+소유권 게이트 · lane closure 연결 · Benchmark 내보내기 · 읽기 전용 Dashboard (모두 선택). 결과와 BLOCKED: [phase_c/REPORT](phase_c/REPORT.md)

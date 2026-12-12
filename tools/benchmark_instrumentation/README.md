@@ -4,10 +4,8 @@ This directory contains an optional, standard-library event producer for the
 schema-v1 contract in `tools/l3/benchmark/DATA_SCHEMA.md`. It does not change
 the benchmark collector, reducer, dashboard, or robot-control paths.
 
-The public reference tree has no `INTEGRATION_PLAN.md`; this implementation
-uses the C1 scope in the task request and the checked-in event schema. The
-module is inert unless enabled and can publish compact JSON through an
-optional `std_msgs/msg/String` publisher.
+The module is disabled by default and can publish compact JSON through an
+optional `std_msgs/msg/String` publisher when explicitly enabled.
 
 ## Event and clock contract
 
@@ -36,7 +34,7 @@ events = BenchmarkInstrumentation({
     "source_sha": "source-sha",
     "config_id": "s01",
     "robot_count": 1,
-})
+}, enabled=True)
 
 events.emit("request", task_id="repair-task-1", request_id="api-request-1")
 events.correlate(
@@ -65,12 +63,13 @@ identical terminal is suppressed; a different late result is emitted as
 events = BenchmarkInstrumentation.from_ros(
     metadata,
     node,
-    enabled=instrumentation_enabled,
+    enabled=benchmark_events,
     topic="/benchmark/events",
 )
 ```
 
-ROS imports and publisher creation are lazy. When `enabled=False`, `emit()`,
+`benchmark_events` should default to `False` in the owning ROS node. ROS
+imports and publisher creation are lazy. When `enabled=False`, `emit()`,
 `correlate()`, and `correlation_for()` return without reading clocks,
 serializing, or publishing. Publisher and serialization failures propagate to
 the caller.
@@ -83,7 +82,7 @@ From this directory:
 python3 -B -m unittest discover -s tests -v
 ```
 
-The tests cover ROS clock pauses and resets, delayed ID correlation, missing
-request context, duplicate/late terminal events, disabled side effects,
-mocked String publication, and compatibility with the existing benchmark
-normalizer and report output shape.
+The tests cover ROS clock pauses and resets, delayed ID correlation,
+per-instance correlation isolation, missing request context, duplicate/late
+terminal events, disabled side effects, mocked String publication, and
+compatibility with the existing benchmark normalizer and report output shape.

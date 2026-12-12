@@ -1,0 +1,19 @@
+$ python3 -B -m unittest discover -s tests -v
+test_event_factory_uses_schema_v1_and_separate_clock_values (test_instrumentation.ClockTests.test_event_factory_uses_schema_v1_and_separate_clock_values) ... ok
+test_ros_pause_reset_and_other_clocks_are_distinct (test_instrumentation.ClockTests.test_ros_pause_reset_and_other_clocks_are_distinct) ... ok
+test_correlation_registry_is_local_to_each_instrumentation_instance (test_instrumentation.CorrelationTests.test_correlation_registry_is_local_to_each_instrumentation_instance) ... ok
+test_delayed_ids_resolve_without_inventing_missing_events (test_instrumentation.CorrelationTests.test_delayed_ids_resolve_without_inventing_missing_events) ... ok
+test_missing_task_id_is_rejected_without_fabricating_a_request (test_instrumentation.CorrelationTests.test_missing_task_id_is_rejected_without_fabricating_a_request) ... ok
+test_new_booking_after_terminal_is_not_a_second_terminal (test_instrumentation.CorrelationTests.test_new_booking_after_terminal_is_not_a_second_terminal) ... ok
+test_one_terminal_and_late_conflicting_result_are_preserved (test_instrumentation.CorrelationTests.test_one_terminal_and_late_conflicting_result_are_preserved) ... ok
+test_publisher_errors_propagate_and_do_not_commit_terminal_dedup (test_instrumentation.CorrelationTests.test_publisher_errors_propagate_and_do_not_commit_terminal_dedup) ... ok
+test_terminal_is_still_deduplicated_after_late_request_correlation (test_instrumentation.CorrelationTests.test_terminal_is_still_deduplicated_after_late_request_correlation) ... ok
+test_events_normalize_and_keep_metrics_dashboard_output_shape (test_instrumentation.ExistingOutputCompatibilityTests.test_events_normalize_and_keep_metrics_dashboard_output_shape) ... ok
+test_action_terminal_task_terminal_and_stop_confirmation_are_distinct (test_instrumentation.OptionalPublishingTests.test_action_terminal_task_terminal_and_stop_confirmation_are_distinct) ... ok
+test_disabled_instrumentation_has_no_clock_or_publisher_side_effects (test_instrumentation.OptionalPublishingTests.test_disabled_instrumentation_has_no_clock_or_publisher_side_effects) ... ok
+test_ros_string_publisher_is_lazy_and_serializes_json (test_instrumentation.OptionalPublishingTests.test_ros_string_publisher_is_lazy_and_serializes_json) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.008s
+
+OK

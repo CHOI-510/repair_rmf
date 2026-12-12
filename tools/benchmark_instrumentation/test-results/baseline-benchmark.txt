@@ -1,0 +1,22 @@
+test_clock_reset_and_mixed_types (test_benchmark.BenchmarkTest.test_clock_reset_and_mixed_types) ... ok
+test_duplicate_out_of_order_and_late_result (test_benchmark.BenchmarkTest.test_duplicate_out_of_order_and_late_result) ... ok
+test_empty (test_benchmark.BenchmarkTest.test_empty) ... ok
+test_evidence_separation_and_output (test_benchmark.BenchmarkTest.test_evidence_separation_and_output) ... ok
+test_existing_output_cannot_mix_evidence (test_benchmark.BenchmarkTest.test_existing_output_cannot_mix_evidence) ... ok
+test_fault_timings_and_sample_coverage (test_benchmark.BenchmarkTest.test_fault_timings_and_sample_coverage) ... ok
+test_formats_and_mapping (test_benchmark.BenchmarkTest.test_formats_and_mapping) ... ok
+test_history_does_not_invent_duration (test_benchmark.BenchmarkTest.test_history_does_not_invent_duration) ... ok
+test_missing_and_conflicting (test_benchmark.BenchmarkTest.test_missing_and_conflicting) ... ok
+test_missing_coverage_and_zero_baseline (test_benchmark.BenchmarkTest.test_missing_coverage_and_zero_baseline) ... ok
+test_multiple_tasks_and_shared_region (test_benchmark.BenchmarkTest.test_multiple_tasks_and_shared_region) ... ok
+test_outcomes (test_benchmark.BenchmarkTest.test_outcomes) ... ok
+test_timeout_with_late_backend_result (test_benchmark.BenchmarkTest.test_timeout_with_late_backend_result) ... ok
+test_action_and_sampled_distance (test_expansion.ExpansionTest.test_action_and_sampled_distance) ... ok
+test_counterbalanced_order_and_capabilities (test_expansion.ExpansionTest.test_counterbalanced_order_and_capabilities) ... ok
+test_epoch_increases_only_on_reset (test_expansion.ExpansionTest.test_epoch_increases_only_on_reset) ... ok
+test_report_isolates_preliminary_and_final (test_expansion.ExpansionTest.test_report_isolates_preliminary_and_final) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.024s
+
+OK

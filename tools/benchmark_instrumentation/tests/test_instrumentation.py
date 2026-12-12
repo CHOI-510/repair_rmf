@@ -72,7 +72,7 @@ class ClockTests(unittest.TestCase):
 
 class CorrelationTests(unittest.TestCase):
     def test_delayed_ids_resolve_without_inventing_missing_events(self):
-        events = BenchmarkInstrumentation(metadata())
+        events = BenchmarkInstrumentation(metadata(), enabled=True)
         assigned = events.emit(
             "assigned",
             task_id="repair-task-1",
@@ -100,7 +100,9 @@ class CorrelationTests(unittest.TestCase):
 
     def test_missing_task_id_is_rejected_without_fabricating_a_request(self):
         published = []
-        events = BenchmarkInstrumentation(metadata(), publisher=published.append)
+        events = BenchmarkInstrumentation(
+            metadata(), enabled=True, publisher=published.append
+        )
         with self.assertRaisesRegex(ValueError, "request requires task_id"):
             events.emit("request", request_id="api-request-1")
         self.assertEqual(published, [])
@@ -117,7 +119,9 @@ class CorrelationTests(unittest.TestCase):
 
     def test_one_terminal_and_late_conflicting_result_are_preserved(self):
         published = []
-        events = BenchmarkInstrumentation(metadata(), publisher=published.append)
+        events = BenchmarkInstrumentation(
+            metadata(), enabled=True, publisher=published.append
+        )
         terminal = events.emit(
             "terminal",
             request_id="request-1",
@@ -150,7 +154,7 @@ class CorrelationTests(unittest.TestCase):
         )
 
     def test_new_booking_after_terminal_is_not_a_second_terminal(self):
-        events = BenchmarkInstrumentation(metadata())
+        events = BenchmarkInstrumentation(metadata(), enabled=True)
         events.emit(
             "terminal",
             task_id="task-1",
@@ -168,6 +172,49 @@ class CorrelationTests(unittest.TestCase):
         self.assertEqual(late["event_type"], "late_backend_result")
         self.assertEqual(late["backend_task_id"], "booking-2")
 
+    def test_terminal_is_still_deduplicated_after_late_request_correlation(self):
+        events = BenchmarkInstrumentation(metadata(), enabled=True)
+        first = events.emit(
+            "terminal",
+            task_id="task-1",
+            booking_id="booking-1",
+            status="success",
+        )
+        events.correlate(request_id="request-1", booking_id="booking-1")
+
+        duplicate = events.emit(
+            "terminal",
+            request_id="request-1",
+            task_id="task-1",
+            booking_id="booking-1",
+            status="success",
+        )
+
+        self.assertEqual(first["event_type"], "terminal")
+        self.assertIsNone(duplicate)
+
+    def test_correlation_registry_is_local_to_each_instrumentation_instance(self):
+        control_events = BenchmarkInstrumentation(metadata(), enabled=True)
+        adapter_events = BenchmarkInstrumentation(metadata(), enabled=True)
+        control_events.correlate(
+            request_id="request-1",
+            task_id="task-1",
+            booking_id="booking-1",
+        )
+
+        action = adapter_events.emit(
+            "action_start",
+            booking_id="booking-1",
+            activity_id="activity-1",
+            goal_uuid="goal-1",
+        )
+
+        self.assertEqual(action["backend_task_id"], "booking-1")
+        self.assertEqual(action["activity_id"], "activity-1")
+        self.assertEqual(action["goal_uuid"], "goal-1")
+        self.assertNotIn("request_id", action)
+        self.assertNotIn("task_id", action)
+
     def test_publisher_errors_propagate_and_do_not_commit_terminal_dedup(self):
         attempts = []
 
@@ -176,7 +223,9 @@ class CorrelationTests(unittest.TestCase):
             if len(attempts) == 1:
                 raise RuntimeError("publisher unavailable")
 
-        events = BenchmarkInstrumentation(metadata(), publisher=publisher)
+        events = BenchmarkInstrumentation(
+            metadata(), enabled=True, publisher=publisher
+        )
         kwargs = dict(task_id="task-1", request_id="request-1", status="success")
         with self.assertRaisesRegex(RuntimeError, "publisher unavailable"):
             events.emit("terminal", **kwargs)
@@ -195,12 +244,19 @@ class OptionalPublishingTests(unittest.TestCase):
                 raise AssertionError("disabled instrumentation created a ROS publisher")
 
         recorder = BenchmarkInstrumentation.from_ros(
-            {},
+            metadata(),
             Node(),
-            enabled=False,
             clock=ClockTracker(monotonic=unexpected, wall=unexpected),
         )
+        direct = BenchmarkInstrumentation(
+            metadata(),
+            publisher=lambda _encoded: self.fail("disabled publisher was called"),
+            clock=ClockTracker(monotonic=unexpected, wall=unexpected),
+        )
+        self.assertFalse(recorder.enabled)
+        self.assertFalse(direct.enabled)
         self.assertIsNone(recorder.emit("request"))
+        self.assertIsNone(direct.emit("request"))
         self.assertIsNone(recorder.correlate())
         self.assertIsNone(recorder.correlation_for())
 
@@ -227,19 +283,53 @@ class OptionalPublishingTests(unittest.TestCase):
         node = Node()
         with patch.dict(sys.modules, {"std_msgs": std_module, "std_msgs.msg": msg_module}):
             recorder = BenchmarkInstrumentation.from_ros(
-                metadata(), node, topic="/test/events", qos_depth=5
+                metadata(),
+                node,
+                enabled=True,
+                topic="/test/events",
+                qos_depth=5,
             )
             event = recorder.emit("request", task_id="task-1", request_id="req-1")
 
         self.assertEqual(node.config, (FakeString, "/test/events", 5))
         self.assertEqual(json.loads(messages[0].data), event)
 
+    def test_action_terminal_task_terminal_and_stop_confirmation_are_distinct(self):
+        events = BenchmarkInstrumentation(metadata(), enabled=True)
+        identifiers = dict(
+            task_id="task-1",
+            booking_id="booking-1",
+            goal_uuid="goal-1",
+            robot_id="robot1",
+        )
+
+        action_terminal = events.emit(
+            "action_terminal", **identifiers, status=5
+        )
+        task_terminal = events.emit(
+            "terminal", **identifiers, status="canceled"
+        )
+        stop_confirmed = events.emit("stop_confirmed", **identifiers)
+
+        self.assertEqual(action_terminal["event_type"], "action_terminal")
+        self.assertEqual(action_terminal["status"], 5)
+        self.assertEqual(task_terminal["event_type"], "terminal")
+        self.assertEqual(stop_confirmed["event_type"], "stop_confirmed")
+        self.assertEqual(
+            [
+                action_terminal["event_type"],
+                task_terminal["event_type"],
+                stop_confirmed["event_type"],
+            ],
+            ["action_terminal", "terminal", "stop_confirmed"],
+        )
+
 
 class ExistingOutputCompatibilityTests(unittest.TestCase):
     def test_events_normalize_and_keep_metrics_dashboard_output_shape(self):
         runs = []
         for backend in ("fsm", "rmf"):
-            recorder = BenchmarkInstrumentation(metadata(backend))
+            recorder = BenchmarkInstrumentation(metadata(backend), enabled=True)
             task_id = f"task-{backend}"
             booking_id = f"booking-{backend}"
             goal_uuid = f"goal-{backend}"

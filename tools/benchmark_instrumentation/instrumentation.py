@@ -244,7 +244,7 @@ class BenchmarkInstrumentation:
         self,
         metadata: Mapping,
         *,
-        enabled=True,
+        enabled=False,
         publisher: Callable[[str], None] | None = None,
         clock: ClockTracker | None = None,
     ):
@@ -266,7 +266,7 @@ class BenchmarkInstrumentation:
         metadata,
         node,
         *,
-        enabled=True,
+        enabled=False,
         topic="/benchmark/events",
         qos_depth=10,
         clock=None,

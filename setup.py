@@ -13,6 +13,7 @@ setup(
     ],
     entry_points={'console_scripts': [
         'adapter = repair_rmf.adapter:main',
+        'l1_observer = repair_rmf.l1_observer:main',
         'task_state_relay = repair_rmf.task_state_relay:main',
     ]},
 )

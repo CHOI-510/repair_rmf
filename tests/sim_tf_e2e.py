@@ -217,8 +217,10 @@ def main():
         # preflight 는 Nav2 lifecycle 과 실측 graph 가 없는 이 환경에서 반드시 FAIL 이어야 한다
         code = subprocess.run([sys.executable, poc3, 'preflight', '--graph', str(share / 'config/fake.graph.yaml'),
                                '--seconds', '3', '--out', str(out)], stdout=subprocess.DEVNULL, timeout=60).returncode
-        gates = json.loads((out / 'preflight.json').read_text())['gates']
-        assert code == 1 and not gates['graph_measured'] and not gates['nav2_lifecycle_active'], gates
+        preflight = json.loads((out / 'preflight.json').read_text())
+        assert code == 1 and preflight['verdict'] == 'BLOCKED', preflight
+        gates = preflight['gates']
+        assert not gates['graph_measured'] and not gates['nav2_lifecycle_active'], gates
         assert gates['pose_and_odom_fresh'] and gates['stationary'] and gates['move_to_server'], gates
         print('PASS sim preflight: closed without measured graph and Nav2', flush=True)
 

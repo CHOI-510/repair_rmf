@@ -2,7 +2,8 @@
 """PoC 3 preflight 와 이동 · 취소 판정. 읽기 전용이다: goal · RMF 요청 · cmd_vel 을 보내지 않는다.
 
 이동 요청은 사람이 기존 관제(/robot/summon 등)로 낸다. 이 도구는 옆에서 관측해 판정한다.
-  poc3.py preflight --graph <nav graph> --measured <measured.json> --out <dir>
+  poc3.py preflight --graph <nav graph> --measured <measured.json> --out <dir>  # 진단용
+  GPU 사전 점검은 scripts/verify_poc3.py preflight 사용
   poc3.py watch --mode move|cancel --target X Y YAW --out <dir>
 종료 코드 0 = PASS, 1 = FAIL 또는 UNVERIFIED. UNVERIFIED 면 예약 · 인터락을 풀지 않는다.
 measured.json = {"<waypoint>": [x, y], ...}  (시뮬레이션 장면에서 실측한 값만)
@@ -155,7 +156,8 @@ def preflight(obs, args) -> dict:
         'rmf_task_api': obs.node.count_subscribers('/task_api_requests') > 0,
         'graph_measured': not unmeasured,
     }
-    return {'verdict': 'PASS' if all(gates.values()) else 'FAIL', 'gates': gates,
+    return {'verdict': 'BLOCKED', 'gates': gates,
+            'blocker': 'Use verify_poc3.py preflight for reviewed scene and waypoint evidence',
             'stale_reason': reason, 'lifecycle': states, 'unmeasured_waypoints': unmeasured}
 
 

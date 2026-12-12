@@ -37,6 +37,7 @@ MoveTo 결과 기록을 연결한 다음 수행한다. 이 저장소의 fixture 
 ```bash
 root=$(git rev-parse --show-toplevel)
 evidence=$(mktemp -d /tmp/codex3-l3-evidence.XXXXXX)
+suite=regression
 docker run --rm --name "codex3-l3-153-$$" --network none \
   --user "$(id -u):$(id -g)" -e ROS_HOME=/tmp/ros \
   -e ROS_DOMAIN_ID=153 -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST \
@@ -44,8 +45,22 @@ docker run --rm --name "codex3-l3-153-$$" --network none \
   -v /usr:/usr:ro -v /opt/ros/jazzy:/opt/ros/jazzy:ro \
   -v "$root/tools/l3/task_management:/l3:ro" -v "$evidence:/evidence" \
   ros:jazzy-ros-base-noble bash -c \
-  'source /opt/ros/jazzy/setup.bash && bash /l3/verify_fake.sh /evidence/run'
+  'source /opt/ros/jazzy/setup.bash && bash /l3/verify_fake.sh /evidence/run "$1"' bash "$suite"
 ```
 
 `task_client.py --watch BOOKING_ID --environment fake --send`는 fixture relay의 최근
 상태를 관측한다. 캐시 범위 밖의 booking과 여러 fleet의 영구 이력 조회는 지원하지 않는다.
+
+## 2차 CPU 시나리오
+
+기존 Docker 명령의 `suite=regression` 값을 원하는 시나리오로 바꾼다. suite마다 새 증거
+디렉터리와 별도 컨테이너를 사용한다.
+
+```bash
+# ROS_DOMAIN_ID=153 및 LOCALHOST는 기존 컨테이너와 같은 설정
+bash /l3/verify_fake.sh /evidence/run-concurrent concurrent
+```
+
+`concurrent`, `fault`, `offline`, `stale`, `cost_robot1`, `timeout`, `duplicate`,
+`regression`을 지원한다. `duplicate`는 Core의 재수락 재현 케이스로,
+동일 booking의 Core 시작이 두 번 관측되면 실패한다.

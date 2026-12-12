@@ -17,3 +17,18 @@ cd tools/l3/task_management
 ```
 
 CPU 실행과 Isaac 사전 조건은 README 및 REPORT에 있다.
+
+## 2차 CPU 검증 재개
+
+부모 SHA `0fa3f88`, 2차 소스 커밋은 `git log -1 --format=%H`로 확인한다.
+`wave2-20261212T121638-concurrent`에서 busy 자동 배정, queued 후속 실행,
+외부 취소 및 Fake 정지, 지연 결과 폐기를 확인했다.
+이동 실패·장비 timeout 후 작업 차단, offline 및 모의 pose dropout 뒤
+다른 로봇 배정, 자동 배정·Compose 회귀 PASS를 기록했다.
+Docker init 오류와 이전 10초 이동 재계획 진단은 REPORT의 반복 비교에 있다.
+
+`duplicate`는 완료된 동일 Direct booking 재수락을 재현하며 FAIL이다.
+후보별 비용은 단독 로봇 비교까지만 확인했다. 실제 pose freshness, 물리 정지,
+장비 예약 복구 및 Isaac 검증은 Claude 계약에 따라 이어간다.
+README의 Docker 실행에 `concurrent`, `fault`, `offline`, `stale`, `cost_robot1`,
+`timeout`, `duplicate`, `regression`을 개별 지정한다.

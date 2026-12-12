@@ -32,3 +32,23 @@
 통합 경로에도 적용한다. `reservations.py::try_acquire/start_transit/lock_zones` 및
 `unlock_zones/release_all` 호출의 소유자 확인을 유지한다.
 Fake 복합 경로는 정비소 경로와 별개의 3개 실험 waypoint를 사용한다.
+
+## 2차 CPU 검증에서 드러난 통합 요구사항
+
+- Jazzy Direct API는 종료된 booking의 동일 request ID를 다시 받아 task를 두 번
+  시작했다. `control_node.py::on_work_request`에서 업무 요청 키와 최초 booking의
+  매핑을 영속화하고 전송 전에 함께 기록한다. 이미 등록된 키는 기존 booking 상태를
+  반환하며, 동일 키에 다른 payload가 들어오면 거절한다. 응답 timeout 후에는
+  booking 및 소유권을 먼저 조회한다. 동시·재시작·장애 복구 테스트로 재발을 확인한다.
+- `adapter.py::stop_motion`과 MoveTo 결과 콜백에서 소유권 세대, execution
+  identifier와 goal UUID를 대조한다. 정지 확인 전에 다음 실행을 발행하지 않고,
+  뒤늦은 이전 완료는 pose 갱신, 예약 해제 및 RMF 완료에서 제외한다.
+- 이동 실패·pose stale 확인 후 commission을 끄고, 기존 백엔드의 실제 pose와
+  Nav2 정지가 확인될 때 재등록한다. Fake에서 명시적인 offline 전환까지 검증했으므로
+  운영 adapter의 실제 pose freshness·복귀 조건과 동적 ROS 연결 상실을 별도로 검증한다.
+- 장비 timeout에서는 booking 취소와 별도로 장비 완료·정지 확인을 기다린다.
+  장비 상태가 불명확한 동안 예약과 격리를 유지한다. UI/DB에는 Core `canceled`와
+  실제 원인(이동 실패 또는 장비 timeout)을 같이 기록한다.
+- 후보별 원래 점수는 현재 관측한 Core 로그에 없다. 동일한 요청을 로봇 하나씩
+  commission했을 때의 fleet 입찰 값을 기록했다. 같은 경매의 후보별 비용이 필요하면
+  TaskPlanner 평가 지점의 구조화 출력이나 현재 버전의 별도 진단 인터페이스가 필요하다.

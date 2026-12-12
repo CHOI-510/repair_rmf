@@ -1,0 +1,9 @@
+run_id,suite,timestamp_unix_s,task_id,robot_id,reported_new_cost,cost_unit
+wave2-20261212T121410-concurrent,concurrent,1797077663.463856262,compose.dispatch-0,robot2,0.000362,
+wave2-20261212T121453-fault,fault,1797077708.943442320,compose.dispatch-0,robot2,8.500026,
+wave2-20261212T121513-offline,offline,1797077724.175493392,compose.dispatch-0,robot2,8.500053,
+wave2-20261212T121528-cost_robot1,cost_robot1,1797077739.176957453,compose.dispatch-0,robot1,4.750031,
+wave2-20261212T121614-regression,regression,1797077781.664357212,compose.dispatch-0,robot1,4.750072,
+wave2-20261212T121638-concurrent,concurrent,1797077805.427715357,compose.dispatch-0,robot2,0.000381,
+wave2-20261212T121657-stale,stale,1797077824.365477997,compose.dispatch-0,robot2,8.500062,
+wave2-20261212T121708-regression,regression,1797077837.325414302,compose.dispatch-0,robot1,4.750123,

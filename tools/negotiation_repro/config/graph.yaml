@@ -1,0 +1,21 @@
+building_name: negotiation_repro
+doors: {}
+levels:
+  L1:
+    vertices:
+      - [-4.0, 0.0, {name: west_wait, is_charger: true}]
+      - [0.0, 0.0, {name: crossing}]
+      - [4.0, 0.0, {name: east_wait, is_charger: true}]
+      - [-4.0, 3.0, {name: north_west}]
+      - [4.0, 3.0, {name: north_east}]
+    lanes:
+      - [0, 1, {}]
+      - [1, 0, {}]
+      - [1, 2, {}]
+      - [2, 1, {}]
+      - [0, 3, {}]
+      - [3, 0, {}]
+      - [3, 4, {}]
+      - [4, 3, {}]
+      - [4, 2, {}]
+      - [2, 4, {}]

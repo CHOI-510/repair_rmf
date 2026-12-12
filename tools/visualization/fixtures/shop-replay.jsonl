@@ -1,0 +1,5 @@
+{"type":"pose","key":"robot1","id":"shop:1","at":0,"level":"L1","x":-15.5,"y":-7.7,"yaw":0,"source":"fixture"}
+{"type":"pose","key":"robot2","id":"shop:2","at":0,"level":"L1","x":-12.5,"y":-7.7,"yaw":3.14159,"source":"fixture"}
+{"type":"plan","key":"robot1","id":"shop:3","at":0,"points":[[-15.5,-7.7,"L1"],[-12.5,-7.7,"L1"]],"goal":"test_goal","source":"fixture"}
+{"type":"pose","key":"robot1","id":"shop:4","at":0.5,"level":"L1","x":-14.8,"y":-7.6,"yaw":0,"source":"fixture"}
+{"type":"lanes","key":"repair","id":"shop:5","at":1,"closed":[0],"source":"fixture"}

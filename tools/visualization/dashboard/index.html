@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>협동3 · RMF 관측</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header>
+  <div><p class="eyebrow">협동3 / OPEN-RMF</p><h1>정비소 운행 관측</h1></div>
+  <div class="chips"><strong id="provenance">데이터 확인 중</strong><span id="backend">Backend UNKNOWN</span><span id="connection" role="status">연결 대기</span><time id="clock"></time></div>
+</header>
+<main>
+  <div class="layout">
+    <section class="panel map-panel">
+      <div class="heading"><div><h2>Navigation Graph</h2><p id="map-meta">그래프 로딩 중</p></div><span id="cursor"></span></div>
+      <div class="map-wrap"><svg id="map" role="img" aria-label="지도와 로봇 위치"></svg></div>
+      <div class="legend"><span class="planned">Fleet 예정 경로</span><span class="scheduled">RMF itinerary</span><span class="observed">관측 궤적</span><span class="closure">Lane Closure</span><span>↗ 로봇 방향</span></div>
+    </section>
+    <aside>
+      <section class="panel"><div class="heading"><h2>로봇</h2></div><div id="robots" class="cards"></div></section>
+      <section class="panel"><div class="heading"><h2>작업 및 대기열</h2></div><div id="tasks" class="cards"></div></section>
+    </aside>
+  </div>
+  <div class="layout lower">
+    <section class="panel"><div class="heading"><h2>교통 · 예약 · 장비</h2></div><div id="traffic" class="cards"></div></section>
+    <section class="panel"><div class="heading"><h2>이벤트 타임라인</h2></div><div id="timeline" class="cards"></div></section>
+  </div>
+  <section class="panel"><div class="heading"><h2>Level 1 / 2 / 3</h2></div><div id="levels" class="cards"></div></section>
+  <details class="panel" id="comparison"><summary>FSM / RMF 비교 결과</summary><div id="benchmark" class="cards"></div></details>
+</main>
+</body>
+</html>

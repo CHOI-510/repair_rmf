@@ -1,0 +1,40 @@
+{"at": 0, "type": "level", "key": "L1", "id": "demo-1", "source": "fixture", "status": "FIXTURE · 미검증"}
+{"at": 0, "type": "level", "key": "L2", "id": "demo-2", "source": "fixture", "status": "FIXTURE · 미검증"}
+{"at": 0, "type": "level", "key": "L3", "id": "demo-3", "source": "fixture", "status": "FIXTURE · 미검증"}
+{"at": 0, "type": "pose", "key": "robot1", "id": "demo-4", "source": "fixture", "x": 0, "y": 0, "yaw": 0, "level": "L1"}
+{"at": 0, "type": "pose", "key": "robot2", "id": "demo-5", "source": "fixture", "x": 10, "y": 4, "yaw": -2.2, "level": "L1"}
+{"at": 0, "type": "robot", "key": "robot1", "id": "demo-6", "source": "fixture", "status": "MOVING"}
+{"at": 0, "type": "robot", "key": "robot2", "id": "demo-7", "source": "fixture", "status": "IDLE"}
+{"at": 0, "type": "plan", "key": "robot1", "id": "demo-8", "source": "fixture", "points": [[0, 0, "L1"], [3, 0, "L1"], [7, 0, "L1"], [10, 0, "L1"]], "goal": "lift_1"}
+{"at": 0, "type": "task", "key": "001", "id": "demo-9", "source": "fixture", "status": "underway", "robot": "robot1", "request_id": "REQ-001", "rmf_id": "RMF-001", "category": "compose", "phase": "이동"}
+{"at": 0, "type": "task", "key": "001", "id": "demo-9", "source": "fixture", "status": "underway", "robot": "robot1", "request_id": "REQ-001", "rmf_id": "RMF-001", "category": "compose", "phase": "이동"}
+{"at": 0, "type": "task", "key": "002", "id": "demo-10", "source": "fixture", "status": "queued", "robot": null, "request_id": "REQ-002", "rmf_id": "RMF-002"}
+{"at": 0, "type": "task", "key": "003", "id": "demo-11", "source": "fixture", "status": "queued", "robot": null, "request_id": "REQ-003", "rmf_id": "RMF-003"}
+{"at": 1, "type": "zone", "key": "lift_1", "id": "demo-12", "source": "fixture", "status": "RESERVED", "holder": "robot1", "polygon": [[8.8, -1], [11, -1], [11, 1], [8.8, 1]]}
+{"at": 2, "type": "pose", "key": "robot1", "id": "demo-13", "source": "fixture", "x": 1.4, "y": -0.15, "yaw": 0, "level": "L1"}
+{"at": 2, "type": "traffic", "key": "negotiation-1", "id": "demo-14", "source": "fixture", "status": "NEGOTIATION", "detail": "robot1 · robot2 / 공용 통로"}
+{"at": 3, "type": "traffic", "key": "negotiation-1", "id": "demo-15", "source": "fixture", "status": "YIELDING", "detail": "명시적 협상 결과 · robot2 양보"}
+{"at": 3, "type": "robot", "key": "robot2", "id": "demo-16", "source": "fixture", "status": "WAITING"}
+{"at": 4, "type": "pose", "key": "robot1", "id": "demo-17", "source": "fixture", "x": 3, "y": 0, "yaw": 0, "level": "L1"}
+{"at": 4, "type": "lanes", "key": "repair", "id": "demo-18", "source": "fixture", "status": "CLOSED", "closed": [1]}
+{"at": 4, "type": "traffic", "key": "corridor", "id": "demo-19", "source": "fixture", "status": "FAULT", "detail": "Lane 1 차단 이벤트"}
+{"at": 4, "type": "plan", "key": "robot1", "id": "demo-20", "source": "fixture", "points": [[3, 0, "L1"], [3, 4, "L1"], [10, 4, "L1"], [7, 0, "L1"], [10, 0, "L1"]], "goal": "lift_1", "detail": "우회"}
+{"at": 6, "type": "pose", "key": "robot1", "id": "demo-21", "source": "fixture", "x": 3.1, "y": 3.8, "yaw": 1.57, "level": "L1"}
+{"at": 6, "type": "task", "key": "003", "id": "demo-22", "source": "fixture", "status": "canceled", "robot": null, "request_id": "REQ-003", "rmf_id": "RMF-003"}
+{"at": 8, "type": "pose", "key": "robot1", "id": "demo-23", "source": "fixture", "x": 9.8, "y": 4, "yaw": 0, "level": "L1"}
+{"at": 8, "type": "traffic", "key": "corridor", "id": "demo-24", "source": "fixture", "status": "RECOVERED", "detail": "장애 복구 이벤트 · 정지/재출발 검증 없음"}
+{"at": 8, "type": "lanes", "key": "repair", "id": "demo-25", "source": "fixture", "status": "REPORTED", "closed": []}
+{"at": 10, "type": "pose", "key": "robot1", "id": "demo-26", "source": "fixture", "x": 7.2, "y": 0.2, "yaw": -2.2, "level": "L1"}
+{"at": 12, "type": "pose", "key": "robot1", "id": "demo-27", "source": "fixture", "x": 10, "y": 0, "yaw": 0, "level": "L1"}
+{"at": 12, "type": "plan", "key": "robot1", "id": "demo-28", "source": "fixture", "points": []}
+{"at": 12, "type": "robot", "key": "robot1", "id": "demo-29", "source": "fixture", "status": "IDLE"}
+{"at": 12, "type": "zone", "key": "lift_1", "id": "demo-30", "source": "fixture", "status": "LOCKED", "holder": "장비-A", "polygon": [[8.8, -1], [11, -1], [11, 1], [8.8, 1]]}
+{"at": 12, "type": "equipment", "key": "장비-A", "id": "demo-31", "source": "fixture", "status": "RUNNING"}
+{"at": 12, "type": "task", "key": "001", "id": "demo-32", "source": "fixture", "status": "underway", "robot": "robot1", "request_id": "REQ-001", "rmf_id": "RMF-001", "category": "compose", "phase": "정비", "details": [{"name": "perform_action · lift", "status": "underway"}]}
+{"at": 14, "type": "equipment", "key": "장비-A", "id": "demo-33", "source": "fixture", "status": "COMPLETED"}
+{"at": 14, "type": "task", "key": "001", "id": "demo-34", "source": "fixture", "status": "completed", "robot": "robot1", "request_id": "REQ-001", "rmf_id": "RMF-001", "category": "compose", "phase": "정비", "details": [{"name": "perform_action · lift", "status": "completed"}]}
+{"at": 14, "type": "task", "key": "002", "id": "demo-35", "source": "fixture", "status": "failed", "robot": "robot2", "request_id": "REQ-002", "rmf_id": "RMF-002"}
+{"at": 14, "type": "zone", "key": "lift_1", "id": "demo-36", "source": "fixture", "status": "RELEASED", "polygon": [[8.8, -1], [11, -1], [11, 1], [8.8, 1]]}
+{"at": 14, "type": "traffic", "key": "negotiation-1", "id": "demo-37", "source": "fixture", "status": "RESOLVED", "detail": "협상 종료"}
+{"at": 15, "type": "pose", "key": "robot2", "id": "demo-38", "source": "fixture", "x": 10, "y": 4, "yaw": -2.2, "level": "L1"}
+{"at": 15, "type": "robot", "key": "robot2", "id": "demo-39", "source": "fixture", "status": "IDLE"}

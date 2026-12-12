@@ -1,0 +1,55 @@
+{
+  "data_kind": "actual",
+  "scenario_id": "offline",
+  "robot_count": 2,
+  "graph_id": "l2/config/graph.yaml",
+  "requested_unix_s": 1797094691.2521327,
+  "participants": {
+    "robot2": 0,
+    "robot1": 1
+  },
+  "robot1_waypoints": [
+    2
+  ],
+  "robots": [
+    {
+      "robot": "robot1",
+      "task_id": "poc1-510fc0df-8506-400e-b9af-8a15f3abcc00",
+      "action_goal_uuid": "69bdbc3196e741f3ad0f3245b166db6f",
+      "action_goal_uuids": [
+        "69bdbc3196e741f3ad0f3245b166db6f"
+      ],
+      "terminal": "canceled",
+      "start": [
+        -15.5,
+        -7.7
+      ],
+      "end": [
+        -15.5,
+        -7.375675675675676
+      ],
+      "displacement_m": 0.32432432432432456
+    },
+    {
+      "robot": "robot2",
+      "task_id": "poc1-a9ded80d-4247-4461-992f-4dc6a6437d3c",
+      "action_goal_uuid": "e8d698df706a47689ae7eec22b7158fe",
+      "action_goal_uuids": [
+        "e8d698df706a47689ae7eec22b7158fe"
+      ],
+      "terminal": "completed",
+      "start": [
+        -12.5,
+        -7.7
+      ],
+      "end": [
+        -12.5,
+        -4.7
+      ],
+      "displacement_m": 3.0
+    }
+  ],
+  "run_id": "regression/offline",
+  "verdict": "PASS",
+  "clean_process_exits": 4
+}

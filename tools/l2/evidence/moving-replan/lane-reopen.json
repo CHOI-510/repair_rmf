@@ -1,0 +1,39 @@
+{
+  "data_kind": "actual",
+  "scenario_id": "lane-reopen",
+  "robot_count": 2,
+  "graph_id": "l2/config/graph.yaml",
+  "requested_unix_s": 1797094670.270579,
+  "participants": {
+    "robot1": 0,
+    "robot2": 1
+  },
+  "robot1_waypoints": [
+    2,
+    3
+  ],
+  "robots": [
+    {
+      "robot": "robot1",
+      "task_id": "poc1-9935a200-2f5a-4e14-9d90-501e37f2642c",
+      "action_goal_uuid": "220ecb1df77b424bb0c8be94608017ab",
+      "action_goal_uuids": [
+        "220ecb1df77b424bb0c8be94608017ab",
+        "2ee33eea4be34fcb89fb2d36ffcc0a39"
+      ],
+      "terminal": "completed",
+      "start": [
+        -15.5,
+        -7.7
+      ],
+      "end": [
+        -12.5,
+        -4.7
+      ],
+      "displacement_m": 4.242640687119285
+    }
+  ],
+  "run_id": "regression/lane-reopen",
+  "verdict": "PASS",
+  "clean_process_exits": 4
+}

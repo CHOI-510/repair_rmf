@@ -1,0 +1,55 @@
+{
+  "data_kind": "actual",
+  "scenario_id": "plan-replaced",
+  "robot_count": 2,
+  "graph_id": "l2/config/graph.yaml",
+  "requested_unix_s": 1797094701.1473854,
+  "participants": {
+    "robot1": 0,
+    "robot2": 1
+  },
+  "robot1_waypoints": [
+    2
+  ],
+  "robots": [
+    {
+      "robot": "robot1",
+      "task_id": "poc1-23696c21-fb74-4792-9f05-d8a4b3b1771a",
+      "action_goal_uuid": "d53a57278a7345dca3e5077c717e52f2",
+      "action_goal_uuids": [
+        "d53a57278a7345dca3e5077c717e52f2"
+      ],
+      "terminal": "canceled",
+      "start": [
+        -15.5,
+        -7.7
+      ],
+      "end": [
+        -15.5,
+        -7.4652611316
+      ],
+      "displacement_m": 0.23473886840000002
+    },
+    {
+      "robot": "robot2",
+      "task_id": "poc1-9c4f55c4-e7a8-4639-a184-f78ef773be4f",
+      "action_goal_uuid": "b4d8a9357d1a4779ad208f8063b98d49",
+      "action_goal_uuids": [
+        "b4d8a9357d1a4779ad208f8063b98d49"
+      ],
+      "terminal": "completed",
+      "start": [
+        -12.5,
+        -7.7
+      ],
+      "end": [
+        -12.5,
+        -4.7
+      ],
+      "displacement_m": 3.0
+    }
+  ],
+  "run_id": "regression/plan-replaced",
+  "verdict": "PASS",
+  "clean_process_exits": 4
+}

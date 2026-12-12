@@ -55,3 +55,17 @@ def inject_against_active(idle, active):
         [schedule.Route('L1', trajectory)]
     )
     return True
+
+
+def inject_moving_conflict(adapter, robots):
+    """Create a prospective head-on Schedule conflict, without commanding movement."""
+    start = adapter.now().timestamp() + 2.0
+    for robot, direction in zip(robots, (1, -1)):
+        participant = robot.update_handle.more().unstable_get_participant()
+        trajectory = schedule.Trajectory()
+        for offset, x in ((0, -3.0 * direction), (5, 0.0), (10, 3.0 * direction)):
+            trajectory.insert(start + offset, np.array([x, 0.0, 0.0]), np.zeros(3))
+        participant.set_itinerary([schedule.Route('L1', trajectory)])
+        robot.get_logger().info(
+            f'INJECT_MOVING_CONFLICT plan={participant.current_plan_id} pose={robot.pose}'
+        )

@@ -1,0 +1,34 @@
+{
+  "verdict": "FAIL",
+  "scope": "development attempts before final validation",
+  "runs": [
+    {
+      "run_id": "development/primary/run-1",
+      "result": "old Fake itinerary accepted for replacement Action; invalidated and aborted"
+    },
+    {
+      "run_id": "development/primary/run-2",
+      "result": "robot2 replacement Action aborted on stale itinerary; robot1 terminal timed out"
+    },
+    {
+      "run_id": "development/faults/moving-ack-delay",
+      "result": "both ACK gates held and released; robot2 replacement Action aborted on stale itinerary"
+    },
+    {
+      "run_id": "development/faults/moving-cancel",
+      "result": "verifier began the stationary observation before cancellation completed"
+    },
+    {
+      "run_id": "development/faults/moving-offline",
+      "result": "L2 adapter exited with code -6 during process teardown with active tasks"
+    },
+    {
+      "run_id": "development/regression/bidir-2",
+      "result": "both tasks completed; verifier matched an earlier negotiation round instead of the executed round"
+    },
+    {
+      "run_id": "development/moving-reject",
+      "result": "RMF rejected the pair, but the verifier ended early because it required separate Rejection messages from both participants"
+    }
+  ]
+}

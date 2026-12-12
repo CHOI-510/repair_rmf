@@ -1,0 +1,126 @@
+{
+  "data_kind": "actual",
+  "scenario_id": "negotiation-active",
+  "robot_count": 2,
+  "graph_id": "l2/config/graph.yaml",
+  "requested_unix_s": 1797094715.0027995,
+  "participants": {
+    "robot1": 0,
+    "robot2": 1
+  },
+  "robot1_waypoints": [],
+  "robots": [
+    {
+      "robot": "robot2",
+      "task_id": "poc1-49609f08-8274-4850-a21b-bb93d50094bd",
+      "action_goal_uuid": "0adfcc3b60b349f6b820dda63c7343b2",
+      "action_goal_uuids": [
+        "0adfcc3b60b349f6b820dda63c7343b2",
+        "9ec44cc78aaf4e40bcc1e5c97c577a2f",
+        "19a01023748b4213a27f71f473e8c8ae",
+        "b0137350815743ef9912572590140c9d"
+      ],
+      "terminal": "completed",
+      "start": [
+        -12.5,
+        -7.7
+      ],
+      "end": [
+        -15.5,
+        -4.7
+      ],
+      "displacement_m": 4.242640687119285
+    }
+  ],
+  "observed_rounds": [
+    {
+      "conflict_version": 0,
+      "proposals": [
+        {
+          "for_participant": 0,
+          "proposal_version": 1,
+          "to_accommodate": [],
+          "plan_id": 1
+        },
+        {
+          "for_participant": 1,
+          "proposal_version": 1,
+          "to_accommodate": [],
+          "plan_id": 1002
+        },
+        {
+          "for_participant": 1,
+          "proposal_version": 2,
+          "to_accommodate": [],
+          "plan_id": 1004
+        },
+        {
+          "for_participant": 0,
+          "proposal_version": 1,
+          "to_accommodate": [
+            {
+              "participant": 1,
+              "version": 2
+            }
+          ],
+          "plan_id": 2
+        },
+        {
+          "for_participant": 1,
+          "proposal_version": 1,
+          "to_accommodate": [
+            {
+              "participant": 0,
+              "version": 1
+            }
+          ],
+          "plan_id": 1003
+        }
+      ],
+      "rejections": [
+        {
+          "rejected_by": 0,
+          "table": [
+            {
+              "participant": 1,
+              "version": 1
+            }
+          ]
+        }
+      ],
+      "forfeits": [],
+      "acks": [
+        {
+          "participant": 1,
+          "updating": true,
+          "itinerary_version": 1,
+          "matched_plan_id": 1004
+        },
+        {
+          "participant": 0,
+          "updating": false,
+          "itinerary_version": 0,
+          "matched_plan_id": null
+        }
+      ],
+      "participants": [
+        0,
+        1
+      ],
+      "resolved": true,
+      "selected_table": [
+        {
+          "participant": 1,
+          "version": 2
+        },
+        {
+          "participant": 0,
+          "version": 1
+        }
+      ]
+    }
+  ],
+  "run_id": "regression/negotiation-active",
+  "verdict": "PASS",
+  "clean_process_exits": 4
+}

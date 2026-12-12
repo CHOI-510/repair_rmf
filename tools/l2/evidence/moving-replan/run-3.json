@@ -1,0 +1,355 @@
+{
+  "data_kind": "actual",
+  "scenario_id": "moving-replan",
+  "robot_count": 2,
+  "graph_id": "l2/config/bidirectional.yaml",
+  "requested_unix_s": 1797094711.8874934,
+  "participants": {
+    "robot1": 0,
+    "robot2": 1
+  },
+  "robot1_waypoints": [
+    2,
+    2,
+    2,
+    7,
+    4,
+    6
+  ],
+  "robots": [
+    {
+      "robot": "robot1",
+      "task_id": "bidirectional-robot1",
+      "action_goal_uuid": "69397bff68b04a52b8adbabecd83587a",
+      "action_goal_uuids": [
+        "69397bff68b04a52b8adbabecd83587a",
+        "44feabf998a34b70a3cb27f3e95ca8ec",
+        "7d8b57c0194f4cea8c3594ae2beee774",
+        "4844bb1455094e10a778a6e84d65f2f9",
+        "1f32f11bc9e24e3aac04a001448db031"
+      ],
+      "terminal": "completed",
+      "start": [
+        -6.0,
+        -2.0
+      ],
+      "end": [
+        6.0,
+        2.0
+      ],
+      "displacement_m": 12.649110640673518,
+      "previous_action_accepted_s": "1797094713.709710333",
+      "previous_action_terminal_s": "1797094714.600357523",
+      "previous_action_terminal_status": 5,
+      "pose_stabilized_s": "1797094715.106853546",
+      "stabilization_pose_stamps_ns": [
+        1797094714725258992,
+        1797094715025245557
+      ],
+      "stabilization_drift_m": 0.0,
+      "move_to_count": 5,
+      "replacement_moves": [
+        {
+          "dispatched_s": "1797094715.807809163",
+          "efc_plan_id": 2004,
+          "itinerary_revision": 6,
+          "uuid": "44feabf998a34b70a3cb27f3e95ca8ec",
+          "terminal_s": "1797094720.979677528",
+          "target": [
+            -3.0,
+            0.0
+          ],
+          "completed_pose": [
+            -3.0,
+            0.0,
+            0.7509290623979402
+          ]
+        },
+        {
+          "dispatched_s": "1797094721.207686030",
+          "efc_plan_id": 2004,
+          "itinerary_revision": 6,
+          "uuid": "7d8b57c0194f4cea8c3594ae2beee774",
+          "terminal_s": "1797094727.356923442",
+          "target": [
+            0.0,
+            2.8
+          ],
+          "completed_pose": [
+            0.0,
+            2.8,
+            -0.7509290623979402
+          ]
+        },
+        {
+          "dispatched_s": "1797094727.607808918",
+          "efc_plan_id": 2004,
+          "itinerary_revision": 6,
+          "uuid": "4844bb1455094e10a778a6e84d65f2f9",
+          "terminal_s": "1797094733.760541975",
+          "target": [
+            3.0,
+            0.0
+          ],
+          "completed_pose": [
+            3.0,
+            0.0,
+            0.5880026035475673
+          ]
+        },
+        {
+          "dispatched_s": "1797094734.007856180",
+          "efc_plan_id": 2004,
+          "itinerary_revision": 6,
+          "uuid": "1f32f11bc9e24e3aac04a001448db031",
+          "terminal_s": "1797094739.552515250",
+          "target": [
+            6.0,
+            2.0
+          ],
+          "completed_pose": [
+            5.992131786283819,
+            1.9947545241892126,
+            0.5880026035475673
+          ]
+        }
+      ],
+      "injected_plan_id": 1002
+    },
+    {
+      "robot": "robot2",
+      "task_id": "bidirectional-robot2",
+      "action_goal_uuid": "665bf95489be4e54afd3d39dacafa362",
+      "action_goal_uuids": [
+        "665bf95489be4e54afd3d39dacafa362",
+        "1bdc1f3581b9488ebdcbf109c753c72d",
+        "5ec17abd4d68413faba9298e7b0748a0",
+        "0d54763997a74716900a39807b15198b",
+        "021c268bf510437caf17eb9718e4f774"
+      ],
+      "terminal": "completed",
+      "start": [
+        6.0,
+        -2.0
+      ],
+      "end": [
+        -6.0,
+        2.0
+      ],
+      "displacement_m": 12.649110640673518,
+      "previous_action_accepted_s": "1797094713.719263294",
+      "previous_action_terminal_s": "1797094714.611851399",
+      "previous_action_terminal_status": 5,
+      "pose_stabilized_s": "1797094715.016710169",
+      "stabilization_pose_stamps_ns": [
+        1797094714786203773,
+        1797094714986208149
+      ],
+      "stabilization_drift_m": 0.0,
+      "move_to_count": 5,
+      "replacement_moves": [
+        {
+          "dispatched_s": "1797094715.817482560",
+          "efc_plan_id": 2004,
+          "itinerary_revision": 6,
+          "uuid": "1bdc1f3581b9488ebdcbf109c753c72d",
+          "terminal_s": "1797094720.974968122",
+          "target": [
+            3.0,
+            0.0
+          ],
+          "completed_pose": [
+            3.0,
+            0.0,
+            3.141592653589793
+          ]
+        },
+        {
+          "dispatched_s": "1797094721.117362739",
+          "efc_plan_id": 2004,
+          "itinerary_revision": 6,
+          "uuid": "5ec17abd4d68413faba9298e7b0748a0",
+          "terminal_s": "1797094725.873554510",
+          "target": [
+            0.0,
+            0.0
+          ],
+          "completed_pose": [
+            0.0,
+            0.0,
+            3.141592653589793
+          ]
+        },
+        {
+          "dispatched_s": "1797094726.017403426",
+          "efc_plan_id": 2004,
+          "itinerary_revision": 6,
+          "uuid": "0d54763997a74716900a39807b15198b",
+          "terminal_s": "1797094730.778692316",
+          "target": [
+            -3.0,
+            0.0
+          ],
+          "completed_pose": [
+            -3.0,
+            0.0,
+            2.5535900500422257
+          ]
+        },
+        {
+          "dispatched_s": "1797094730.917515479",
+          "efc_plan_id": 2004,
+          "itinerary_revision": 6,
+          "uuid": "021c268bf510437caf17eb9718e4f774",
+          "terminal_s": "1797094736.444444473",
+          "target": [
+            -6.0,
+            2.0
+          ],
+          "completed_pose": [
+            -6.0,
+            2.0,
+            2.5535900500422257
+          ]
+        }
+      ],
+      "injected_plan_id": 1003
+    }
+  ],
+  "verdict": "PASS",
+  "clean_process_exits": 4,
+  "trigger": {
+    "wall_ns": 1797094714586790017,
+    "poses": {
+      "robot1": [
+        -5.7309830008518805,
+        -1.8206553339012532
+      ],
+      "robot2": [
+        5.717266963269351,
+        -1.8115113088462338
+      ]
+    },
+    "previous_conflicts": [
+      0
+    ]
+  },
+  "agreement": {
+    "conflict_version": 1,
+    "proposals": [
+      {
+        "for_participant": 1,
+        "proposal_version": 1,
+        "to_accommodate": [],
+        "plan_id": 2004
+      },
+      {
+        "for_participant": 0,
+        "proposal_version": 1,
+        "to_accommodate": [],
+        "plan_id": 2003
+      },
+      {
+        "for_participant": 0,
+        "proposal_version": 1,
+        "to_accommodate": [
+          {
+            "participant": 1,
+            "version": 1
+          }
+        ],
+        "plan_id": 2004
+      },
+      {
+        "for_participant": 1,
+        "proposal_version": 1,
+        "to_accommodate": [
+          {
+            "participant": 0,
+            "version": 1
+          }
+        ],
+        "plan_id": 2005
+      }
+    ],
+    "rejections": [],
+    "forfeits": [],
+    "acks": [
+      {
+        "participant": 1,
+        "updating": true,
+        "itinerary_version": 6,
+        "matched_plan_id": 2004
+      },
+      {
+        "participant": 0,
+        "updating": true,
+        "itinerary_version": 6,
+        "matched_plan_id": 2004
+      }
+    ],
+    "participants": [
+      0,
+      1
+    ],
+    "resolved": true,
+    "selected_table": [
+      {
+        "participant": 1,
+        "version": 1
+      },
+      {
+        "participant": 0,
+        "version": 1
+      }
+    ]
+  },
+  "graph_sha256": "b2fd6059ab5e82bb880e2ca3308ff43f12c35a5c1fdc962607ffa5b684ad898b",
+  "minimum_separation_m": 2.259125487658193,
+  "separation_threshold_m": 1.54,
+  "negotiation_signals": [
+    {
+      "received_ns": 1797094714597350315,
+      "type": "NegotiationNotice",
+      "conflict_version": 1,
+      "participants": [
+        0,
+        1
+      ]
+    },
+    {
+      "received_ns": 1797094714620784784,
+      "type": "NegotiationConclusion",
+      "conflict_version": 1,
+      "resolved": true,
+      "table": [
+        {
+          "participant": 1,
+          "version": 1
+        },
+        {
+          "participant": 0,
+          "version": 1
+        }
+      ]
+    },
+    {
+      "received_ns": 1797094714622226059,
+      "type": "NegotiationAck",
+      "conflict_version": 1,
+      "acknowledgments": [
+        {
+          "participant": 1,
+          "updating": true,
+          "itinerary_version": 6
+        },
+        {
+          "participant": 0,
+          "updating": true,
+          "itinerary_version": 6
+        }
+      ]
+    }
+  ],
+  "run_id": "primary/run-3"
+}

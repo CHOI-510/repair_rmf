@@ -1,0 +1,187 @@
+{
+  "data_kind": "actual",
+  "scenario_id": "moving-offline",
+  "participants": {
+    "robot1": 0,
+    "robot2": 1
+  },
+  "trigger": {
+    "wall_ns": 1797095316369796255,
+    "poses": {
+      "robot1": [
+        -5.743856736281985,
+        -1.8292378241879896
+      ],
+      "robot2": [
+        5.723521137867685,
+        -1.815680758578457
+      ]
+    },
+    "previous_conflicts": [
+      0
+    ]
+  },
+  "guarded_robot": "robot2",
+  "guarded_robot_move_to_count": 1,
+  "stopped_pose": [
+    5.723521137867685,
+    -1.815680758578457
+  ],
+  "status_at_fault_end": {
+    "robot1": "underway",
+    "robot2": "standby"
+  },
+  "fault_observed": true,
+  "verdict": "PASS",
+  "robot_terminals": {
+    "robot1": "canceled",
+    "robot2": "canceled"
+  },
+  "run_id": "l2-moving-cleanup-final.YgG8bH/moving-offline",
+  "clean_process_exits": 4,
+  "minimum_separation_m": 11.18545226521114,
+  "graph_sha256": "b2fd6059ab5e82bb880e2ca3308ff43f12c35a5c1fdc962607ffa5b684ad898b",
+  "negotiation_rounds": [
+    {
+      "conflict_version": 0,
+      "proposals": [
+        {
+          "for_participant": 1,
+          "proposal_version": 1,
+          "to_accommodate": [],
+          "plan_id": 1001
+        },
+        {
+          "for_participant": 0,
+          "proposal_version": 1,
+          "to_accommodate": [],
+          "plan_id": 1001
+        },
+        {
+          "for_participant": 1,
+          "proposal_version": 1,
+          "to_accommodate": [
+            {
+              "participant": 0,
+              "version": 1
+            }
+          ],
+          "plan_id": 1002
+        },
+        {
+          "for_participant": 0,
+          "proposal_version": 1,
+          "to_accommodate": [
+            {
+              "participant": 1,
+              "version": 1
+            }
+          ],
+          "plan_id": 1002
+        }
+      ],
+      "rejections": [],
+      "forfeits": [],
+      "acks": [
+        {
+          "participant": 0,
+          "updating": true,
+          "itinerary_version": 1,
+          "matched_plan_id": 1001
+        },
+        {
+          "participant": 1,
+          "updating": true,
+          "itinerary_version": 1,
+          "matched_plan_id": 1002
+        }
+      ],
+      "participants": [
+        0,
+        1
+      ],
+      "resolved": true,
+      "selected_table": [
+        {
+          "participant": 0,
+          "version": 1
+        },
+        {
+          "participant": 1,
+          "version": 1
+        }
+      ]
+    },
+    {
+      "conflict_version": 1,
+      "proposals": [
+        {
+          "for_participant": 1,
+          "proposal_version": 1,
+          "to_accommodate": [],
+          "plan_id": 2004
+        },
+        {
+          "for_participant": 0,
+          "proposal_version": 1,
+          "to_accommodate": [],
+          "plan_id": 2003
+        },
+        {
+          "for_participant": 1,
+          "proposal_version": 1,
+          "to_accommodate": [
+            {
+              "participant": 0,
+              "version": 1
+            }
+          ],
+          "plan_id": 2005
+        },
+        {
+          "for_participant": 0,
+          "proposal_version": 1,
+          "to_accommodate": [
+            {
+              "participant": 1,
+              "version": 1
+            }
+          ],
+          "plan_id": 2004
+        }
+      ],
+      "rejections": [],
+      "forfeits": [],
+      "acks": [
+        {
+          "participant": 0,
+          "updating": true,
+          "itinerary_version": 6,
+          "matched_plan_id": 2003
+        },
+        {
+          "participant": 1,
+          "updating": true,
+          "itinerary_version": 6,
+          "matched_plan_id": 2005
+        }
+      ],
+      "participants": [
+        0,
+        1
+      ],
+      "resolved": true,
+      "selected_table": [
+        {
+          "participant": 0,
+          "version": 1
+        },
+        {
+          "participant": 1,
+          "version": 1
+        }
+      ]
+    }
+  ],
+  "separation_threshold_m": 1.54
+}

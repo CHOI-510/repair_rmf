@@ -84,10 +84,12 @@ class NegotiatedPlans:
 
     def __init__(self):
         self.latest = {}
+        self.participants = {}
         self.selected = {}
         self.acks = {}
 
     def notice(self, message):
+        self.participants[message.conflict_version] = set(message.participants)
         for participant in message.participants:
             self.latest[participant] = max(message.conflict_version,
                                            self.latest.get(participant, -1))
@@ -99,15 +101,25 @@ class NegotiatedPlans:
 
     def acknowledge(self, message):
         for ack in message.acknowledgments:
-            self.acks[message.conflict_version, ack.participant] = (
-                ack.itinerary_version if ack.updating else None
-            )
+            self.acknowledge_entry(message.conflict_version, ack)
+
+    def acknowledge_entry(self, conflict, ack):
+        self.acks[conflict, ack.participant] = ack.itinerary_version if ack.updating else None
 
     def approved(self, participant, set_version):
         conflict = self.latest.get(participant)
         return (set_version is not None
                 and participant in self.selected.get(conflict, ())
                 and self.acks.get((conflict, participant)) == set_version)
+
+
+    def approved_pair(self, participant, set_versions):
+        conflict = self.latest.get(participant)
+        pair = self.participants.get(conflict, ())
+        return len(pair) == 2 and all(
+            self.latest.get(peer) == conflict and self.approved(peer, set_versions.get(peer))
+            for peer in pair
+        )
 
 
 def point_segment_distance(point, start, end):

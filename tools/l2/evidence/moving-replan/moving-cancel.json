@@ -1,0 +1,128 @@
+{
+  "data_kind": "actual",
+  "scenario_id": "moving-cancel",
+  "participants": {
+    "robot1": 0,
+    "robot2": 1
+  },
+  "trigger": {
+    "wall_ns": 1797095305630914141,
+    "poses": {
+      "robot2": [
+        5.716785442118392,
+        -1.811190294745595
+      ],
+      "robot1": [
+        -5.737147705747705,
+        -1.8247651371651363
+      ]
+    },
+    "previous_conflicts": [
+      0
+    ]
+  },
+  "guarded_robot": "robot2",
+  "guarded_robot_move_to_count": 1,
+  "stopped_pose": [
+    5.716785442118392,
+    -1.811190294745595
+  ],
+  "status_at_fault_end": {
+    "robot1": "standby",
+    "robot2": "canceled"
+  },
+  "fault_observed": true,
+  "verdict": "PASS",
+  "robot_terminals": {
+    "robot1": "canceled",
+    "robot2": "canceled"
+  },
+  "run_id": "l2-moving-cleanup-final.YgG8bH/moving-cancel",
+  "clean_process_exits": 4,
+  "minimum_separation_m": 11.420406705653326,
+  "graph_sha256": "b2fd6059ab5e82bb880e2ca3308ff43f12c35a5c1fdc962607ffa5b684ad898b",
+  "negotiation_rounds": [
+    {
+      "conflict_version": 0,
+      "proposals": [],
+      "rejections": [],
+      "forfeits": [],
+      "acks": [],
+      "participants": [
+        0,
+        1
+      ],
+      "resolved": true,
+      "selected_table": [
+        {
+          "participant": 1,
+          "version": 1
+        },
+        {
+          "participant": 0,
+          "version": 1
+        }
+      ]
+    },
+    {
+      "conflict_version": 1,
+      "proposals": [
+        {
+          "for_participant": 1,
+          "proposal_version": 1,
+          "to_accommodate": [],
+          "plan_id": 2003
+        },
+        {
+          "for_participant": 0,
+          "proposal_version": 1,
+          "to_accommodate": [],
+          "plan_id": 2004
+        },
+        {
+          "for_participant": 1,
+          "proposal_version": 1,
+          "to_accommodate": [
+            {
+              "participant": 0,
+              "version": 1
+            }
+          ],
+          "plan_id": 1004
+        }
+      ],
+      "rejections": [],
+      "forfeits": [],
+      "acks": [
+        {
+          "participant": 0,
+          "updating": true,
+          "itinerary_version": 6,
+          "matched_plan_id": 2004
+        },
+        {
+          "participant": 1,
+          "updating": false,
+          "itinerary_version": 0,
+          "matched_plan_id": null
+        }
+      ],
+      "participants": [
+        0,
+        1
+      ],
+      "resolved": true,
+      "selected_table": [
+        {
+          "participant": 0,
+          "version": 1
+        },
+        {
+          "participant": 1,
+          "version": 1
+        }
+      ]
+    }
+  ],
+  "separation_threshold_m": 1.54
+}

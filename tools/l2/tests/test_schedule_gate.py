@@ -1,7 +1,7 @@
 from types import SimpleNamespace as NS
 import unittest
 
-from schedule_gate import NegotiatedPlans, minimum_separation, trajectory_segment
+from schedule_gate import NegotiatedPlans, SchedulePlans, minimum_separation, trajectory_segment
 
 
 class ScheduleTests(unittest.TestCase):
@@ -17,8 +17,6 @@ class ScheduleTests(unittest.TestCase):
         self.assertIsNone(minimum_separation([(10, 1, 0)], [(0, 0, 0), (20, 2, 0)], 15))
 
     def test_schedule_delta_replacement_and_version_gap(self):
-        from schedule_gate import SchedulePlans
-
         plans = SchedulePlans()
         source = NS(participant=3, itinerary_version=4, plan=1,
                     itinerary=[NS(trajectory=NS(waypoints=[NS(time=100)]))])
@@ -63,3 +61,37 @@ class ScheduleTests(unittest.TestCase):
         gate.notice(NS(conflict_version=2, participants=[1, 2]))
         gate.conclusion(NS(conflict_version=3, resolved=False, table=[selected]))
         self.assertFalse(gate.approved(1, 5))
+
+    def test_pair_waits_for_resolved_and_both_current_revisions(self):
+        gate = NegotiatedPlans()
+        gate.notice(NS(conflict_version=4, participants=[1, 2]))
+        gate.acknowledge_entry(4, NS(participant=1, updating=True, itinerary_version=8))
+        revisions = {1: 8, 2: 11}
+        self.assertFalse(gate.approved_pair(1, revisions))
+        table = [NS(participant=i) for i in (1, 2)]
+        gate.conclusion(NS(conflict_version=4, resolved=True, table=table))
+        self.assertFalse(gate.approved_pair(1, revisions))
+        self.assertFalse(gate.approved_pair(2, revisions))
+        gate.acknowledge_entry(4, NS(participant=2, updating=True, itinerary_version=12))
+        self.assertFalse(gate.approved_pair(1, revisions))
+        revisions[2] = 12
+        self.assertTrue(gate.approved_pair(1, revisions))
+        self.assertTrue(gate.approved_pair(2, revisions))
+        gate.notice(NS(conflict_version=5, participants=[1, 2]))
+        gate.conclusion(NS(conflict_version=5, resolved=False, table=table))
+        self.assertFalse(gate.approved_pair(1, revisions))
+        gate.notice(NS(conflict_version=4, participants=[1, 2]))
+        self.assertFalse(gate.approved_pair(2, revisions))
+
+    def test_old_set_replay_cannot_restore_an_itinerary(self):
+        plans = SchedulePlans()
+        earlier = NS(participant=1, itinerary_version=3, plan=900, itinerary=[NS()])
+        latest = NS(participant=1, itinerary_version=4, plan=901, itinerary=[NS()])
+        plans.apply(earlier)
+        plans.apply(latest)
+        self.assertIsNone(plans.apply(earlier))
+        self.assertEqual(plans.set_versions, {1: 4})
+        self.assertEqual(plans.plans[1].plan, 901)
+        plans.apply(NS(participant=1, itinerary_version=5))
+        self.assertIsNone(plans.apply(latest))
+        self.assertEqual(plans.plans[1].itinerary, [])

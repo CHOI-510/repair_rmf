@@ -1,0 +1,55 @@
+{
+  "data_kind": "actual",
+  "scenario_id": "cancel",
+  "robot_count": 2,
+  "graph_id": "l2/config/graph.yaml",
+  "requested_unix_s": 1797094681.9420228,
+  "participants": {
+    "robot1": 0,
+    "robot2": 1
+  },
+  "robot1_waypoints": [
+    2
+  ],
+  "robots": [
+    {
+      "robot": "robot1",
+      "task_id": "poc1-fb78be40-994f-4f35-a639-b86e6bc136ed",
+      "action_goal_uuid": "08bee25cc2174e5482f23a99be09d131",
+      "action_goal_uuids": [
+        "08bee25cc2174e5482f23a99be09d131"
+      ],
+      "terminal": "canceled",
+      "start": [
+        -15.5,
+        -7.7
+      ],
+      "end": [
+        -15.5,
+        -7.456756756756757
+      ],
+      "displacement_m": 0.24324324324324298
+    },
+    {
+      "robot": "robot2",
+      "task_id": "poc1-92ab601e-6fd2-4082-a2f3-8ee1150a9180",
+      "action_goal_uuid": "9c1a3e2333da4a8693c30f6c9a0dc5f1",
+      "action_goal_uuids": [
+        "9c1a3e2333da4a8693c30f6c9a0dc5f1"
+      ],
+      "terminal": "completed",
+      "start": [
+        -12.5,
+        -7.7
+      ],
+      "end": [
+        -12.5,
+        -4.7
+      ],
+      "displacement_m": 3.0
+    }
+  ],
+  "run_id": "regression/cancel",
+  "verdict": "PASS",
+  "clean_process_exits": 4
+}

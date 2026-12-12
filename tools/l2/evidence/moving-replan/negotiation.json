@@ -1,0 +1,194 @@
+{
+  "data_kind": "actual",
+  "scenario_id": "negotiation",
+  "participants": {
+    "robot1": 0,
+    "robot2": 1
+  },
+  "negotiation_resolved": false,
+  "robots": [],
+  "observed_rounds": [
+    {
+      "conflict_version": 0,
+      "proposals": [
+        {
+          "for_participant": 0,
+          "proposal_version": 1,
+          "to_accommodate": [],
+          "plan_id": 1
+        },
+        {
+          "for_participant": 0,
+          "proposal_version": 2,
+          "to_accommodate": [],
+          "plan_id": 2
+        },
+        {
+          "for_participant": 0,
+          "proposal_version": 3,
+          "to_accommodate": [],
+          "plan_id": 3
+        },
+        {
+          "for_participant": 0,
+          "proposal_version": 4,
+          "to_accommodate": [],
+          "plan_id": 4
+        },
+        {
+          "for_participant": 1,
+          "proposal_version": 1,
+          "to_accommodate": [],
+          "plan_id": 1
+        },
+        {
+          "for_participant": 1,
+          "proposal_version": 2,
+          "to_accommodate": [],
+          "plan_id": 2
+        },
+        {
+          "for_participant": 1,
+          "proposal_version": 3,
+          "to_accommodate": [],
+          "plan_id": 3
+        },
+        {
+          "for_participant": 1,
+          "proposal_version": 4,
+          "to_accommodate": [],
+          "plan_id": 4
+        }
+      ],
+      "rejections": [
+        {
+          "rejected_by": 1,
+          "table": [
+            {
+              "participant": 0,
+              "version": 1
+            }
+          ]
+        },
+        {
+          "rejected_by": 1,
+          "table": [
+            {
+              "participant": 0,
+              "version": 2
+            }
+          ]
+        },
+        {
+          "rejected_by": 1,
+          "table": [
+            {
+              "participant": 0,
+              "version": 3
+            }
+          ]
+        },
+        {
+          "rejected_by": 1,
+          "table": [
+            {
+              "participant": 0,
+              "version": 4
+            }
+          ]
+        },
+        {
+          "rejected_by": 0,
+          "table": [
+            {
+              "participant": 1,
+              "version": 1
+            }
+          ]
+        },
+        {
+          "rejected_by": 0,
+          "table": [
+            {
+              "participant": 1,
+              "version": 2
+            }
+          ]
+        },
+        {
+          "rejected_by": 0,
+          "table": [
+            {
+              "participant": 1,
+              "version": 3
+            }
+          ]
+        },
+        {
+          "rejected_by": 0,
+          "table": [
+            {
+              "participant": 1,
+              "version": 4
+            }
+          ]
+        },
+        {
+          "rejected_by": 1,
+          "table": [
+            {
+              "participant": 0,
+              "version": 4
+            }
+          ]
+        },
+        {
+          "rejected_by": 0,
+          "table": [
+            {
+              "participant": 1,
+              "version": 4
+            }
+          ]
+        }
+      ],
+      "forfeits": [
+        [
+          {
+            "participant": 0,
+            "version": 4
+          }
+        ],
+        [
+          {
+            "participant": 1,
+            "version": 4
+          }
+        ]
+      ],
+      "acks": [
+        {
+          "participant": 1,
+          "updating": false,
+          "itinerary_version": 0,
+          "matched_plan_id": null
+        },
+        {
+          "participant": 0,
+          "updating": false,
+          "itinerary_version": 0,
+          "matched_plan_id": null
+        }
+      ],
+      "participants": [
+        0,
+        1
+      ],
+      "resolved": false,
+      "selected_table": []
+    }
+  ],
+  "run_id": "regression/negotiation",
+  "verdict": "PASS",
+  "clean_process_exits": 4
+}

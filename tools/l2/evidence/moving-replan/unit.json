@@ -1,0 +1,6 @@
+{
+  "run_id": "regression/unit",
+  "verdict": "PASS",
+  "tests_run": 15,
+  "command": "PYTHONPATH=/rmf/tools/l2:$PYTHONPATH python3 -B -m unittest discover -v -s tools/l2/tests"
+}

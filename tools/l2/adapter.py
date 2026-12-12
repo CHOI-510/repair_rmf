@@ -7,6 +7,8 @@ import time
 from datetime import timedelta
 from pathlib import Path
 
+from action_msgs.msg import GoalStatus
+
 import rclpy
 import rmf_adapter
 from geometry_msgs.msg import PoseWithCovarianceStamped
@@ -37,6 +39,11 @@ class Robot(FakeFleet):
         self.pending = None
         self.replacement = None
         self.replacement_pose = None
+        self.settle_after = None
+        self.pending_plan_id = None
+        self.qa_ack_deadline = None
+        self.qa_ack_peer = None
+        self.qa_acks = []
         self.peer = None
         self.blocked_at = None
         self.itineraries = SchedulePlans()
@@ -54,9 +61,9 @@ class Robot(FakeFleet):
                                          self.on_itinerary, qos)
             if self.agreements is not None:
                 for message_type, suffix, callback in (
-                    (NegotiationNotice, 'notice', self.agreements.notice),
+                    (NegotiationNotice, 'notice', self.on_negotiation_notice),
                     (NegotiationConclusion, 'conclusion', self.agreements.conclusion),
-                    (NegotiationAck, 'ack', self.agreements.acknowledge),
+                    (NegotiationAck, 'ack', self.on_negotiation_ack),
                 ):
                     self.create_subscription(message_type, f'/rmf_traffic/negotiation_{suffix}',
                                              callback, qos)
@@ -77,6 +84,37 @@ class Robot(FakeFleet):
         )
         self.create_timer(0.1, self.tick)
 
+    def on_negotiation_notice(self, message):
+        self.agreements.notice(message)
+        if self.motion is None or self.motion.stopping or self.update_handle is None:
+            return
+        handle = self.update_handle.more()
+        if handle is None:
+            return
+        participant = handle.unstable_get_participant().id
+        if (participant in message.participants
+                and self.agreements.latest.get(participant) == message.conflict_version
+                and not self.agreements.approved_pair(participant, self.itineraries.set_versions)):
+            self.stop_motion(self.motion, 'rmf_replacement')
+
+    def on_negotiation_ack(self, message):
+        for ack in message.acknowledgments:
+            if (self.qa_ack_deadline is not None and time.monotonic() < self.qa_ack_deadline
+                    and ack.participant == self.qa_ack_peer):
+                self.qa_acks.append((message.conflict_version, ack))
+                self.get_logger().info(f'QA_ACK_HELD conflict={message.conflict_version} participant={ack.participant}')
+                continue
+            self.agreements.acknowledge_entry(message.conflict_version, ack)
+
+    def release_qa_acks(self):
+        if self.qa_ack_deadline is None or time.monotonic() < self.qa_ack_deadline:
+            return
+        self.qa_ack_deadline = None
+        for conflict, ack in self.qa_acks:
+            self.agreements.acknowledge_entry(conflict, ack)
+            self.get_logger().info(f'QA_ACK_RELEASED conflict={conflict} participant={ack.participant}')
+        self.qa_acks.clear()
+
     def on_itinerary(self, message):
         plan = self.itineraries.apply(message)
         if plan is None or self.update_handle is None:
@@ -91,8 +129,8 @@ class Robot(FakeFleet):
             # the Action before the EFC stop reaches this executor.
             self.stop_motion(self.motion, 'rmf_replacement')
             return
-        if self.agreements is not None and plan.itinerary and not self.agreements.approved(
-            message.participant, self.itineraries.set_versions.get(message.participant)
+        if self.agreements is not None and plan.itinerary and not self.agreements.approved_pair(
+            message.participant, self.itineraries.set_versions
         ):
             return
         self.plans.publish(plan)
@@ -104,7 +142,9 @@ class Robot(FakeFleet):
         ):
             return
         motion = self.motion
-        task_id = self.update_handle.more().current_task_id()
+        handle = self.update_handle.more()
+        task_id = handle.current_task_id()
+        plan_id = handle.unstable_get_participant().current_plan_id if self.agreements is not None else None
         if motion is not None and motion.execution.identifier.is_same(execution.identifier):
             return
         if self.pending is not None and self.pending[1].identifier.is_same(execution.identifier):
@@ -113,37 +153,51 @@ class Robot(FakeFleet):
         if self.replacement is not None and self.replacement[2] == task_id:
             if self.replacement[1].identifier.is_same(execution.identifier):
                 return
-            self.replacement = (destination, execution, task_id, self.replacement[3])
+            self.replacement = (destination, execution, task_id, self.replacement[3], plan_id)
             return
         if ((motion is not None and motion.task_id == task_id)
                 or (self.stopped_task is not None and self.stopped_task == task_id)):
             # RMF may deliver the approved plan before the old Action result.
-            self.replacement = (destination, execution, task_id, time.monotonic())
+            self.replacement = (destination, execution, task_id, time.monotonic(), plan_id)
             self.replacement_pose = None
+            self.settle_after = None
             if motion is not None:
                 self.stop_motion(motion, 'rmf_replacement')
             return
-        self.dispatch_navigation(destination, execution)
+        self.dispatch_navigation(destination, execution, plan_id)
 
-    def dispatch_navigation(self, destination, execution):
+    def dispatch_navigation(self, destination, execution, plan_id):
         if self.timed and execution.okay() and (
             self.agreements is not None or math.dist(self.pose[:2], destination.xy) > 0.13
         ):
             task_id = self.update_handle.more().current_task_id()
             self.pending = (destination, execution, task_id, time.monotonic(), False)
+            self.pending_plan_id = plan_id
             self.blocked_at = None
         else:
             super().navigate(destination, execution)
 
     def stop_motion(self, motion, reason):
         if self.handoff_on_plan_change and reason in {'rmf_stop', 'rmf_replacement'}:
+            if not motion.stopping:
+                self.settle_after = None
             self.stopped_task = motion.task_id
         super().stop_motion(motion, reason)
+
+    def on_result(self, motion, future):
+        if self.handoff_on_plan_change and self.motion is motion and motion.stopping:
+            error = future.exception()
+            if error is None and future.result().status not in {
+                GoalStatus.STATUS_SUCCEEDED, GoalStatus.STATUS_CANCELED, GoalStatus.STATUS_ABORTED
+            }:
+                self.get_logger().warning('Replacement blocked: old Action terminal status unconfirmed')
+                return
+        super().on_result(motion, future)
 
     def dispatch_replacement(self):
         if self.replacement is None:
             return
-        destination, execution, task_id, queued = self.replacement
+        destination, execution, task_id, queued, plan_id = self.replacement
         if not execution.okay() or self.update_handle.more().current_task_id() != task_id:
             self.replacement = None
             return
@@ -154,6 +208,11 @@ class Robot(FakeFleet):
         if self.motion is not None or not self.available:
             self.replacement_pose = None
             return
+        if self.settle_after is None:
+            self.settle_after = time.monotonic()
+            return
+        if self.pose_received <= self.settle_after:
+            return
         current = (self.last_stamp_ns, self.pose[:2])
         previous = self.replacement_pose
         if previous is None or math.dist(previous[1], current[1]) > 0.025:
@@ -163,8 +222,11 @@ class Robot(FakeFleet):
             return
         self.replacement = None
         self.stopped_task = None
-        self.get_logger().info(f'REPLAN_RESUME task={task_id} after_terminal_and_stationary_pose')
-        self.dispatch_navigation(destination, execution)
+        self.get_logger().info(
+            f'REPLAN_RESUME task={task_id} after_terminal_and_stationary_pose '
+            f'pose_stamps={previous[0]},{current[0]} drift={math.dist(previous[1], current[1]):.6f}'
+        )
+        self.dispatch_navigation(destination, execution, plan_id)
 
     def dispatch_pending(self):
         if self.pending is None:
@@ -177,9 +239,14 @@ class Robot(FakeFleet):
         start = self.pose[:2]
         participant = handle.unstable_get_participant()
         plan = self.itineraries.plans.get(participant.id)
+        if self.agreements is not None and self.pending_plan_id != participant.current_plan_id:
+            self.pending = None
+            self.get_logger().warning(f'STALE_MOVE task={task_id} callback_plan={self.pending_plan_id} '
+                                      f'current_plan={participant.current_plan_id}')
+            return
         departure = None
         revision = self.itineraries.set_versions.get(participant.id)
-        approved = self.agreements is None or self.agreements.approved(participant.id, revision)
+        approved = self.agreements is None or self.agreements.approved_pair(participant.id, self.itineraries.set_versions)
         if approved and plan is not None and plan.plan == participant.current_plan_id:
             segment = trajectory_segment(plan, LEVEL, start, destination.xy)
             departure = segment[0].time if segment else None
@@ -258,6 +325,7 @@ class Robot(FakeFleet):
         super().tick()
         if self.update_handle.more() is None:
             return
+        self.release_qa_acks()
         self.dispatch_replacement()
         self.dispatch_pending()
 
@@ -347,6 +415,35 @@ def main():
                 return response
 
             robots[0].create_service(SetBool, '/l2/test_bidirectional_pair', request_pair)
+            if '--moving-replan' in sys.argv[2:]:
+                from conflict_fixture import inject_moving_conflict
+
+                injected = False
+                stubborn = []
+
+                def conflict_while_moving(_request, response):
+                    nonlocal injected
+                    if injected or any(not robot.available or robot.motion is None
+                                       or robot.motion.handle is None or robot.motion.stopping
+                                       for robot in robots):
+                        response.message = 'requires two active MoveTo Actions'
+                        return response
+                    injected = True
+                    if '--moving-reject' in sys.argv[2:]:
+                        stubborn.extend(robot.update_handle.more().unstable_be_stubborn() for robot in robots)
+                    if '--moving-ack-delay' in sys.argv[2:]:
+                        peer_id = robots[1].update_handle.more().unstable_get_participant().id
+                        for robot in robots:
+                            robot.qa_ack_deadline = time.monotonic() + 2.5
+                            robot.qa_ack_peer = peer_id
+                    if '--moving-lane-close' in sys.argv[2:]:
+                        fleet.more().close_lanes([4, 5, 6, 7])
+                        robots[0].get_logger().info('QA_LANE_CLOSED lanes=4,5,6,7')
+                    inject_moving_conflict(adapter, robots)
+                    response.success = True
+                    return response
+
+                robots[0].create_service(SetBool, '/l2/test_moving_conflict', conflict_while_moving)
         if '--guard' in sys.argv[2:]:
             robots[0].peer, robots[1].peer = robots[1], robots[0]
         if '--negotiate' in sys.argv[2:]:

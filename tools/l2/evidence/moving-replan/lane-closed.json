@@ -1,0 +1,41 @@
+{
+  "data_kind": "actual",
+  "scenario_id": "lane-closed",
+  "robot_count": 2,
+  "graph_id": "l2/config/graph.yaml",
+  "requested_unix_s": 1797094646.2509005,
+  "participants": {
+    "robot1": 0,
+    "robot2": 1
+  },
+  "robot1_waypoints": [
+    4,
+    5,
+    3
+  ],
+  "robots": [
+    {
+      "robot": "robot1",
+      "task_id": "poc1-c8ab6b32-f731-49d8-b2e6-d1f43f559085",
+      "action_goal_uuid": "0002a59d894040e384de84191697738e",
+      "action_goal_uuids": [
+        "0002a59d894040e384de84191697738e",
+        "6c952c95b12b44f69ac62f2044f688c8",
+        "6708ff8df2214c478aa1653292365480"
+      ],
+      "terminal": "completed",
+      "start": [
+        -15.5,
+        -7.7
+      ],
+      "end": [
+        -12.5,
+        -4.7
+      ],
+      "displacement_m": 4.242640687119285
+    }
+  ],
+  "run_id": "regression/lane-closed",
+  "verdict": "PASS",
+  "clean_process_exits": 4
+}

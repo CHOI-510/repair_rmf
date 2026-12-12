@@ -17,12 +17,24 @@ class TimedFake(FakeMoveTo):
         start = self.declare_parameter('initial_pose', [math.nan, math.nan, math.nan]).value
         if all(math.isfinite(value) for value in start):
             self.x, self.y, self.yaw = start
+        self.require_new_plan_on_cancel = self.declare_parameter('require_new_plan_on_cancel', False).value
+        self.canceled_plan = None
+        self.cancel_delay = self.declare_parameter('cancel_terminal_delay', 0.0).value
         self.plan = None
         self.create_subscription(ItinerarySet, 'l2_itinerary', self.receive_plan, 10)
 
     def receive_plan(self, message):
         if self.plan is None or message.itinerary_version >= self.plan.itinerary_version:
             self.plan = message
+
+    def finish_cancel(self, goal, plan):
+        if self.require_new_plan_on_cancel and plan is not None:
+            self.canceled_plan = plan.plan
+        if self.cancel_delay:
+            self.get_logger().info('QA_CANCEL_TERMINAL_HELD')
+            time.sleep(self.cancel_delay)
+        goal.canceled()
+        return MoveTo.Result()
 
     def _execute(self, goal):
         target = goal.request
@@ -32,12 +44,12 @@ class TimedFake(FakeMoveTo):
             return super()._execute(goal)
         timeout = time.monotonic() + 2.0
         segment = None
+        plan = None
         while rclpy.ok() and time.monotonic() < timeout:
             if goal.is_cancel_requested:
-                goal.canceled()
-                return MoveTo.Result()
+                return self.finish_cancel(goal, plan)
             plan = self.plan
-            if plan is not None:
+            if plan is not None and plan.plan != self.canceled_plan:
                 segment = trajectory_segment(plan, 'L1', start, end)
                 if segment:
                     break
@@ -51,8 +63,7 @@ class TimedFake(FakeMoveTo):
         underway = False
         while rclpy.ok():
             if goal.is_cancel_requested:
-                goal.canceled()
-                return MoveTo.Result()
+                return self.finish_cancel(goal, plan)
             latest = self.plan
             if latest.plan != plan.plan or not latest.itinerary:
                 # Freeze at the measured pose. A new EFC command must authorize motion.

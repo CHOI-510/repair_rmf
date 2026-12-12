@@ -1,0 +1,319 @@
+{
+  "data_kind": "actual",
+  "scenario_id": "moving-reject",
+  "participants": {
+    "robot1": 0,
+    "robot2": 1
+  },
+  "trigger": {
+    "wall_ns": 1797095307527530641,
+    "poses": {
+      "robot1": [
+        -5.744034995402684,
+        -1.829356663601789
+      ],
+      "robot2": [
+        5.730298461758844,
+        -1.820198974505896
+      ]
+    },
+    "previous_conflicts": [
+      0
+    ]
+  },
+  "notice": {
+    "received_ns": 1797095307531322170,
+    "type": "NegotiationNotice",
+    "conflict_version": 1,
+    "participants": [
+      0,
+      1
+    ]
+  },
+  "conclusion": {
+    "received_ns": 1797095307534092922,
+    "type": "NegotiationConclusion",
+    "conflict_version": 1,
+    "resolved": false,
+    "table": []
+  },
+  "rejected_by": [
+    1
+  ],
+  "stopped_poses": {
+    "robot1": [
+      -5.717160682822694,
+      -1.8114404552151293
+    ],
+    "robot2": [
+      5.730298461758844,
+      -1.820198974505896
+    ]
+  },
+  "move_to_count": 2,
+  "old_action_terminal_s": {
+    "robot1": "1797095307.540050915",
+    "robot2": "1797095307.550142608"
+  },
+  "cleanup_terminals": {
+    "robot1": "canceled",
+    "robot2": "canceled"
+  },
+  "verdict": "PASS",
+  "run_id": "l2-moving-reject-final.u96ppq/reject-2",
+  "clean_process_exits": 4,
+  "minimum_separation_m": 11.440751483408729,
+  "graph_sha256": "b2fd6059ab5e82bb880e2ca3308ff43f12c35a5c1fdc962607ffa5b684ad898b",
+  "negotiation_rounds": [
+    {
+      "conflict_version": 0,
+      "proposals": [
+        {
+          "for_participant": 1,
+          "proposal_version": 1,
+          "to_accommodate": [],
+          "plan_id": 1001
+        },
+        {
+          "for_participant": 0,
+          "proposal_version": 1,
+          "to_accommodate": [],
+          "plan_id": 1001
+        },
+        {
+          "for_participant": 0,
+          "proposal_version": 1,
+          "to_accommodate": [
+            {
+              "participant": 1,
+              "version": 1
+            }
+          ],
+          "plan_id": 1002
+        },
+        {
+          "for_participant": 1,
+          "proposal_version": 1,
+          "to_accommodate": [
+            {
+              "participant": 0,
+              "version": 1
+            }
+          ],
+          "plan_id": 1002
+        }
+      ],
+      "rejections": [],
+      "forfeits": [],
+      "acks": [
+        {
+          "participant": 1,
+          "updating": true,
+          "itinerary_version": 1,
+          "matched_plan_id": 1001
+        },
+        {
+          "participant": 0,
+          "updating": true,
+          "itinerary_version": 1,
+          "matched_plan_id": 1002
+        }
+      ],
+      "participants": [
+        0,
+        1
+      ],
+      "resolved": true,
+      "selected_table": [
+        {
+          "participant": 1,
+          "version": 1
+        },
+        {
+          "participant": 0,
+          "version": 1
+        }
+      ]
+    },
+    {
+      "conflict_version": 1,
+      "proposals": [
+        {
+          "for_participant": 0,
+          "proposal_version": 1,
+          "to_accommodate": [],
+          "plan_id": 1004
+        },
+        {
+          "for_participant": 0,
+          "proposal_version": 2,
+          "to_accommodate": [],
+          "plan_id": 1005
+        },
+        {
+          "for_participant": 0,
+          "proposal_version": 3,
+          "to_accommodate": [],
+          "plan_id": 1006
+        },
+        {
+          "for_participant": 0,
+          "proposal_version": 4,
+          "to_accommodate": [],
+          "plan_id": 1007
+        },
+        {
+          "for_participant": 1,
+          "proposal_version": 1,
+          "to_accommodate": [],
+          "plan_id": 1003
+        },
+        {
+          "for_participant": 1,
+          "proposal_version": 2,
+          "to_accommodate": [],
+          "plan_id": 1004
+        },
+        {
+          "for_participant": 1,
+          "proposal_version": 3,
+          "to_accommodate": [],
+          "plan_id": 1005
+        },
+        {
+          "for_participant": 1,
+          "proposal_version": 4,
+          "to_accommodate": [],
+          "plan_id": 1006
+        }
+      ],
+      "rejections": [
+        {
+          "rejected_by": 1,
+          "table": [
+            {
+              "participant": 0,
+              "version": 1
+            }
+          ]
+        },
+        {
+          "rejected_by": 1,
+          "table": [
+            {
+              "participant": 0,
+              "version": 2
+            }
+          ]
+        },
+        {
+          "rejected_by": 1,
+          "table": [
+            {
+              "participant": 0,
+              "version": 3
+            }
+          ]
+        },
+        {
+          "rejected_by": 1,
+          "table": [
+            {
+              "participant": 0,
+              "version": 4
+            }
+          ]
+        },
+        {
+          "rejected_by": 0,
+          "table": [
+            {
+              "participant": 1,
+              "version": 1
+            }
+          ]
+        },
+        {
+          "rejected_by": 0,
+          "table": [
+            {
+              "participant": 1,
+              "version": 2
+            }
+          ]
+        },
+        {
+          "rejected_by": 0,
+          "table": [
+            {
+              "participant": 1,
+              "version": 3
+            }
+          ]
+        },
+        {
+          "rejected_by": 0,
+          "table": [
+            {
+              "participant": 1,
+              "version": 4
+            }
+          ]
+        },
+        {
+          "rejected_by": 1,
+          "table": [
+            {
+              "participant": 0,
+              "version": 4
+            }
+          ]
+        },
+        {
+          "rejected_by": 0,
+          "table": [
+            {
+              "participant": 1,
+              "version": 4
+            }
+          ]
+        }
+      ],
+      "forfeits": [
+        [
+          {
+            "participant": 0,
+            "version": 4
+          }
+        ],
+        [
+          {
+            "participant": 1,
+            "version": 4
+          }
+        ]
+      ],
+      "acks": [
+        {
+          "participant": 1,
+          "updating": false,
+          "itinerary_version": 0,
+          "matched_plan_id": null
+        },
+        {
+          "participant": 0,
+          "updating": false,
+          "itinerary_version": 0,
+          "matched_plan_id": null
+        }
+      ],
+      "participants": [
+        0,
+        1
+      ],
+      "resolved": false,
+      "selected_table": []
+    }
+  ],
+  "separation_threshold_m": 1.54
+}

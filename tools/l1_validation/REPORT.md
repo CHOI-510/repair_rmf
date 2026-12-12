@@ -78,3 +78,24 @@ task/activity/UUID 귀속, 명령 소유권, 관제 예약을 직접 대조해�
 특히 `keep_reservation`은 로봇 정지와 Action 상태에 근거한 표시이므로 RMF 종결이
 불명확하면 값과 관계없이 관제 예약을 유지한다. 위치·방향 허용 오차는 미실측이다.
 GPU/Isaac 실행, 실제 Nav2 및 현장 map 정합, 두 번째 waypoint와 실제 이동·취소는 미검증이다.
+
+## PoC 3 주행 준비 보강
+
+기준은 검증 도구 `508f74e`, 안정 `aa9d042`, 협동3 `5a53689`.
+안정 archive `3a42bcb`로 실행했으며 `aa9d042`와 런타임 소스·테스트·설정 차이가 없는 것을 확인했다.
+
+- **PASS · 격리 CPU/Fake 11개**. 사전 점검 fixture에서 실제 ROS 메시지의
+  map→odom→base_link 합성, map AMCL, clock 진행, fresh odom과 정지 표본,
+  lifecycle 7개 active, MoveTo 서버 발견을 한 표본에서 확인했다.
+  이동/취소 Fake 판정 테스트와 정적 graph 테스트도 통과했다.
+- **PASS · 실제 지도 정적 검사**. 기존 scene 실측 charge_A가 shop 지도 자유 셀
+  열 110, 행 414에 매핑됐다(좌상단 기준). 기존 `fake.graph.yaml`의 test_goal은
+  현장 실측 근거가 없다. 단일 실측으로 graph 검사가 거절되는 것을 다시 확인했다.
+- **BLOCKED · Isaac 주행**. 두 번째 실측, 장면과 map의 변환 및 양방향 경로 검토가
+  남아 있다. 실제 초기 자세, 이동, 취소 후 정지 및 재시작 복구는 미검증이다.
+  GPU나 Isaac을 가동하거나 이동 요청을 내지 않았다.
+
+보조 preflight는 TF 두 구간의 stamp/age, AMCL frame/stamp/covariance,
+odom 선속도·각속도와 정지 표본을 기록한다. AMCL covariance는 진단 증거이며
+통과 기준을 임의로 설정하지 않았다. `prepare_graph.py --inspect`는 계측한
+좌표의 자유 셀을 점검하며 graph를 생성하거나 승인하지 않는다.

@@ -2,6 +2,7 @@
 """Read-only robot1 TF/clock/odom sampling in the isolated PoC domain."""
 import argparse
 import json
+import math
 import os
 import time
 
@@ -40,13 +41,18 @@ def main():
     if (os.environ.get('ROS_DOMAIN_ID'), os.environ.get('ROS_AUTOMATIC_DISCOVERY_RANGE')) not in (('141', 'LOCALHOST'), ('151', 'LOCALHOST')):
         parser.error('source scripts/env_poc.sh first')
     import rclpy
+    from geometry_msgs.msg import PoseWithCovarianceStamped
     from nav_msgs.msg import Odometry
-    from rclpy.qos import qos_profile_sensor_data
+    from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
+    from tf2_msgs.msg import TFMessage
+    from repair_rmf.tf_pose import FUTURE_TOL_SEC, MAX_AGE_SEC, STILL_ANGULAR, STILL_LINEAR
 
     rclpy.init(args=[])
     node = rclpy.create_node('l1_robot1_observer')
     tf = attach(node, 'robot1')
     odom = None
+    amcl = None
+    edges = {('map', 'odom'): None, ('odom', 'base_link'): None}
     nav_checks = {}
     move_client = None
     if args.check_services:
@@ -67,7 +73,32 @@ def main():
         nonlocal odom
         stamp = msg.header.stamp
         odom = (time.monotonic(), stamp.sec + stamp.nanosec * 1e-9,
-                msg.header.frame_id, msg.child_frame_id)
+                msg.header.frame_id, msg.child_frame_id,
+                math.hypot(msg.twist.twist.linear.x, msg.twist.twist.linear.y),
+                abs(msg.twist.twist.angular.z))
+
+    def receive_tf(msg):
+        for transform in msg.transforms:
+            edge = transform.header.frame_id, transform.child_frame_id
+            if edge in edges:
+                stamp = transform.header.stamp
+                edges[edge] = stamp.sec + stamp.nanosec * 1e-9
+
+    def receive_amcl(msg):
+        nonlocal amcl
+        stamp = msg.header.stamp
+        amcl = {
+            'frame': msg.header.frame_id,
+            'stamp': stamp.sec + stamp.nanosec * 1e-9,
+            'covariance_xy_yaw': [
+                value if math.isfinite(value) else None
+                for value in (msg.pose.covariance[0], msg.pose.covariance[7], msg.pose.covariance[35])
+            ],
+        }
+
+    node.create_subscription(TFMessage, '/robot1/tf', receive_tf, 100)
+    latched = QoSProfile(depth=10, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+    node.create_subscription(PoseWithCovarianceStamped, '/robot1/amcl_pose', receive_amcl, latched)
 
     node.create_subscription(Odometry, '/robot1/odometry/filtered', receive, qos_profile_sensor_data)
     previous_clock = None
@@ -84,6 +115,9 @@ def main():
                 if previous_clock is not None and tf.clock < previous_clock:
                     clock_resets += 1
                     odom = None
+                    amcl = None
+                    for edge in edges:
+                        edges[edge] = None
                     last_progress = None
                 elif previous_clock is not None:
                     last_progress = now
@@ -102,10 +136,31 @@ def main():
                 'localized': tf.localized, 'pose': tf.get(), 'stale_reason': reason,
                 'stale_transition': reason != previous_reason,
                 'odom_wall_age': odom_wall_age, 'odom_sim_age': odom_sim_age,
-                'odom_frames': None if odom is None else list(odom[2:]),
+                'odom_frames': None if odom is None else list(odom[2:4]),
+                'odom_speed_xy_yaw': None if odom is None else [
+                    speed if math.isfinite(speed) else None for speed in odom[4:]
+                ],
+                'amcl': amcl,
+                'tf_edges': {
+                    '->'.join(edge): {'stamp': stamp,
+                                      'age': None if stamp is None or tf.clock is None else tf.clock - stamp}
+                    for edge, stamp in edges.items()
+                },
             }
             sample['sensor_blockers'] = sensor_blockers(sample)
+            sample['stationary_sample'] = (
+                not sample['sensor_blockers'] and odom is not None
+                and odom[4] <= STILL_LINEAR and odom[5] <= STILL_ANGULAR
+            )
             if args.check_services:
+                odom_edge = sample['tf_edges']['odom->base_link']['age']
+                # AMCL map->odom may be future-dated by its transform_tolerance.
+                # Stable composited TF freshness remains authoritative for it.
+                sample['frame_chain_observed'] = (
+                    sample['tf_edges']['map->odom']['stamp'] is not None
+                    and odom_edge is not None and -FUTURE_TOL_SEC <= odom_edge <= MAX_AGE_SEC
+                    and sample['pose'] is not None
+                )
                 lifecycle = {}
                 for name, (client, future) in nav_checks.items():
                     if future is None and client.service_is_ready():

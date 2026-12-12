@@ -54,3 +54,16 @@ GPU는 서로 다른 ROS 환경을 섞지 말고 [GPU_CHECKLIST](GPU_CHECKLIST.m
 재검증은 안정 ROS overlay에서 `L1_POC3_FAKE=1 L1_HEALTHY_PREFLIGHT=1`과
 `scripts/env_poc.sh`를 적용한 격리 컨테이너에서 두 저장소의
 `test_prepare_graph.py`, `test_poc3_observe.py`, 안정판 `tests/test_poc3.py`를 실행한다.
+
+## PoC 3 좌표 및 주행 재개
+
+주행은 BLOCKED. charge_A 단일 실측만 확인했으며 `fake.graph.yaml`의
+test_goal을 옮겨 쓰지 않는다. [GPU_CHECKLIST](GPU_CHECKLIST.md)의
+2절에 따라 두 번째 지점과 scene/map 변환을 근거와 함께 확보한다.
+`prepare_graph.py --inspect`로 기존 측정만 투영할 수 있다.
+안정판 준비 명령은 `aa9d042`를 체크아웃한다. 검사 결과는
+[REPORT](REPORT.md)의 주행 준비 보강 절 참조.
+
+초기 자세와 재시작 후 자세는 별도 preflight JSONL로 저장한다.
+안정판 watch와 관제의 동일 booking/activity/goal 증거를 묶어 이동·취소를 판정한다.
+pose/odom 정지의 단일 표본으로 후속 이동을 승인하지 않는다.

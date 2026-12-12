@@ -78,7 +78,16 @@ def test_observe_and_report_fake_robot(tmp_path):
                     transform.child_frame_id = 'base_link'
                     transform.transform.translation.x = 1.0
                     transform.transform.rotation.w = 1.0
-                    tf.publish(TFMessage(transforms=[transform]))
+                    if healthy:
+                        transform.child_frame_id = 'odom'
+                        odom_tf = TransformStamped()
+                        odom_tf.header.frame_id = 'odom'
+                        odom_tf.header.stamp = tick.clock
+                        odom_tf.child_frame_id = 'base_link'
+                        odom_tf.transform.rotation.w = 1.0
+                        tf.publish(TFMessage(transforms=[transform, odom_tf]))
+                    else:
+                        tf.publish(TFMessage(transforms=[transform]))
                 if not 3 <= elapsed < 5:
                     message = Odometry()
                     message.header.stamp = tick.clock
@@ -96,7 +105,9 @@ def test_observe_and_report_fake_robot(tmp_path):
         if healthy:
             assert any(not s['sensor_blockers']
                        and set(s['nav2_lifecycle'].values()) == {'active'}
-                       and s['move_to_available'] is True for s in samples)
+                       and s['move_to_available'] is True
+                       and s['frame_chain_observed'] and s['stationary_sample']
+                       and s['amcl']['frame'] == 'map' for s in samples)
             action.destroy()
             assert all(s['unverified_gates'] for s in samples)
             return

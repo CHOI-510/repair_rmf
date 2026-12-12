@@ -45,8 +45,7 @@ preflight 종료 코드 1은 미완료 판정이다. RMF 이벤트, Action 결�
 ## 최종 고정 기준과 실행 순서
 
 이 절이 위의 3차 절차보다 우선한다. 협동3 `5a536899443a129df97344d06e6197abee050447`,
-repair_rmf `3a42bcb1bfff41bf010a858bbf95ed783ca17262`, 통합 계약
-`aa9d042e57eb4dbd11ce41a422f6a2f7c737f856`. 안정판 Isaac 절차는 도메인 **141**이다.
+repair_rmf 안정 코드와 통합 계약 `aa9d042e57eb4dbd11ce41a422f6a2f7c737f856`. 안정판 Isaac 절차는 도메인 **141**이다.
 다음 GPU 기동·실환경 연결 명령은 검증 필요. 안정 ROS/RMF 의존성이 설치된 별도
 GPU runtime에서 실행한다. 이미 준비된 환경은 해당 경로를 그대로 지정한다.
 
@@ -58,7 +57,7 @@ git clone -b feat-26-rmf-level1 https://github.com/CHOI-510/rokey10_b2_3rd_proje
 git clone -b agent/l1-integration https://github.com/CHOI-510/repair_rmf.git "$W/stable"
 git clone -b agent/l1-validation https://github.com/CHOI-510/repair_rmf.git "$W/validation"
 git -C "$W/coop" checkout --detach 5a536899443a129df97344d06e6197abee050447
-git -C "$W/stable" checkout --detach 3a42bcb1bfff41bf010a858bbf95ed783ca17262
+git -C "$W/stable" checkout --detach aa9d042e57eb4dbd11ce41a422f6a2f7c737f856
 source /opt/ros/jazzy/setup.bash
 colcon --log-base "$W/log" build --base-paths "$W/coop" "$W/stable" --build-base "$W/build" --install-base "$W/install"
 "$W/stable/scripts/prepare_isaac_robot1.sh" "$W/coop" HEAD "$W/isaac_robot1"
@@ -78,6 +77,23 @@ python3 "$W/validation/tools/l1_validation/verify_poc3.py" report --trace "$W/ob
 ```
 
 ### 2. 두 번째 독립 실측 후 graph 생성
+
+1. 기존 `charge_A`에서 정지한 robot1의 USD `/World/robot1/base_link` world pose와
+   ROS map pose를 저장한다. map의 **평행이동과 회전**은 서로 떨어진 고정 표식 두 곳의
+   scene/map 대응으로 확인하고, 별도 표식으로 잔차를 확인한다. 한 점만 맞으면 방향과
+   원점 정합을 확정할 수 없다. USD stage 단위와 up-axis도 기록한다.
+2. 목표는 기존 관제에서 사용할 실제 정비소 지점으로 고른다. 승인된 Isaac 장면에서
+   그 지점의 robot1 base_link 기준 정차점을 읽기 전용으로 계측한다. 예를 들어,
+   원본 USD에 손대지 않고 별도 scene marker 또는 정지한 robot1의 world transform을
+   Isaac UI에서 기록한다. stage/prim 경로, world XYZ·yaw, map XY·yaw, 사용한 정합 근거와
+   검토자를 보존한다. RViz에서 map과 scan 정합, 목표 heading, 양방향 통과 여유를 대조한다.
+3. 계측으로 얻은 map XY만 JSON에 넣는다. 현재 확보한 지점만 아래 명령으로 지도에
+   투영해 검사할 수 있다. 성공해도 graph 승인이나 위치 추정 성공을 뜻하지 않는다.
+
+```bash
+python3 "$W/validation/tools/l1_validation/prepare_graph.py" \
+  --map "$W/coop/repair_navigation/maps/shop.yaml" --measured "$W/measured.json" --inspect
+```
 
 **현재 중단 지점**. `charge_A` 외 독립 실측 및 양방향 경로 검토가 완료될 때까지
 이동을 차단한다. 좌표는 map 프레임으로 계측해 `$W/measured.json`에
@@ -140,3 +156,28 @@ watch는 관측 창의 새 task와 goal을 비교한다. 별도의 RMF booking/a
 ```bash
 "$W/stable/scripts/isaac_stack.sh" down "$W/isaac_robot1" "$W/install" "$W/isaac-log"
 ```
+
+### 4. 초기 위치, 정지 및 재시작 판정
+
+보조 점검은 아래 명령으로 저장한다. 종료 코드 1은 보조 도구가 출발을 승인하지 않는다는
+뜻이다. `frame_chain_observed`에서 map→odom과 odom→base_link를 확인하고, `amcl`의
+frame·stamp·covariance를 RViz scan 지도 정합과 함께 확인한다. AMCL 정지 중 재발행은
+필수 조건이 아니다. map→odom이 미래 stamp를 갖는 경우 AMCL transform tolerance와
+합성 TF freshness를 대조한다. 단일 `stationary_sample`은 정지 시험 합격 근거로 삼지 않는다.
+
+```bash
+python3 "$W/validation/tools/l1_validation/verify_poc3.py" preflight --seconds 15 > "$W/preflight-initial.jsonl"
+```
+
+| 시나리오 | PASS 증거 | 중단 조건 |
+|---|---|---|
+| 초기 위치 | 독립 USD/map 정합 후 초기 map pose와 yaw가 정한 허용 범위 안에 있고, AMCL·TF·odom 및 Nav2가 준비됨 | 틀린 frame, 시계 역행, stale 또는 지도 불일치 |
+| 목표 이동 | 같은 robot1 booking/activity/goal, 실제 위치 변화, SUCCEEDED/true, 위치·방향 오차 충족, RMF completed | 식별 불가, 실패/시간 초과, 근거 누락 |
+| 취소와 정지 | 동일 request/goal의 취소 수락과 terminal, 새 goal 없음, 관측 구간의 fresh TF 변위와 odom 속도가 정지 기준 이내 | goal 또는 task 종결 미확인, stale, 속도/변위 초과 |
+| 재시작 | 종료 전 위치·상태 기록. 재기동 후 clock 진행, Nav2 active, 새 측위와 TF/odom, 기준 pose 비교, 활성 task·goal 부재를 모두 재확인 | 오래된 측위만 있음, pose 변동 원인 미확정 또는 기존 작업의 종결을 확인할 수 없음 |
+
+재시작 시험은 이동이 이미 종결되고 정지가 검증된 상태에서 수행한다.
+같은 `up`/ `down` 명령으로 전용 Isaac/Nav2만 재기동하고 필요시 새 초기 측위를 한다.
+adapter는 관측 전용으로 유지한다. 새 terminal에서 위 명령의 출력명을
+`preflight-after-restart.jsonl`로 바꿔 새 trace를 저장한다.
+안정 baseline에는 진행 중 작업의 재시작 복구 보장이 없다.

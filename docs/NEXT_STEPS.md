@@ -97,3 +97,11 @@ PoC 3 첫 관측 때 할 일: TF_POSE 전환 로그의 tf_stamp · sim_now · ag
 
 - repair_rmf: 3a42bcb1bfff41bf010a858bbf95ed783ca17262
 - 협동3: 5a536899443a129df97344d06e6197abee050447
+
+## L1 Desktop CPU/Fake 최종 검증
+
+고정 협동3와 L1 integration을 네트워크 격리 Docker에서 함께 빌드했다.
+PoC 1과 sim-time TF의 Fake 이동·종결 및 장애 복구를 확인했다. 검증
+브랜치 단독 관측 CLI와 일부 Fake 노드의 정상 종료에 제한이 있어 종합
+PARTIAL이다. 실제 주행은 두 번째 실측점과 경로 검토가 남아 BLOCKED다.
+[보고서](../DESKTOP_L1_REPORT.md)에 SHA와 로컬 증거를 기록했다.

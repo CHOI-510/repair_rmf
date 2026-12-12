@@ -48,7 +48,7 @@ check installed-cli timeout --kill-after=20 450 ros2 run repair_rmf l1_observer 
 shop_blocked() {
   local code=0
   # No independently measured charge_B evidence or approved graph exists yet.
-  timeout 20 ros2 run repair_rmf l1_observer preflight --seconds 1 \
+  timeout 20 /tmp/install/repair_rmf/lib/repair_rmf/l1_observer preflight --seconds 1 \
     --map /coop/repair_navigation/maps/shop.yaml > /out/shop-preflight.jsonl || code=$?
   test "$code" = 1 || return 1
   python3 - <<'PYTHON'

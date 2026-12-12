@@ -1,0 +1,18 @@
+# 현재 범위
+
+- 공식 Demo의 Phase 2 및 협동3의 Phase 3~5 분석 산출물은 이 저장소 docs에 보존했다. Phase 2의 빈 캐시 Setup 오류 및 정상 종료 실패는 별도 이슈로 남긴다.
+- 협동3 PR #19 기준으로 단위 77개, RMF 미설치 빌드 11패키지, Fake T001 기본 reservations 성공을 확인했다.
+- PoC 1은 임시 graph 및 기존 Fake MoveTo만 구동한다. 배터리 상태는 명시적인 fake SOC이고 실제 배터리·Isaac·Nav2 운행의 검증으로 해석하지 않는다.
+- PoC 2는 승인 후 수행한다. 명령을 비활성화한 상태에서 Isaac robot1의 AMCL/TF 및 점검 지점의 좌표 일치, QoS, freshness, clock 및 DDS를 먼저 재현한다.
+- 동일 작업 중 Stop 또는 timeout 이후 종결이 증명되지 않으면 모션 슬롯을 비우지 않는다. 늦게 수락된 goal은 취소한다. 이동 실패는 구분된 원인과 RMF 취소로 남긴다.
+- 다중 로봇 교통과 장비 구역 잠금은 후속 단계다. PoC 6의 방식 A와 잠긴 구역의 경로 중간 통과 회귀 요구사항을 유지한다.
+
+## PoC 1 실제 검증
+
+- 2026-12-12, Phase 2에서 준비한 Ubuntu 24.04/Jazzy 컨테이너의 RMF Fleet Adapter Python 2.7.2와 Traffic 3.3.3. Docker 네트워크 격리, Fast DDS, 도메인 141, LOCALHOST, wall time. 협동3 Fake 서버와 인터페이스는 기준 SHA를 복제한 별도 빌드를 읽기 전용으로 사용했다.
+- 성공은 실제 Schedule participant robot1, 초기 map pose 및 fake SOC 100%, 지정 작업 수락, 실제 ROS Action UUID, 3.000m 이동, Action SUCCEEDED, RMF completed까지 확인했다.
+- 취소는 RMF cancel 접수와 Stop callback, Action CANCELED, Fake pose 정지를 검증했다. timeout과 stale pose도 Action CANCELED 및 pose 정지를 확인했다. stale 중 새 직접 요청은 Uncommissioned로 거절됐고, 종결과 새 pose가 확인된 뒤 direct 요청 허용 상태로 복귀했다.
+- 이동 실패는 Fake MoveTo의 ABORTED 및 success=False를 확인했다. 어댑터는 오류 원인을 기록하고 RMF 작업을 취소하므로 RMF 최종 상태는 canceled다.
+- 최종 E2E 5개 사례는 매번 프로세스 3개 정상 종료 및 다음 사례 재실행을 확인했다. 별도 단위 테스트 4개는 중복 Activity, 늦은 goal 수락 취소, 이전 goal 결과 무시, 수락 전 Stop 슬롯 보유를 검사한다.
+- PoC 1의 첫 시험에서 상태 수집기의 ASGI 자동 인식이 실패했다. ASGI3 명시 이후 최종 다섯 사례에서 실제 상태 이벤트를 수신했다. 가속 제어, 실제 Nav2 정지, Isaac 좌표 정합, 다중 로봇 조율 및 PR #19 장비 통과는 아직 검증 범위 밖이다.
+- [최종 콘솔](../evidence/poc1/console.log) · [stale 로그](../evidence/poc1/stale.launch.log) · [단위 테스트 로그](../evidence/poc1/unit.log)

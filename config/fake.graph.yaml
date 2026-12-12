@@ -1,0 +1,10 @@
+building_name: repair_fake
+doors: {}
+levels:
+  L1:
+    vertices:
+      - [-15.5, -7.7, {name: charge_A, is_charger: true}]
+      - [-12.5, -7.7, {name: test_goal}]
+    lanes:
+      - [0, 1, {}]
+      - [1, 0, {}]

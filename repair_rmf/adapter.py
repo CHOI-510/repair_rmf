@@ -1,0 +1,336 @@
+import math
+import queue
+import time
+from dataclasses import dataclass
+from datetime import timedelta
+
+import numpy as np
+import rclpy
+import rmf_adapter
+from action_msgs.msg import GoalStatus
+from geometry_msgs.msg import PoseWithCovarianceStamped
+from rclpy.action import ActionClient
+from rclpy.node import Node
+from rclpy.signals import SignalHandlerOptions
+from repair_interfaces.action import MoveTo
+
+EFC = rmf_adapter.easy_full_control
+ROBOT = 'robot1'
+LEVEL = 'L1'
+POSE_TOLERANCE_M = 0.12
+YAW_TOLERANCE_RAD = 0.12
+
+
+@dataclass
+class Motion:
+    execution: object
+    task_id: str
+    target: tuple
+    expires: float
+    handle: object = None
+    result: object = None
+    stopping: bool = False
+
+
+class FakeFleet(Node):
+    """One fake robot. The ROS executor owns all mutable action state."""
+
+    def __init__(self):
+        super().__init__('repair_rmf_bridge')
+        self.inbox = queue.SimpleQueue()
+        self.motion = None
+        self.update_handle = None
+        self.pose = None
+        self.pose_received = -math.inf
+        self.last_stamp_ns = -1
+        self.available = False
+        self.shutting_down = False
+        self.graph_file = self.declare_parameter('graph_file', '').value
+        self.fleet_file = self.declare_parameter('fleet_file', '').value
+        self.server_uri = self.declare_parameter('server_uri', '').value or None
+        self.soc = float(self.declare_parameter('fake_battery_soc', 1.0).value)
+        self.pose_timeout = float(self.declare_parameter('pose_timeout_sec', 1.0).value)
+        self.goal_timeout = float(self.declare_parameter('goal_timeout_sec', 12.0).value)
+        if self.get_parameter('use_sim_time').value:
+            raise ValueError('PoC 1 uses wall time for the fake server and RMF')
+        if not 0.0 < self.soc <= 1.0 or not all(
+            math.isfinite(value) and value > 0.0
+            for value in (self.pose_timeout, self.goal_timeout)
+        ):
+            raise ValueError('Invalid fake battery or timeout configuration')
+        config = EFC.FleetConfiguration.from_config_files(
+            self.fleet_file, self.graph_file, self.server_uri
+        )
+        if config is None:
+            raise RuntimeError('Unable to load fleet configuration and graph')
+        self.robot_config = config.get_known_robot_configuration(ROBOT)
+        if self.robot_config is None:
+            raise RuntimeError(f'{ROBOT} missing from fleet configuration')
+        self.adapter = rmf_adapter.Adapter.make(
+            'repair_fleet_adapter', wait_time=timedelta(seconds=15)
+        )
+        if self.adapter is None:
+            raise RuntimeError('RMF traffic schedule unavailable')
+        self.adapter.start()
+        self.fleet = self.adapter.add_easy_fleet(config)
+        if self.fleet is None:
+            self.adapter.stop()
+            raise RuntimeError('RMF rejected the fleet configuration')
+        self.action = ActionClient(self, MoveTo, f'/{ROBOT}/move_to')
+        self.create_subscription(
+            PoseWithCovarianceStamped, f'/{ROBOT}/amcl_pose', self.on_pose, 10
+        )
+        self.create_timer(0.1, self.tick)
+
+    def on_pose(self, msg):
+        stamp_ns = msg.header.stamp.sec * 1_000_000_000 + msg.header.stamp.nanosec
+        age = (self.get_clock().now().nanoseconds - stamp_ns) / 1e9
+        p = msg.pose.pose.position
+        q = msg.pose.pose.orientation
+        values = (p.x, p.y, q.x, q.y, q.z, q.w)
+        if (
+            msg.header.frame_id != 'map'
+            or stamp_ns <= self.last_stamp_ns
+            or not -0.2 <= age <= self.pose_timeout
+            or not all(math.isfinite(value) for value in values)
+            or abs(math.hypot(q.x, q.y, q.z, q.w) - 1.0) > 0.02
+        ):
+            return
+        yaw = math.atan2(
+            2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z)
+        )
+        self.last_stamp_ns = stamp_ns
+        self.pose_received = time.monotonic()
+        self.pose = (p.x, p.y, yaw)
+
+    def tick(self):
+        now = time.monotonic()
+        ready = (
+            not self.shutting_down
+            and now - self.pose_received <= self.pose_timeout
+            and self.action.server_is_ready()
+        )
+        fresh = self.pose is not None and now - self.pose_received <= self.pose_timeout
+        state = EFC.RobotState(LEVEL, np.array(self.pose), self.soc) if fresh else None
+        if self.update_handle is None:
+            if not ready:
+                return
+            callbacks = EFC.RobotCallbacks(
+                lambda destination, execution: self.inbox.put(
+                    ('navigate', destination, execution)
+                ),
+                lambda activity: self.inbox.put(('stop', activity, None)),
+                lambda category, _description, execution: self.inbox.put(
+                    ('unsupported', category, execution)
+                ),
+            )
+            self.update_handle = self.fleet.add_robot(
+                ROBOT, state, self.robot_config, callbacks
+            )
+            if self.update_handle is None:
+                self.get_logger().error('Robot enrollment rejected')
+                return
+            self.get_logger().info(f'REGISTERED {ROBOT} pose={self.pose} soc={self.soc:.2f}')
+        if self.motion and not self.motion.stopping:
+            if not ready:
+                self.fail(self.motion, 'stale_pose' if not fresh else 'action_unavailable')
+            elif now >= self.motion.expires:
+                self.fail(self.motion, 'goal_timeout')
+        accepting = ready and not (self.motion and self.motion.stopping)
+        if accepting != self.available:
+            self.set_available(accepting)
+        # Handles received from RMF threads are consumed only by this executor.
+        while not self.inbox.empty():
+            kind, data, execution = self.inbox.get_nowait()
+            if kind == 'navigate':
+                self.navigate(data, execution)
+            elif kind == 'stop':
+                if self.motion and self.motion.execution.identifier.is_same(data):
+                    self.stop_motion(self.motion, 'rmf_stop')
+            else:
+                self.get_logger().error(f'Unsupported custom action: {data}')
+                self.cancel_task(self.update_handle.more().current_task_id(), 'unsupported_action')
+        motion = self.motion
+        if motion and motion.result and not motion.stopping and fresh:
+            x, y, yaw = self.pose
+            goal_x, goal_y, goal_yaw = motion.target
+            if (
+                math.hypot(x - goal_x, y - goal_y) <= POSE_TOLERANCE_M
+                and abs(math.remainder(yaw - goal_yaw, 2 * math.pi)) <= YAW_TOLERANCE_RAD
+                and motion.execution.okay()
+            ):
+                self.update_handle.update(state, motion.execution.identifier)
+                self.motion = None
+                motion.execution.finished()
+                self.get_logger().info(f'MOVE_COMPLETE task={motion.task_id} pose={self.pose}')
+        if state is not None:
+            activity = self.motion.execution.identifier if self.motion and not self.motion.stopping else None
+            self.update_handle.update(state, activity)
+
+    def set_available(self, available):
+        self.available = available
+        commission = self.update_handle.more().commission()
+        commission.accept_dispatched_tasks = False
+        commission.accept_direct_tasks = available
+        commission.perform_idle_behavior = False
+        self.update_handle.more().set_commission(commission)
+        self.get_logger().info(f'DIRECT_TASKS {"enabled" if available else "disabled"}')
+
+    def navigate(self, destination, execution):
+        if not execution.okay():
+            return
+        task_id = self.update_handle.more().current_task_id()
+        if self.motion:
+            if not self.motion.execution.identifier.is_same(execution.identifier):
+                previous = self.motion
+                self.fail(previous, 'overlapping_activity')
+                if task_id != previous.task_id:
+                    self.cancel_task(task_id, 'overlapping_activity')
+            return
+        target = tuple(float(value) for value in destination.position)
+        if (
+            not self.available
+            or destination.map != LEVEL
+            or destination.dock is not None
+            or destination.speed_limit is not None
+            or len(target) != 3
+            or not all(map(math.isfinite, target))
+        ):
+            self.cancel_task(task_id, 'invalid_or_unavailable_destination')
+            return
+        motion = Motion(execution, task_id, target, time.monotonic() + self.goal_timeout)
+        self.motion = motion
+        goal = MoveTo.Goal(x=target[0], y=target[1], yaw=target[2])
+        try:
+            future = self.action.send_goal_async(goal)
+        except Exception as error:
+            self.motion = None
+            self.cancel_task(task_id, 'goal_send_error')
+            self.get_logger().error(str(error))
+            return
+        self.get_logger().info(f'NAVIGATE task={task_id} target={target}')
+        future.add_done_callback(lambda response: self.on_goal(motion, response))
+
+    def on_goal(self, motion, future):
+        try:
+            handle = future.result()
+        except Exception as error:
+            self.get_logger().error(f'Goal acceptance is unknown: {error}')
+            # No handle is available to cancel. Keep the slot quarantined.
+            self.fail(motion, 'goal_acceptance_unknown')
+            return
+        if not handle.accepted:
+            if not motion.stopping:
+                self.fail(motion, 'goal_rejected')
+            if self.motion is motion:
+                self.motion = None
+            return
+        motion.handle = handle
+        self.get_logger().info(f'GOAL_ACCEPTED task={motion.task_id} uuid={bytes(handle.goal_id.uuid).hex()}')
+        handle.get_result_async().add_done_callback(lambda result: self.on_result(motion, result))
+        if motion.stopping or self.motion is not motion:
+            self.request_action_cancel(motion)
+
+    def on_result(self, motion, future):
+        if self.motion is not motion:
+            return
+        try:
+            response = future.result()
+        except Exception as error:
+            self.get_logger().error(f'Goal terminal state is unknown: {error}')
+            self.fail(motion, 'goal_result_unknown')
+            return
+        self.get_logger().info(
+            f'ACTION_RESULT task={motion.task_id} status={response.status} success={response.result.success}'
+        )
+        if motion.stopping:
+            self.motion = None
+        elif response.status == GoalStatus.STATUS_SUCCEEDED and response.result.success:
+            motion.result = True
+        elif response.status in (
+            GoalStatus.STATUS_SUCCEEDED, GoalStatus.STATUS_CANCELED, GoalStatus.STATUS_ABORTED
+        ):
+            self.fail(motion, 'move_to_failed')
+            self.motion = None
+        else:
+            self.fail(motion, 'unknown_action_status')
+
+    def request_action_cancel(self, motion):
+        try:
+            motion.handle.cancel_goal_async().add_done_callback(self.on_cancel_response)
+        except Exception as error:
+            self.get_logger().error(f'Action cancel request failed: {error}')
+
+    def on_cancel_response(self, future):
+        try:
+            response = future.result()
+            self.get_logger().info(
+                f'ACTION_CANCEL_ACK accepted={bool(response.goals_canceling)}'
+            )
+        except Exception as error:
+            self.get_logger().error(f'Action cancel acknowledgment unavailable: {error}')
+
+    def stop_motion(self, motion, reason):
+        if motion.stopping:
+            return
+        motion.stopping = True
+        self.set_available(False)
+        self.get_logger().warning(f'STOP reason={reason} task={motion.task_id}')
+        if motion.result:
+            self.motion = None  # Action terminal was already observed.
+        elif motion.handle is not None:
+            self.request_action_cancel(motion)
+
+    def fail(self, motion, reason):
+        if self.motion is motion and not motion.stopping:
+            self.stop_motion(motion, reason)
+            self.cancel_task(motion.task_id, reason)
+
+    def cancel_task(self, task_id, reason):
+        if not task_id:
+            self.get_logger().error(f'No RMF task ID for {reason}')
+            return
+        self.update_handle.more().cancel_task(
+            task_id, [reason],
+            lambda accepted: self.get_logger().info(
+                f'RMF_CANCEL task={task_id} reason={reason} accepted={accepted}'
+            )
+        )
+
+
+def main():
+    import signal
+    shutdown = False
+
+    def request_shutdown(_signum, _frame):
+        nonlocal shutdown
+        shutdown = True
+
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+    rmf_adapter.init_rclcpp()
+    signal.signal(signal.SIGINT, request_shutdown)
+    signal.signal(signal.SIGTERM, request_shutdown)
+    executor = rclpy.executors.SingleThreadedExecutor()
+    node = None
+    try:
+        node = FakeFleet()
+        executor.add_node(node)
+        while not shutdown and rclpy.ok():
+            executor.spin_once(timeout_sec=0.2)
+    finally:
+        if node is not None:
+            node.shutting_down = True
+            if node.motion:
+                node.fail(node.motion, 'shutdown')
+                until = time.monotonic() + 3
+                while node.motion and time.monotonic() < until and rclpy.ok():
+                    executor.spin_once(timeout_sec=0.1)
+            node.adapter.stop()
+            executor.remove_node(node)
+            node.destroy_node()
+        executor.shutdown()
+        rclpy.try_shutdown()
+
+
+if __name__ == '__main__':
+    main()

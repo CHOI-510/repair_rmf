@@ -48,7 +48,7 @@ git clone -b feat-26-rmf-level1 https://github.com/CHOI-510/rokey10_b2_3rd_proje
 ./src/repair_rmf/scripts/verify_control_backend.sh "$PWD/coop" "$PWD/runtime/e2e"   # 이미지 없으면 docker/Dockerfile 로 빌드
 ~~~
 
-성공 기준: console.log 에 fsm · rmf 각각 PASS 4줄 (charge_B, charge_A, estop, resume). RMF apt 버전은 고정할 수 없으므로 docker/Dockerfile 주석의 버전과 비교한다.
+성공 기준: console.log 에 fsm · rmf 각각 PASS 4줄 (charge_B, charge_A, estop, resume). 2026-12-12 검증 PC 에서 docker/Dockerfile 로 새로 빌드한 이미지(repair-rmf:jazzy)로도 같은 8줄이 PASS 했다(다른 노트북에서는 아직 실행 안 함). RMF apt 버전은 고정할 수 없으므로 docker/Dockerfile 주석의 버전과 비교한다.
 
 ## PoC 2 재개 지점
 

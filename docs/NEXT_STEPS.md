@@ -92,3 +92,8 @@ PoC 3 첫 관측 때 할 일: TF_POSE 전환 로그의 tf_stamp · sim_now · ag
 ### 내일 Isaac
 
 [INTEGRATION_PLAN 5절](INTEGRATION_PLAN.md). preflight PASS 전에는 observe_only 를 끄지 않는다.
+
+## 태그 rmf-l1-stable-20261212 의 정확한 SHA
+
+- repair_rmf: 3a42bcb1bfff41bf010a858bbf95ed783ca17262
+- 협동3: 5a536899443a129df97344d06e6197abee050447

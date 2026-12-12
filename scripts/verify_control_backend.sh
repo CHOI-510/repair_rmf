@@ -13,4 +13,7 @@ colcon --log-base /tmp/log build --base-paths /coop /rmf --build-base /tmp/build
 source /tmp/install/setup.bash
 source /rmf/scripts/env_poc.sh
 for backend in fsm rmf; do python3 -u /rmf/tests/control_backend_e2e.py $backend /out/$backend; done
+if [ -f /coop/repair_database/repair_database/request_ledger.py ]; then
+  python3 -u /rmf/tests/control_restart_e2e.py /out/restart
+fi
 ' 2>&1 | tee "$out/console.log"

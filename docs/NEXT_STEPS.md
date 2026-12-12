@@ -105,3 +105,11 @@ PoC 1과 sim-time TF의 Fake 이동·종결 및 장애 복구를 확인했다. �
 브랜치 단독 관측 CLI와 일부 Fake 노드의 정상 종료에 제한이 있어 종합
 PARTIAL이다. 실제 주행은 두 번째 실측점과 경로 검토가 남아 BLOCKED다.
 [보고서](../DESKTOP_L1_REPORT.md)에 SHA와 로컬 증거를 기록했다.
+
+## L1 Observer 및 GPU preflight 후속
+
+소스와 설치 경로에서 같은 TF 모듈을 사용하도록 Observer를 패키지에
+포함했다. 두 charge waypoint 실측 근거, shop 지도, graph 및 로봇 준비도
+중 하나라도 누락되면 새 preflight가 BLOCKED를 반환한다. 실제 charge_B
+실측 전에는 관측 전용을 유지한다.
+[검증 결과](../L1_PREFLIGHT_REPORT.md)와 [GPU 인계](../GPU_HANDOFF.md).

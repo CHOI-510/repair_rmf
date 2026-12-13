@@ -59,3 +59,19 @@ PoC 3 첫 관측 때 할 일: TF_POSE 전환 로그의 tf_stamp · sim_now · ag
 ## A02 · L2 Traffic · 2026-12-13
 
 본체 Adapter + 실제 Jazzy Schedule + CPU/TimedFake에서 L2 E2E 8개, 기존 PoC 1 E2E 5개, 단위 31개 PASS. 양방향 병목에서 양쪽 itinerary revision 승인, 양보 로봇의 정지 대기·재개, 최소 간격 2.278 m, 두 RMF 작업 완료를 검증했다. 이동 중 재협상, 승인·Action 종결 지연 및 Lane Closure도 포함했다. 관제 인터락 결합과 실측 graph 검증이 통합 선행 조건이다. [A02 결과 및 재현](../REPORT.md)
+
+## A02 · 협동3 예약 및 재시작 검증 · 2026-12-13
+
+협동3 A01의 `6fdbeda302981981e42e6bb790f99a25b081368c`를 Git archive로 추출하여 재현했다. Jazzy CPU 이미지, Docker `--network none`, DDS domain 141, LOCALHOST를 사용했다. 원본 A01과 `repair_interfaces`는 수정하지 않았다.
+
+- 관제의 구역 잠금 스냅샷은 `{구역: 장비}` 객체다. 기존 Adapter는 목록만 받아 관제 재시작으로 복원된 잠금을 거부했다. Adapter에서 두 형식을 받아 lane 집합을 계산하고, 잘못된 소유자 값은 기존 lane 상태를 보존한다.
+- `control_backend.launch.py`에 선택적 `ownership_db`와 `zone_lanes_file`을 연결했다. `ownership_db` 사용 시 Adapter는 관제 SQLite를 읽기 전용으로 조회한다. Adapter 기동 이후 제출된 미해제 예약, 대상 로봇, Jazzy Direct booking ID가 일치해야 MoveTo를 만들 수 있다. 이전 세션의 열린 예약은 관제 복구에 남긴다. 두 인자는 기본값이 비어 있다.
+- 협동3 CPU 157건, D7/D11 13건, 본체 단위 26건 및 L2 단위 8건 PASS. D7은 정지가 확인되지 않은 robot1이 transit 권한을 유지하고 별도 lane의 robot2도 출발할 수 없음을 확인했다. 장비 명령·동선 잠금 복원과 DB 커밋 전 권한 유지도 포함했다.
+- 실제 Schedule/Adapter의 strict 두 로봇 병목 fixture와 협동3 관제의 단일 transit 검증은 별도 실행이다. 협동3 관제에서 strict 두 로봇 동시 주행을 검증하려면 관제의 동시 transit 허용 계약과 그 계약을 검증할 graph가 필요하다.
+- Jazzy 패키지 합동 빌드 12개와 최종 Adapter 패키지 재빌드 PASS. PoC 1 실제 Schedule/CPU Fake 5건 및 strict L2 8건 PASS. 양방향 병목 최소 관측 간격 2.279 m, 이동 중 lane closure 3.061 m. 두 작업의 RMF 종결, Action 종결·pose 및 정상 프로세스 종료를 관측했다.
+- 협동3 D10 Fake와 실제 Dispatcher를 연결한 11개 시나리오의 SQLite 결과를 확인했다. 장비 무응답 시 `forklift_area` 잠금이 남았다. 두 방향의 오배정 실행은 거절됐다. 실행 중 장비 offline 전환 및 관제 backend의 무중단 전환은 기존 fixture에서 지원되지 않는다.
+- 재시작 시험 초기 실패는 정지 확인 직후의 원장 조회 경쟁, 구역 스냅샷 형식 불일치, 비동기 Summon 접수의 의미 해석, 그리고 테스트의 `ros2 run` 프로세스 종료 처리 순이었다. Summon 접수 이후의 새 원장 행·Action·pose로 실행 차단을 판정한다. 관제 실행 파일에 직접 SIGINT를 보내고 launch 부모가 자식 종료를 관리하게 했다.
+- 최종 설치본에서 관제만 재시작했을 때 기존 RMF booking은 `canceled`, SQLite 예약은 정지 확인 뒤 `stopped`로 해제됐다. 관제와 Schedule·Adapter·relay를 함께 재시작했을 때 기존 RMF booking은 관측되지 않았고, Fake Action UUID `0dd84adcd8504ee6be413ed1105e8bfd`는 CANCELED, pose는 `(-14.825, -7.7)`에서 22초간 정지였다. 미확정 booking은 열린 상태였으며 새 원장 행·MoveTo가 없었다. 테스트 DB에 주입한 장비 잠금은 재시작한 관제를 통해 lane 1에 적용됐다. 테스트용 수동 해제 후 lane이 열리고 새 요청은 `(-12.5, -7.7)`에서 완료됐다.
+- 해제한 wire ID 재송신과 원장 밖 Direct ID는 관제를 종료한 뒤에도 Adapter에서 취소됐다. 두 경우 모두 추가 MoveTo와 pose 변화가 없었다. 현재 세션의 열린 ID를 복제해 다른 본문을 전송하는 경우, Schedule만 단독 재시작하는 경우, 운영 장비 및 실측 graph는 검증하지 않았다.
+- 원본은 로컬 [재시작 관측](../evidence/a02-resume.3uCZ9V1M/restart-packaged/recovery_observation.json), [최종 콘솔](../evidence/a02-resume.3uCZ9V1M/live-packaged.log), [보존 폴더](../evidence/a02-resume.3uCZ9V1M/portable/)에 있다.
+- 최종 패키지로 협동3 FSM 및 RMF 소환, 복귀, E-stop 정지와 재개를 다시 실행했다. 두 경로 모두 최종 pose와 Action 상태를 확인했고 RMF 경로는 completed 3건·canceled 1건이었다. 두 테스트의 정상 종료도 확인했다.

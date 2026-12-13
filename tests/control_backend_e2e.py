@@ -11,6 +11,7 @@ from pathlib import Path
 
 import rclpy
 from action_msgs.msg import GoalStatusArray
+from ament_index_python.packages import get_package_prefix
 from geometry_msgs.msg import PoseWithCovarianceStamped
 from rcl_interfaces.srv import SetParameters
 from rclpy.parameter import Parameter
@@ -97,7 +98,8 @@ try:
     if backend == 'rmf':
         launch('rmf', 'ros2', 'launch', 'repair_rmf', 'control_backend.launch.py')
         wait(lambda: 'DIRECT_TASKS enabled' in (out / 'rmf.log').read_text(), 'RMF enrollment')
-    launch('control', 'ros2', 'run', 'repair_control', 'control_node', '--ros-args',
+    executable = Path(get_package_prefix('repair_control')) / 'lib/repair_control/control_node'
+    launch('control', str(executable), '--ros-args',
            '-p', f'move_backend:={backend}', '-p', 'robots:=robot1',
            '-p', 'rmf_waypoints:=charge_B:test_goal', '-p', f'db_path:={out}/control.db')
     wait(lambda: seen['pose'] and seen['robot'] and summon.service_is_ready(), 'control ready')
@@ -129,11 +131,17 @@ try:
 finally:
     for p in reversed(procs):
         if p.poll() is None:
-            os.killpg(p.pid, signal.SIGINT)
+            p.send_signal(signal.SIGINT)
     for p in procs:
         try:
             p.wait(timeout=20)
         except subprocess.TimeoutExpired:
             os.killpg(p.pid, signal.SIGKILL)
+            p.wait(timeout=10)
     node.destroy_node()
     rclpy.try_shutdown()
+
+assert all(p.returncode == 0 for p in procs), [p.returncode for p in procs]
+assert sum(path.read_text().count('process has finished cleanly')
+           for path in out.glob('*.log')) == (5 if backend == 'rmf' else 2)
+print(f'PASS {backend} shutdown', flush=True)

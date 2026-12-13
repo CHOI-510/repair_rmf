@@ -51,3 +51,28 @@ git -C ../repair_rmf-a02-patch apply "$save/a02-from-base.patch"
 ## 다음 재개 작업
 
 통합 담당자에게 `a02.bundle`과 [검증 보고서](REPORT.md)를 전달한다. 먼저 기존 FSM 기본값과 협동3 예약·구역 잠금·D7 경계를 유지한 채 관제 포함 CPU/Fake E2E를 재현한다. Strict 동시 주행을 검토할 때는 승인 itinerary를 소비하는 백엔드와 실측 graph가 필요하다.
+
+## A02 후속 세션 · 협동3 예약 계약
+
+재개 기준은 `b5cb25b`, 협동3 읽기 전용 검증 기준은 `6fdbeda302981981e42e6bb790f99a25b081368c`다. 재개 세션의 별도 번들과 패치는 `evidence/a02-resume.3uCZ9V1M/portable`에 있다. 기존 `evidence/a02-20261213`은 이 문서 앞부분에 기록한 이전 세션의 보존본이다. 후속 번들과 SHA-256 체크섬을 사용하면 새 HEAD를 복원할 수 있다. `a02-from-b5cb25b.patch`는 후속 변경분, `a02-from-base.patch`는 최초 `564c440` 기준 전체 패치다.
+
+협동3 회귀 및 RMF 결과는 [NEXT_STEPS](docs/NEXT_STEPS.md)를 참조한다. 다음 명령은 A01 고정 커밋을 별도 디렉터리로 복제하고 실제 Jazzy Schedule 및 CPU Fake로 권한 복구를 재현한다.
+
+```bash
+out=$(mktemp -d /tmp/a02-control.XXXXXXXX)
+mkdir "$out/coop"
+git -C ../A01 archive 6fdbeda302981981e42e6bb790f99a25b081368c | tar -x -C "$out/coop"
+docker run --rm --network none --user "$(id -u):$(id -g)" \
+  -e HOME=/tmp -e ROS_HOME=/tmp/a02-ros -e PYTHONDONTWRITEBYTECODE=1 \
+  -v "$out:/out" -v "$PWD:/rmf:ro" --entrypoint bash repair-rmf:jazzy -c '
+    set -eo pipefail
+    source /opt/ros/jazzy/setup.bash
+    cd /out
+    colcon --log-base /out/log build --base-paths /out/coop /rmf \
+      --build-base /out/build --install-base /out/install --packages-up-to repair_bringup repair_rmf
+    source /out/install/setup.bash
+    source /rmf/scripts/env_poc.sh
+    unset FASTRTPS_DEFAULT_PROFILES_FILE
+    python3 -u /rmf/tests/control_restart_e2e.py /out/restart
+  ' 2>&1 | tee "$out/console.log"
+```

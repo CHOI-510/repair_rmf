@@ -6,6 +6,8 @@
     "booking": "repair-control-fixture",
     "robot": "robot1",
     "goal_uuid": "00000000000000000000000000000071",
+    "issued_ros_ns": 122000000000,
+    "start_by_ros_ns": 123000000000,
     "participant": 0,
     "plan": 12,
     "set_revision": 17,

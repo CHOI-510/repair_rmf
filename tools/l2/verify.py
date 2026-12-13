@@ -40,7 +40,7 @@ BIDIRECTIONAL_STARTS = {'robot1': [-6.0, -2.0, 0.0], 'robot2': [6.0, -2.0, math.
 
 MOVING_SCENARIOS = {'moving-replan', 'moving-ack-delay', 'moving-terminal-hold', 'moving-lane-close',
                     'moving-cancel', 'moving-offline', 'moving-reject', 'moving-clock-pause',
-                    'moving-schedule-restart'}
+                    'moving-schedule-restart', 'moving-path-deviation'}
 PAIR_SCENARIOS = MOVING_SCENARIOS | {'bidirectional'}
 
 
@@ -58,7 +58,7 @@ def publish_clock(node, pause, done):
         publisher.publish(message)
 
 
-def launch(uri, moving_variant, sim_tf, command_v1=False):
+def launch(uri, moving_variant, sim_tf, command_v1=False, v8_ledger=False):
     service = LaunchService(argv=[])
     service.include_launch_description(LaunchDescription([
         Node(package='rmf_traffic_ros2', executable='rmf_traffic_schedule',
@@ -76,6 +76,7 @@ def launch(uri, moving_variant, sim_tf, command_v1=False):
         ExecuteProcess(cmd=[sys.executable, '-u', str(HERE / 'fixture.py'), uri,
                             *(['--sim-tf'] if sim_tf else []),
                             *(['--command-v1'] if command_v1 else []),
+                            *(['--v8-ledger'] if v8_ledger else []),
                             *(['--moving-replan', '--' + moving_variant] if moving_variant else [])]),
     ]))
     return service.run()
@@ -171,6 +172,8 @@ def verify(probe, logfile, scenario, observations, clock_pause=None):
             return verify_clock_pause(probe, logfile, poses, participants, clock_pause)
         if scenario == 'moving-schedule-restart':
             return verify_schedule_restart(probe, logfile, poses, participants)
+        if scenario == 'moving-path-deviation':
+            return verify_path_deviation(probe, logfile, participants)
         events = observations['negotiation']
         previous = {row['conflict_version'] for row in events}
         observations['trigger'] = dict(wall_ns=time.time_ns(), poses=dict(poses),
@@ -354,6 +357,25 @@ def verify_moving_rejection(probe, logfile, observations, participants, poses, n
                 cleanup_terminals={name: probe.terminal(f'bidirectional-{name}')['status'] for name in participants},
                 verdict='PASS')
 
+
+
+def verify_path_deviation(probe, logfile, participants):
+    robot = 'robot2'
+    task = f'bidirectional-{robot}'
+    client = probe.node.create_client(SetBool, f'/{robot}/qa_deviate_itinerary')
+    assert client.wait_for_service(timeout_sec=3)
+    future = client.call_async(SetBool.Request(data=True))
+    probe.wait(future.done, 'force off-path Fake pose')
+    assert future.result().success
+    probe.wait(lambda: f'STOP reason=itinerary_path_deviation task={task}' in logfile.read_text(),
+               'Adapter path deviation stop', timeout=5)
+    probe.wait(lambda: f'ACTION_RESULT task={task} status=5' in logfile.read_text(),
+               'deviating Action canceled')
+    assert probe.wait(lambda: probe.terminal(task), 'deviating RMF task canceled')['status'] == 'canceled'
+    assert logfile.read_text().count(f'GOAL_ACCEPTED task={task}') == 1
+    cleanup_moving_tasks(probe, participants)
+    return dict(data_kind='actual', scenario_id='moving-path-deviation', verdict='PASS',
+                participants=participants, new_move_to_goals=0)
 
 
 def verify_schedule_restart(probe, logfile, poses, participants):
@@ -554,6 +576,7 @@ def main():
     parser.add_argument('--evidence', type=Path, required=True)
     parser.add_argument('--sim-tf', action='store_true')
     parser.add_argument('--command-v1', action='store_true')
+    parser.add_argument('--v8-ledger', action='store_true')
     args = parser.parse_args()
     domain = '165' if args.sim_tf else '141'
     if (os.environ.get('ROS_DOMAIN_ID'), os.environ.get('ROS_AUTOMATIC_DISCOVERY_RANGE')) != (domain, 'LOCALHOST'):
@@ -562,6 +585,10 @@ def main():
         parser.error('moving-clock-pause requires --sim-tf')
     if args.command_v1 and not args.sim_tf:
         parser.error('--command-v1 requires --sim-tf')
+    if args.scenario == 'moving-path-deviation' and not args.command_v1:
+        parser.error('moving-path-deviation requires --command-v1')
+    if args.v8_ledger and not args.command_v1:
+        parser.error('--v8-ledger requires --command-v1')
     args.evidence.mkdir(parents=True, exist_ok=True)
     log = args.evidence / 'launch.log'
     rclpy.init()
@@ -594,7 +621,8 @@ def main():
         with log.open('x') as stream:
             process = subprocess.Popen([sys.executable, '-u', __file__, '--launch', uri,
                                         args.scenario, *(['--sim-tf'] if args.sim_tf else []),
-                                        *(['--command-v1'] if args.command_v1 else [])],
+                                        *(['--command-v1'] if args.command_v1 else []),
+                                        *(['--v8-ledger'] if args.v8_ledger else [])],
                                        cwd=args.evidence,
                                        stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
             observations = {'negotiation': [], 'itinerary': [], 'pose': {'robot1': [], 'robot2': []}}
@@ -619,7 +647,7 @@ def main():
     elif args.scenario in MOVING_SCENARIOS:
         result['run_id'] = args.evidence.name
         if args.scenario in {'moving-cancel', 'moving-offline', 'moving-reject',
-                             'moving-clock-pause', 'moving-schedule-restart'}:
+                             'moving-clock-pause', 'moving-schedule-restart', 'moving-path-deviation'}:
             result.update(clean_process_exits=4,
                           minimum_separation_m=observations['min_sampled_separation_m'],
                           graph_sha256=hashlib.sha256((HERE / 'config/bidirectional.yaml').read_bytes()).hexdigest(),
@@ -640,5 +668,6 @@ if __name__ == '__main__':
     if sys.argv[1:2] == ['--launch']:
         scenario = sys.argv[3]
         raise SystemExit(launch(sys.argv[2], scenario if scenario in MOVING_SCENARIOS else None,
-                                '--sim-tf' in sys.argv[4:], '--command-v1' in sys.argv[4:]))
+                                '--sim-tf' in sys.argv[4:], '--command-v1' in sys.argv[4:],
+                                '--v8-ledger' in sys.argv[4:]))
     main()

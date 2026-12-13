@@ -114,3 +114,19 @@ python3 -u tools/l2/verify.py --sim-tf --scenario moving-cancel --evidence /out/
 python3 -u tools/l2/verify.py --sim-tf --scenario moving-clock-pause --evidence /out/moving-clock-pause
 python3 -u tools/l2/verify.py --sim-tf --scenario moving-schedule-restart --evidence /out/schedule-restart
 ```
+
+## A02 · Nav2 명령 계약 및 DB v8 인계
+
+재개 기준 `9577cee`, A01 기준 `d82af4f`. [Adapter 계약](docs/L2_ITINERARY_CONTRACT.md), [JSON fixture](tools/l2/contracts/nav2-command-v1.json), `tools/l2/contracts/command_fake.py` 및 두 contract 테스트를 A01에서 사용할 수 있다. 통합 후보의 SHA와 bundle·patch·증거는 `evidence/a02-nav2-contract/portable`에 있다. `contract-first`의 이전 스냅샷은 계약 초안의 보존본이다. 최신 인터페이스에는 Action 결합 만료 필드가 포함된다.
+
+v8 원장 실험은 A01 고정 커밋의 `repair_database`를 별도 복사해 PYTHONPATH에 추가하고 domain 165 CPU 컨테이너에서 실행한다.
+
+```bash
+export ROS_DOMAIN_ID=165 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+export ROS_HOME="$(mktemp -d /tmp/a02-nav2-165.XXXXXXXX)"
+export PYTHONPATH="$PWD:$PWD/tools/l2:/path/to/a01-snapshot/repair_database:$PYTHONPATH"
+python3 -m pytest -q tools/l2/contracts/test_command.py tools/l2/contracts/test_v8_permit.py
+python3 -u tools/l2/verify.py --sim-tf --command-v1 --v8-ledger --scenario moving-replan --evidence /out/strict-v8
+```
+
+Nav2 백엔드는 기존 MoveTo 타입의 goal UUID로 v1 명령과 결합해야 한다. `l2_path_tolerance_m` 및 로컬 stop/clock watchdog은 실제 구동 전에 검증한다. DB v8 단일 final-XY permit을 strict 교체에 사용하는 구성은 시작할 수 없다.

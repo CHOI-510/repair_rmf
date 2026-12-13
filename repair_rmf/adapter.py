@@ -1,5 +1,6 @@
 import json
 import math
+import os
 import queue
 import time
 from dataclasses import dataclass
@@ -262,6 +263,15 @@ class RobotUnit:
         ):
             self.cancel_task(task_id, 'invalid_or_unavailable_destination')
             return
+        if getattr(self.node, 'require_move_permit', False):
+            allowed, reason = ownership.consume_move_permit(
+                ledger, task_id, self.name, self.node.ownership_started_at,
+                self.pose, target, self.node.allow_concurrent,
+            )
+            if not allowed:
+                self.get_logger().warning(f'REFUSED task={task_id} robot={self.name} {reason}')
+                self.cancel_task(task_id, reason)
+                return
         motion = Motion(execution, task_id, target, time.monotonic() + self.goal_timeout)
         self.motion = motion
         goal = MoveTo.Goal(x=target[0], y=target[1], yaw=target[2])
@@ -405,6 +415,9 @@ class FleetAdapter(Node):
         ):
             raise ValueError('require_l2_command requires a positive l2_path_tolerance_m')
         self.ownership_db = self.declare_parameter('ownership_db', '').value
+        self.require_move_permit = self.declare_parameter('require_move_permit', False).value
+        if self.require_move_permit and (not self.ownership_db or self.strict_traffic):
+            raise ValueError('require_move_permit requires ownership_db and direct (non-strict) motion')
         self.ownership_started_at = time.time()
         zone_lanes_file = self.declare_parameter('zone_lanes_file', '').value
         names = [n.strip() for n in str(self.declare_parameter('robots', 'robot1').value).split(',') if n.strip()]
@@ -414,6 +427,13 @@ class FleetAdapter(Node):
         self.sim_time = self.get_parameter('use_sim_time').value
         if self.sim_time and self.pose_source != 'tf':
             raise ValueError('use_sim_time requires pose_source:=tf and a shared ROS clock with Schedule')
+        if self.require_move_permit and self.allow_concurrent:
+            if self.pose_source != 'amcl':
+                raise ValueError('partitioned permits require direct Fake AMCL motion')
+            permit_status = self.create_publisher(String, '/repair_rmf/move_permit_adapter', 10)
+            self.create_timer(0.5, lambda: permit_status.publish(
+                String(data=os.path.realpath(self.ownership_db))),
+                clock=Clock(clock_type=ClockType.STEADY_TIME))
         if self.strict_traffic and (len(names) != 2 or not self.allow_concurrent or self.observe_only):
             raise ValueError('strict_traffic requires two robots, allow_concurrent_motion and an itinerary backend')
         if not names or len(set(names)) != len(names):

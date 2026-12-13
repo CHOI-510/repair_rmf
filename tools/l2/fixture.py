@@ -46,6 +46,18 @@ class QATrafficRobot(TrafficRobot):
 def setup(node):
     robots = node.units
     pair_submitted = False
+    ledger = None
+    if node.ownership_db:
+        from repair_database.db import RepairDB
+        from repair_database.request_ledger import RequestLedger
+
+        ledger = RequestLedger(RepairDB(node.ownership_db))
+        assert ledger.db.schema_version == 8
+
+    def accepted(name, task_id, reply):
+        if ledger is not None:
+            ledger.acknowledge(task_id, reply)
+        robots[0].get_logger().info(f'PAIR_RESPONSE {name} success={reply.get("success")}')
 
     def request_pair(_request, response):
         nonlocal pair_submitted
@@ -56,18 +68,26 @@ def setup(node):
         pair_submitted = True
         start = node.get_clock().now().nanoseconds // 1_000_000
         for index, robot in enumerate(robots, 1):
+            task_id = f'bidirectional-{robot.name}'
+            waypoint = f'r{index}_goal'
             request = {
                 'category': 'compose',
                 'description': {'category': 'go_to_place', 'phases': [{'activity': {
                     'category': 'go_to_place',
-                    'description': {'one_of': [{'waypoint': f'r{index}_goal'}]},
+                    'description': {'one_of': [{'waypoint': waypoint}]},
                 }}]},
                 'unix_millis_earliest_start_time': start,
             }
+            if ledger is not None:
+                payload = dict(type='robot_task_request', fleet='repair', robot=robot.name, request=request)
+                assert ledger.register(task_id, payload, 'repair:165', robot.name, waypoint)
+                # Retain stable verifier task IDs while using the real v8 claim and acknowledgement.
+                ledger.db._exec('UPDATE rmf_requests SET wire_request_id=? WHERE request_id=?',
+                                (task_id, task_id))
+                assert ledger.claim(task_id, (6.0 if index == 1 else -6.0, 2.0))
             robot.update_handle.more().submit_direct_request(
-                request, f'bidirectional-{robot.name}',
-                lambda reply, name=robot.name: robots[0].get_logger().info(
-                    f'PAIR_RESPONSE {name} success={reply.get("success")}'),
+                request, task_id,
+                lambda reply, name=robot.name, booking=task_id: accepted(name, booking, reply),
             )
         response.success = True
         return response
@@ -129,6 +149,8 @@ def main():
                      '-p', 'strict_traffic:=true',
                      '-p', 'allow_concurrent_motion:=true',
                      '-p', 'goal_timeout_sec:=30.0',
+                     *(['-p', f'ownership_db:={Path.cwd() / "strict-v8.db"}']
+                       if '--v8-ledger' in scenarios else []),
                      *(['-p', 'require_l2_command:=true', '-p', 'l2_path_tolerance_m:=0.2']
                        if '--command-v1' in scenarios else []),
                      *(['-p', 'use_sim_time:=true', '-p', 'pose_source:=tf']

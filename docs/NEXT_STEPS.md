@@ -85,3 +85,10 @@ PoC 3 첫 관측 때 할 일: TF_POSE 전환 로그의 tf_stamp · sim_now · ag
 - Schedule 단독 SIGKILL·respawn의 최초 검증에서 기존 승인으로 교체 MoveTo가 나갔다. strict Adapter는 Schedule startup UUID 또는 DDS writer가 바뀌거나 사라지면 해당 세션의 승인을 폐기하고 격리한다. 수정 후 실제 Schedule 미러 재동기화, 기존 Action 및 작업 두 건의 취소, 정지 pose 유지와 신규 Direct의 `Uncommissioned`를 확인했다. RMF 미러는 복구되며 strict 구동 재개에는 Adapter 재시작과 기존 Action·관제 원장 상태 확인이 필요하다.
 - 고정 A01 관제와 strict TF Adapter를 `ownership_db`로 연결해 두 로봇을 소환했다. 두 Summon은 접수됐으나 SQLite에는 첫 booking 1건만 열린 상태였다. 관제가 두 번째 booking을 단일 transit에서 보류해 양자 승인과 MoveTo는 발생하지 않았다. 현재 관제 계약을 보존했으며 동시 주행은 관제에서 별도로 승인·검증해야 한다.
 - Schedule 경계 변경 후 영향 범위에서 이동 중 계획 교체를 다시 통과했고, 최종 TF·정지 단위는 clock 역행 격리 포함 15건 PASS다. Schedule spawn과 관제 연결 결과 및 최초 실패는 후속 portable 증거에 있다.
+
+## A02 · A01 Nav2 명령 계약 및 DB v8 · 2026-12-13
+
+- [wire 계약](L2_ITINERARY_CONTRACT.md)과 `tools/l2/contracts/`의 JSON fixture, CPU 소비자, 테스트를 보존했다. 선택적 `l2_command`는 booking·robot·Action UUID·Set/itinerary revision·경로·시각 및 대기를 함께 보낸다. 기존 `l2_itinerary` 타입 및 기본 TimedFake 경로는 유지했다.
+- 실제 Jazzy Schedule, domain 165·LOCALHOST, 전용 ROS_HOME에서 v1 교체, terminal 2.5초 지연, 경로 이탈, /clock 정지, Schedule 재시작을 확인했다. stale terminal, revoked/unbound/만료 UUID, clock reset 격리 및 DB 경계는 관련 단위 검증에 포함했다. 최종 영향 범위 테스트 22건과 Jazzy 빌드가 통과했다.
+- A01 `d82af4f`의 DB v8 원장 API를 사용한 2대 strict/TF CPU 시험에서 두 작업이 완료됐다. Action UUID 10개가 각 booking의 명령과 일치했고 관측 최소 간격은 2.279 m였다. 두 booking의 원장 권한은 유지됐고 one-shot grant는 소비되지 않았다. 이는 관제의 transit 정책까지 연결한 시험과 구분한다. direct 허가 경쟁에서는 두 요청 중 하나만 permit을 소비했고, 중간 경유점과 같은 목적지의 재실행은 거절됐다.
+- 원본 A01 패치의 줄 번호 적용은 구문 오류로 실패했다. 별도 후보에 이식했고 `require_move_permit`와 strict의 동시 설정은 시작 단계에서 명시적으로 거절한다. Nav2 실행기에 대한 실제 추종·정지, 실측 허용 오차 및 A01의 per-segment 실행권은 후속 범위다.

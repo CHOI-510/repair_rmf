@@ -30,6 +30,8 @@ def path_deviation(pose, waypoints):
     """XY distance to the authorized polyline, including zero-length waits."""
     x, y = pose[:2]
     points = [point['pose'][:2] for point in waypoints]
+    if not points or not all(math.isfinite(value) for point in [(x, y), *points] for value in point):
+        return math.inf
     nearest = math.dist((x, y), points[0])
     for (ax, ay), (bx, by) in zip(points, points[1:]):
         dx, dy = bx - ax, by - ay
@@ -156,9 +158,11 @@ class StrictTraffic:
         if self.commands is None:
             return super().send_goal(motion, goal, approved_segment)
         goal_id = uuid4()
+        issued = self.get_clock().now().nanoseconds
         motion.command = dict(approved_segment, version=1, kind='authorize',
                               session=self.session, booking=motion.task_id,
-                              robot=self.name, goal_uuid=goal_id.hex, target=motion.target)
+                              robot=self.name, goal_uuid=goal_id.hex, target=motion.target,
+                              issued_ros_ns=issued, start_by_ros_ns=issued + 1_000_000_000)
         self.commands.publish(String(data=json.dumps(motion.command, allow_nan=False)))
         return self.action.send_goal_async(goal, goal_uuid=UUID(uuid=list(goal_id.bytes)))
 
@@ -246,11 +250,6 @@ class StrictTraffic:
                 f'RMF_PLANNED_RESUME participant={participant.id} plan={plan.plan} ros_ns={now_ros_ns}'
             )
         revision = self.itineraries.set_versions[participant.id]
-        self.get_logger().info(
-            f'APPROVED_MOVE task={move.task_id} plan={plan.plan} set={revision} '
-            f'target={tuple(float(value) for value in destination.xy)}'
-        )
-        self.plans.publish(plan)
         approved_segment = None
         if self.commands is not None:
             approved_segment = dict(
@@ -258,6 +257,14 @@ class StrictTraffic:
                 itinerary_version=plan.itinerary_version, map=destination.map,
                 waypoints=[dict(ros_ns=p.time, pose=list(p.position)) for p in segment],
             )
+            if path_deviation(self.pose, approved_segment['waypoints']) > self.node.l2_path_tolerance:
+                self.cancel_task(move.task_id, 'itinerary_path_deviation')
+                return
+        self.get_logger().info(
+            f'APPROVED_MOVE task={move.task_id} plan={plan.plan} set={revision} '
+            f'target={tuple(float(value) for value in destination.xy)}'
+        )
+        self.plans.publish(plan)
         super().navigate(destination, move.execution, approved_segment=approved_segment)
         if self.motion is not None:
             self.motion_plan = plan.plan

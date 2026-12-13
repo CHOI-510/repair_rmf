@@ -653,7 +653,9 @@ def verify_moving_replan(result, observations, log):
 
 def stop_launch(process):
     if process.poll() is None:
-        os.killpg(process.pid, signal.SIGINT)
+        # Launch forwards shutdown itself. Sending to the whole group races
+        # child executors with a second interrupt from Launch.
+        process.send_signal(signal.SIGINT)
     try:
         status = process.wait(timeout=20)
     except subprocess.TimeoutExpired:

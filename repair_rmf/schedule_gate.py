@@ -97,4 +97,3 @@ class NegotiatedPlans:
             self.latest.get(peer) == conflict and self.approved(peer, set_versions.get(peer))
             for peer in pair
         )
-

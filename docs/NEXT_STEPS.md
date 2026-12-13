@@ -55,3 +55,7 @@ footprint 0.67/0.87, stale 시 fleet state offline, 측위 전 미등록, clock 
 
 PoC 3 첫 관측 때 할 일: TF_POSE 전환 로그의 tf_stamp · sim_now · age · wall_since_clock · wall_since_tf(2026-12-12 17:48 추가, 판정 로직 무변경)를 보고, 정지 상태에서 노드를 새로 붙였다 떼며 재현한다. A 면 TF 를 다 처리한 뒤 판정하도록 구독/판정 순서를 바꾸고, B 면 wall 유예를 정한다. 재현 전에는 이 오탐이 이동 작업을 취소시킬 수 있다고 본다.
 
+
+## A02 · L2 Traffic · 2026-12-13
+
+본체 Adapter + 실제 Jazzy Schedule + CPU/TimedFake에서 L2 E2E 8개, 기존 PoC 1 E2E 5개, 단위 31개 PASS. 양방향 병목에서 양쪽 itinerary revision 승인, 양보 로봇의 정지 대기·재개, 최소 간격 2.278 m, 두 RMF 작업 완료를 검증했다. 이동 중 재협상, 승인·Action 종결 지연 및 Lane Closure도 포함했다. 관제 인터락 결합과 실측 graph 검증이 통합 선행 조건이다. [A02 결과 및 재현](../REPORT.md)

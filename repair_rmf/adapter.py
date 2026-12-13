@@ -1,3 +1,4 @@
+import json
 import math
 import queue
 import time
@@ -7,17 +8,23 @@ from datetime import timedelta
 import numpy as np
 import rclpy
 import rmf_adapter
+import yaml
 from action_msgs.msg import GoalStatus
 from geometry_msgs.msg import PoseWithCovarianceStamped
 from rclpy.action import ActionClient
+from rclpy.logging import get_logger
 from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, QoSProfile
 from rclpy.signals import SignalHandlerOptions
 from repair_interfaces.action import MoveTo
 
+from std_msgs.msg import String
+
 from repair_rmf import tf_pose
+from repair_rmf.traffic import StrictTraffic
+from repair_rmf.zone_lanes import ZoneLanes
 
 EFC = rmf_adapter.easy_full_control
-ROBOT = 'robot1'
 LEVEL = 'L1'
 POSE_TOLERANCE_M = 0.12
 YAW_TOLERANCE_RAD = 0.12
@@ -46,11 +53,11 @@ def tf_detail(state):
             f'wall_since_clock={fmt(now - state.clock_wall)} wall_since_tf={fmt(now - state.advanced)}')
 
 
-class FakeFleet(Node):
-    """One fake robot. The ROS executor owns all mutable action state."""
+class RobotUnit:
+    """One robot's pose, activity and Action ownership. The ROS executor owns all mutable state."""
 
-    def __init__(self):
-        super().__init__('repair_rmf_bridge')
+    def __init__(self, node, name):
+        self.node, self.name = node, name
         self.inbox = queue.SimpleQueue()
         self.motion = None
         self.update_handle = None
@@ -58,54 +65,40 @@ class FakeFleet(Node):
         self.pose_received = -math.inf
         self.last_stamp_ns = -1
         self.available = False
-        self.shutting_down = False
-        self.graph_file = self.declare_parameter('graph_file', '').value
-        self.fleet_file = self.declare_parameter('fleet_file', '').value
-        self.server_uri = self.declare_parameter('server_uri', '').value or None
-        self.soc = float(self.declare_parameter('fake_battery_soc', 1.0).value)
-        self.pose_timeout = float(self.declare_parameter('pose_timeout_sec', 1.0).value)
-        self.goal_timeout = float(self.declare_parameter('goal_timeout_sec', 12.0).value)
-        self.observe_only = bool(self.declare_parameter('observe_only', False).value)
-        source = self.declare_parameter('pose_source', 'amcl').value
-        if source not in ('amcl', 'tf'):
-            raise ValueError(f'pose_source must be amcl or tf: {source}')
-        self.tf = None
         self.observe_applied = False
         self.reported_offline = False
         self.stale_reason = ''
-        if self.get_parameter('use_sim_time').value:
-            raise ValueError('PoC 1 uses wall time for the fake server and RMF')
-        if not 0.0 < self.soc <= 1.0 or not all(
-            math.isfinite(value) and value > 0.0
-            for value in (self.pose_timeout, self.goal_timeout)
-        ):
-            raise ValueError('Invalid fake battery or timeout configuration')
-        config = EFC.FleetConfiguration.from_config_files(
-            self.fleet_file, self.graph_file, self.server_uri
-        )
-        if config is None:
-            raise RuntimeError('Unable to load fleet configuration and graph')
-        self.robot_config = config.get_known_robot_configuration(ROBOT)
+        self.tf = None
+        self.robot_config = node.config.get_known_robot_configuration(name)
         if self.robot_config is None:
-            raise RuntimeError(f'{ROBOT} missing from fleet configuration')
-        self.adapter = rmf_adapter.Adapter.make(
-            'repair_fleet_adapter', wait_time=timedelta(seconds=15)
-        )
-        if self.adapter is None:
-            raise RuntimeError('RMF traffic schedule unavailable')
-        self.adapter.start()
-        self.fleet = self.adapter.add_easy_fleet(config)
-        if self.fleet is None:
-            self.adapter.stop()
-            raise RuntimeError('RMF rejected the fleet configuration')
-        self.action = ActionClient(self, MoveTo, f'/{ROBOT}/move_to')
-        if source == 'tf':
-            self.tf = tf_pose.attach(self, ROBOT)
+            raise RuntimeError(f'{name} missing from fleet configuration')
+        self.action = ActionClient(node, MoveTo, f'/{name}/move_to')
+        if node.pose_source == 'tf':
+            self.tf = tf_pose.attach(node, name)
         else:
-            self.create_subscription(
-                PoseWithCovarianceStamped, f'/{ROBOT}/amcl_pose', self.on_pose, 10
+            node.create_subscription(
+                PoseWithCovarianceStamped, f'/{name}/amcl_pose', self.on_pose, 10
             )
-        self.create_timer(0.1, self.tick)
+
+    # settings and ROS facilities shared by the fleet
+    fleet = property(lambda self: self.node.fleet)
+    soc = property(lambda self: self.node.soc)
+    pose_timeout = property(lambda self: self.node.pose_timeout)
+    goal_timeout = property(lambda self: self.node.goal_timeout)
+    observe_only = property(lambda self: self.node.observe_only)
+    shutting_down = property(lambda self: self.node.shutting_down)
+
+    def get_logger(self):
+        return get_logger(f'{self.node.get_name()}.{self.name}')
+
+    def get_clock(self):
+        return self.node.get_clock()
+
+    def backend_ready(self):
+        return self.action.server_is_ready()
+
+    def other_robot_moving(self):
+        return any(u is not self and u.motion for u in self.node.units)
 
     def on_pose(self, msg):
         stamp_ns = msg.header.stamp.sec * 1_000_000_000 + msg.header.stamp.nanosec
@@ -135,7 +128,7 @@ class FakeFleet(Node):
             if reason != self.stale_reason:
                 self.stale_reason = reason
                 detail = f' {tf_detail(self.tf)}' if reason else ''
-                self.get_logger().info(f'TF_POSE {reason or "fresh"}{detail}')
+                self.get_logger().info(f'TF_POSE {reason or "fresh"}{detail} robot={self.name}')
             if reason:
                 self.pose_received = -math.inf
             else:
@@ -143,7 +136,7 @@ class FakeFleet(Node):
         ready = (
             not self.shutting_down
             and now - self.pose_received <= self.pose_timeout
-            and self.action.server_is_ready()
+            and self.backend_ready()
         )
         fresh = self.pose is not None and now - self.pose_received <= self.pose_timeout
         state = EFC.RobotState(LEVEL, np.array(self.pose), self.soc) if fresh else None
@@ -160,12 +153,12 @@ class FakeFleet(Node):
                 ),
             )
             self.update_handle = self.fleet.add_robot(
-                ROBOT, state, self.robot_config, callbacks
+                self.name, state, self.robot_config, callbacks
             )
             if self.update_handle is None:
                 self.get_logger().error('Robot enrollment rejected')
                 return
-            self.get_logger().info(f'REGISTERED {ROBOT} pose={self.pose} soc={self.soc:.2f}')
+            self.get_logger().info(f'REGISTERED {self.name} pose={self.pose} soc={self.soc:.2f}')
         if self.update_handle.more() is None:
             return  # enrollment completes on an RMF thread
         if self.observe_only and not self.observe_applied:
@@ -179,6 +172,7 @@ class FakeFleet(Node):
             elif now >= self.motion.expires:
                 self.fail(self.motion, 'goal_timeout')
         accepting = ready and not self.observe_only and not (self.motion and self.motion.stopping)
+        accepting = accepting and not getattr(self, 'stop_unconfirmed', False)
         if accepting != self.available:
             self.set_available(accepting)
         # Handles received from RMF threads are consumed only by this executor.
@@ -224,7 +218,7 @@ class FakeFleet(Node):
         commission.accept_direct_tasks = available
         commission.perform_idle_behavior = False
         self.update_handle.more().set_commission(commission)
-        self.get_logger().info(f'DIRECT_TASKS {"enabled" if available else "disabled"}')
+        self.get_logger().info(f'DIRECT_TASKS {"enabled" if available else "disabled"} robot={self.name}')
 
     def navigate(self, destination, execution):
         if not execution.okay():
@@ -236,6 +230,10 @@ class FakeFleet(Node):
                 self.fail(previous, 'overlapping_activity')
                 if task_id != previous.task_id:
                     self.cancel_task(task_id, 'overlapping_activity')
+            return
+        if (not getattr(getattr(self, 'node', None), 'allow_concurrent', True)
+                and self.other_robot_moving()):
+            self.cancel_task(task_id, 'another_robot_moving')
             return
         target = tuple(float(value) for value in destination.position)
         if (
@@ -294,13 +292,17 @@ class FakeFleet(Node):
         self.get_logger().info(
             f'ACTION_RESULT task={motion.task_id} status={response.status} success={response.result.success}'
         )
+        terminal = response.status in (
+            GoalStatus.STATUS_SUCCEEDED, GoalStatus.STATUS_CANCELED, GoalStatus.STATUS_ABORTED
+        )
         if motion.stopping:
-            self.motion = None
+            if terminal:
+                self.motion = None
+            else:
+                self.get_logger().error('Stop unconfirmed: non-terminal result, keeping the slot')
         elif response.status == GoalStatus.STATUS_SUCCEEDED and response.result.success:
             motion.result = True
-        elif response.status in (
-            GoalStatus.STATUS_SUCCEEDED, GoalStatus.STATUS_CANCELED, GoalStatus.STATUS_ABORTED
-        ):
+        elif terminal:
             self.fail(motion, 'move_to_failed')
             self.motion = None
         else:
@@ -349,7 +351,110 @@ class FakeFleet(Node):
         )
 
 
-def main():
+FakeFleet = RobotUnit  # name used by the unit tests
+
+
+class TrafficRobot(StrictTraffic, RobotUnit):
+    pass
+
+
+class FleetAdapter(Node):
+    """One RMF fleet shared by the robots named in the `robots` parameter."""
+
+    traffic_unit = TrafficRobot
+
+    def __init__(self):
+        super().__init__('repair_rmf_bridge')
+        self.shutting_down = False
+        self.graph_file = self.declare_parameter('graph_file', '').value
+        self.fleet_file = self.declare_parameter('fleet_file', '').value
+        self.server_uri = self.declare_parameter('server_uri', '').value or None
+        self.soc = float(self.declare_parameter('fake_battery_soc', 1.0).value)
+        self.pose_timeout = float(self.declare_parameter('pose_timeout_sec', 1.0).value)
+        self.goal_timeout = float(self.declare_parameter('goal_timeout_sec', 12.0).value)
+        self.observe_only = bool(self.declare_parameter('observe_only', False).value)
+        self.allow_concurrent = bool(self.declare_parameter('allow_concurrent_motion', False).value)
+        self.strict_traffic = bool(self.declare_parameter('strict_traffic', False).value)
+        zone_lanes_file = self.declare_parameter('zone_lanes_file', '').value
+        names = [n.strip() for n in str(self.declare_parameter('robots', 'robot1').value).split(',') if n.strip()]
+        self.pose_source = self.declare_parameter('pose_source', 'amcl').value
+        if self.pose_source not in ('amcl', 'tf'):
+            raise ValueError(f'pose_source must be amcl or tf: {self.pose_source}')
+        if self.get_parameter('use_sim_time').value:
+            raise ValueError('PoC 1 uses wall time for the fake server and RMF')
+        if self.strict_traffic and (len(names) != 2 or not self.allow_concurrent
+                                    or self.pose_source != 'amcl' or self.observe_only):
+            raise ValueError('strict_traffic requires two AMCL Fake robots and allow_concurrent_motion')
+        if not names or len(set(names)) != len(names):
+            raise ValueError(f'Invalid robots parameter: {names}')
+        if not 0.0 < self.soc <= 1.0 or not all(
+            math.isfinite(value) and value > 0.0
+            for value in (self.pose_timeout, self.goal_timeout)
+        ):
+            raise ValueError('Invalid fake battery or timeout configuration')
+        self.config = EFC.FleetConfiguration.from_config_files(
+            self.fleet_file, self.graph_file, self.server_uri
+        )
+        if self.config is None:
+            raise RuntimeError('Unable to load fleet configuration and graph')
+        self.adapter = rmf_adapter.Adapter.make(
+            'repair_fleet_adapter', wait_time=timedelta(seconds=15)
+        )
+        if self.adapter is None:
+            raise RuntimeError('RMF traffic schedule unavailable')
+        self.adapter.start()
+        self.fleet = self.adapter.add_easy_fleet(self.config)
+        if self.fleet is None:
+            self.adapter.stop()
+            raise RuntimeError('RMF rejected the fleet configuration')
+        try:
+            unit_type = self.traffic_unit if self.strict_traffic else RobotUnit
+            self.units = [unit_type(self, name) for name in names]
+            self.setup_zone_lanes(zone_lanes_file)
+        except Exception:
+            self.adapter.stop()
+            raise
+        self.create_timer(0.1, self.tick)
+
+    def setup_zone_lanes(self, path):
+        """'' = 끔. 관제의 구역 잠금 스냅샷을 받아 lane 을 닫고, 적용한 상태를 ack 로 알린다."""
+        if not path:
+            return
+        with open(path) as mapping, open(self.graph_file) as graph:
+            count = len(yaml.safe_load(graph)['levels'][LEVEL]['lanes'])
+            self.zone_lanes = ZoneLanes(
+                yaml.safe_load(mapping), count,
+                lambda ids: self.fleet.more().close_lanes(ids), lambda ids: self.fleet.more().open_lanes(ids))
+        latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.lane_ack = self.create_publisher(String, '/repair_rmf/lane_ack', latched)
+        self.create_subscription(String, '/repair_rmf/zone_locks', self.on_zone_locks, latched)
+
+    def on_zone_locks(self, msg):
+        try:
+            data = json.loads(msg.data)
+            seq, locked = data['seq'], data['zones']
+            if type(seq) is not int or not isinstance(locked, list) or any(
+                not isinstance(zone, str) for zone in locked
+            ):
+                raise ValueError('invalid lock snapshot')
+        except (ValueError, KeyError, TypeError):
+            self.get_logger().error('Invalid zone lock message: lanes unchanged')
+            return
+        closed = self.zone_lanes.apply(locked)
+        self.get_logger().info(f'ZONE_LANES locked={locked} closed={closed}')
+        self.lane_ack.publish(String(data=json.dumps({'seq': seq, 'closed': closed})))
+
+    def tick(self):
+        if self.strict_traffic and all(unit.update_handle is None for unit in self.units):
+            now = time.monotonic()
+            if not all(now - unit.pose_received <= self.pose_timeout and unit.backend_ready()
+                       for unit in self.units):
+                return
+        for unit in self.units:
+            unit.tick()
+
+
+def spin(make_node, setup=None):
     import signal
     shutdown = False
 
@@ -357,30 +462,37 @@ def main():
         nonlocal shutdown
         shutdown = True
 
-    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
-    rmf_adapter.init_rclcpp()
     signal.signal(signal.SIGINT, request_shutdown)
     signal.signal(signal.SIGTERM, request_shutdown)
     executor = rclpy.executors.SingleThreadedExecutor()
     node = None
     try:
-        node = FakeFleet()
+        node = make_node()
+        if setup is not None:
+            setup(node)
         executor.add_node(node)
         while not shutdown and rclpy.ok():
             executor.spin_once(timeout_sec=0.2)
     finally:
         if node is not None:
             node.shutting_down = True
-            if node.motion:
-                node.fail(node.motion, 'shutdown')
-                until = time.monotonic() + 3
-                while node.motion and time.monotonic() < until and rclpy.ok():
-                    executor.spin_once(timeout_sec=0.1)
+            for unit in node.units:
+                if unit.motion:
+                    unit.fail(unit.motion, 'shutdown')
+            until = time.monotonic() + 3
+            while any(u.motion for u in node.units) and time.monotonic() < until and rclpy.ok():
+                executor.spin_once(timeout_sec=0.1)
             node.adapter.stop()
             executor.remove_node(node)
             node.destroy_node()
         executor.shutdown()
         rclpy.try_shutdown()
+
+
+def main():
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+    rmf_adapter.init_rclcpp()
+    spin(FleetAdapter)
 
 
 if __name__ == '__main__':

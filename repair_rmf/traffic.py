@@ -1,0 +1,196 @@
+"""Strict schedule authorization for the two-robot timed Fake backend."""
+import math
+import time
+from dataclasses import dataclass, replace
+
+from rclpy.qos import QoSProfile
+from rmf_traffic_msgs.msg import (
+    ItineraryClear, ItineraryDelay, ItinerarySet, NegotiationAck,
+    NegotiationConclusion, NegotiationNotice,
+)
+
+from repair_rmf.schedule_gate import NegotiatedPlans, SchedulePlans, trajectory_segment
+
+
+@dataclass
+class PendingMove:
+    destination: object
+    execution: object
+    task_id: str
+    plan_id: int
+    queued: float
+    waiting: bool = False
+
+
+class StrictTraffic:
+    def __init__(self, node, name):
+        super().__init__(node, name)
+        self.pending = None
+        self.stop_unconfirmed = False
+        self.stopped_task = None
+        self.settle_after = None
+        self.stationary_pose = None
+        self.last_dispatched = None
+        self.motion_plan = None
+        self.itineraries = SchedulePlans()
+        self.agreements = NegotiatedPlans()
+        self.plans = node.create_publisher(ItinerarySet, f'/{name}/l2_itinerary', 10)
+        qos = QoSProfile(depth=100)
+        for message_type, topic, callback in (
+            (ItinerarySet, 'itinerary_set', self.on_itinerary),
+            (ItineraryDelay, 'itinerary_delay', self.on_itinerary),
+            (ItineraryClear, 'itinerary_clear', self.on_itinerary),
+            (NegotiationNotice, 'negotiation_notice', self.on_negotiation_notice),
+            (NegotiationConclusion, 'negotiation_conclusion', self.agreements.conclusion),
+            (NegotiationAck, 'negotiation_ack', self.on_negotiation_ack),
+        ):
+            node.create_subscription(message_type, f'/rmf_traffic/{topic}', callback, qos)
+
+    def backend_ready(self):
+        # The strict backend must consume the authorized path, including waits.
+        return super().backend_ready() and self.plans.get_subscription_count() > 0
+
+    def participant(self):
+        handle = self.update_handle.more() if self.update_handle else None
+        return handle.unstable_get_participant() if handle is not None else None
+
+    def on_negotiation_notice(self, message):
+        self.agreements.notice(message)
+        participant = self.participant()
+        if self.motion and not self.motion.stopping and participant is not None:
+            if (participant.id in message.participants
+                    and self.agreements.latest.get(participant.id) == message.conflict_version
+                    and not self.agreements.approved_pair(participant.id, self.itineraries.set_versions)):
+                self.stop_motion(self.motion, 'rmf_replacement')
+
+    def on_negotiation_ack(self, message):
+        self.agreements.acknowledge(message)
+
+    def on_itinerary(self, message):
+        plan = self.itineraries.apply(message)
+        participant = self.participant()
+        if plan is None or participant is None or participant.id != message.participant:
+            return
+        if self.motion and (plan.plan != self.motion_plan or not plan.itinerary):
+            self.stop_motion(self.motion, 'rmf_replacement')
+            return
+        if plan.itinerary and self.agreements.approved_pair(participant.id, self.itineraries.set_versions):
+            self.plans.publish(plan)
+
+    def navigate(self, destination, execution):
+        if not execution.okay():
+            return
+        if self.last_dispatched is not None and self.last_dispatched.is_same(execution.identifier):
+            return
+        if self.pending is not None and self.pending.execution.identifier.is_same(execution.identifier):
+            return
+        handle = self.update_handle.more()
+        task_id = handle.current_task_id()
+        if not task_id:
+            return
+        if self.motion is not None:
+            if self.motion.task_id != task_id:
+                super().navigate(destination, execution)
+                return
+            self.stop_motion(self.motion, 'rmf_replacement')
+        self.pending = PendingMove(
+            destination, execution, task_id, self.participant().current_plan_id, time.monotonic(),
+        )
+
+    def stop_motion(self, motion, reason):
+        if not motion.stopping:
+            self.stop_unconfirmed = True
+            self.stopped_task = motion.task_id
+            self.settle_after = None
+            self.stationary_pose = None
+        super().stop_motion(motion, reason)
+
+    def confirm_stop(self):
+        if not self.stop_unconfirmed or self.motion is not None:
+            return
+        now = time.monotonic()
+        if self.settle_after is None or now - self.pose_received > self.pose_timeout:
+            self.settle_after = now
+            self.stationary_pose = None
+            return
+        if self.pose_received <= self.settle_after:
+            return
+        previous = self.stationary_pose
+        current = (self.last_stamp_ns, self.pose)
+        if previous is None:
+            self.stationary_pose = current
+            return
+        drift = math.dist(previous[1][:2], current[1][:2])
+        turn = abs(math.remainder(current[1][2] - previous[1][2], 2 * math.pi))
+        if drift > 0.025 or turn > 0.025:
+            self.stationary_pose = current
+            return
+        if current[0] - previous[0] < 200_000_000:
+            return
+        self.stop_unconfirmed = False
+        self.get_logger().info(
+            f'REPLAN_RESUME task={self.stopped_task} after_terminal_and_stationary_pose '
+            f'pose_stamps={previous[0]},{current[0]} drift={drift:.6f}'
+        )
+
+    def dispatch_pending(self):
+        move = self.pending
+        if move is None:
+            return
+        handle = self.update_handle.more()
+        participant = self.participant()
+        if not move.execution.okay() or handle.current_task_id() != move.task_id:
+            self.pending = None
+            return
+        if move.plan_id != participant.current_plan_id:
+            self.pending = None
+            self.get_logger().warning(f'STALE_MOVE task={move.task_id} callback_plan={move.plan_id} '
+                                      f'current_plan={participant.current_plan_id}')
+            return
+        if time.monotonic() - move.queued > self.goal_timeout:
+            self.pending = None
+            self.cancel_task(move.task_id, 'schedule_or_stop_unconfirmed')
+            return
+        if not self.available or self.motion is not None or self.stop_unconfirmed:
+            return
+        if not self.agreements.approved_pair(participant.id, self.itineraries.set_versions):
+            return
+        plan = self.itineraries.plans.get(participant.id)
+        if plan is None or plan.plan != move.plan_id:
+            return
+        destination = move.destination
+        start = self.pose[:2]
+        segment = trajectory_segment(plan, destination.map, start, destination.xy)
+        departure = segment[0].time if segment else None
+        if departure is None and math.dist(start, destination.xy) <= 0.13:
+            departure = next((point.time for route in plan.itinerary if route.map == destination.map
+                              for point in route.trajectory.waypoints
+                              if math.dist(point.position[:2], destination.xy) <= 0.13), None)
+        if departure is None:
+            return
+        if self.get_clock().now().nanoseconds < departure:
+            if not move.waiting:
+                self.get_logger().info(
+                    f'RMF_PLANNED_WAIT participant={participant.id} plan={plan.plan} until_ns={departure}'
+                )
+                self.pending = replace(move, waiting=True)
+            return
+        self.pending = None
+        if move.waiting:
+            self.get_logger().info(f'RMF_PLANNED_RESUME participant={participant.id} plan={plan.plan}')
+        revision = self.itineraries.set_versions[participant.id]
+        self.get_logger().info(
+            f'APPROVED_MOVE task={move.task_id} plan={plan.plan} set={revision} '
+            f'target={tuple(float(value) for value in destination.xy)}'
+        )
+        self.plans.publish(plan)
+        super().navigate(destination, move.execution)
+        if self.motion is not None:
+            self.motion_plan = plan.plan
+            self.last_dispatched = move.execution.identifier
+
+    def tick(self):
+        self.confirm_stop()
+        super().tick()
+        if self.participant() is not None:
+            self.dispatch_pending()

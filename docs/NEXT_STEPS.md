@@ -82,3 +82,6 @@ PoC 3 첫 관측 때 할 일: TF_POSE 전환 로그의 tf_stamp · sim_now · ag
 - strict는 두 로봇의 itinerary 실행 백엔드와 동시 주행 명시 설정을 요구한다. 최신 협상 승인 revision, Action의 종결, 종료 이후 갱신된 TF와 낮은 odom 속도, 일정한 정지 pose를 모두 확인한 뒤 교체한다. 구역 잠금·명령 소유권·기본 FSM 권한 계약을 유지했다.
 - CPU/Fake domain 165의 실제 Jazzy Schedule에서 단위 14건, TF strict E2E 4건 PASS. 양방향 병목 2.278 m, 양보 1.193 ROS 초(정지 샘플 12개), 이동 중 계획 교체 2.259 m. 정상 두 시나리오가 모두 협상 승인 revision으로 완료됐고 관측한 협상은 3/3 resolved였다. 추가 취소 및 /clock 정지에서는 Action 취소와 재출발 차단을 확인했다.
 - GPU/Isaac 백엔드 자체와 운영 그래프에서는 실행하지 않았다. [GPU 인계](../HANDOFF.md)
+- Schedule 단독 SIGKILL·respawn의 최초 검증에서 기존 승인으로 교체 MoveTo가 나갔다. strict Adapter는 Schedule startup UUID 또는 DDS writer가 바뀌거나 사라지면 해당 세션의 승인을 폐기하고 격리한다. 수정 후 실제 Schedule 미러 재동기화, 기존 Action 및 작업 두 건의 취소, 정지 pose 유지와 신규 Direct의 `Uncommissioned`를 확인했다. RMF 미러는 복구되며 strict 구동 재개에는 Adapter 재시작과 기존 Action·관제 원장 상태 확인이 필요하다.
+- 고정 A01 관제와 strict TF Adapter를 `ownership_db`로 연결해 두 로봇을 소환했다. 두 Summon은 접수됐으나 SQLite에는 첫 booking 1건만 열린 상태였다. 관제가 두 번째 booking을 단일 transit에서 보류해 양자 승인과 MoveTo는 발생하지 않았다. 현재 관제 계약을 보존했으며 동시 주행은 관제에서 별도로 승인·검증해야 한다.
+- Schedule 경계 변경 후 영향 범위에서 이동 중 계획 교체를 다시 통과했고, 최종 TF·정지 단위는 clock 역행 격리 포함 15건 PASS다. Schedule spawn과 관제 연결 결과 및 최초 실패는 후속 portable 증거에 있다.

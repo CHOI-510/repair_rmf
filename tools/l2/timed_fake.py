@@ -28,6 +28,7 @@ class TimedFake(FakeMoveTo):
         self.create_subscription(ItinerarySet, 'l2_itinerary', self.receive_plan, 10)
         self.tf_pose = self.declare_parameter('publish_tf_pose', False).value
         if self.tf_pose:
+            self.destroy_publisher(self.pub)
             self.tf_pub = self.create_publisher(TFMessage, 'tf', 10)
             self.odom_pub = self.create_publisher(Odometry, 'odometry/filtered', 10)
             latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)

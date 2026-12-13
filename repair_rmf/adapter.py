@@ -18,6 +18,7 @@ from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from rclpy.signals import SignalHandlerOptions
 from repair_interfaces.action import MoveTo
+from rmf_traffic_msgs.msg import ScheduleIdentity
 
 from std_msgs.msg import String
 
@@ -27,6 +28,7 @@ from repair_rmf.zone_lanes import ZoneLanes
 
 EFC = rmf_adapter.easy_full_control
 LEVEL = 'L1'
+SCHEDULE_STARTUP = '/rmf_traffic/schedule_startup'
 POSE_TOLERANCE_M = 0.12
 YAW_TOLERANCE_RAD = 0.12
 
@@ -125,7 +127,7 @@ class RobotUnit:
     def tick(self):
         now = time.monotonic()
         if self.tf:
-            reason = ('clock_reset' if getattr(getattr(self, 'node', None), 'sim_time', False) and self.tf.clock_epoch
+            reason = ('clock_reset' if self.node.sim_time and self.tf.clock_epoch
                       else self.tf.stale_reason())
             if reason != self.stale_reason:
                 self.stale_reason = reason
@@ -430,6 +432,13 @@ class FleetAdapter(Node):
         except Exception:
             self.adapter.stop()
             raise
+        self.schedule_ready = False
+        self.schedule_lost = False
+        self.schedule_uuid = None
+        self.schedule_writer = None
+        if self.strict_traffic:
+            latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+            self.create_subscription(ScheduleIdentity, SCHEDULE_STARTUP, self.on_schedule_startup, latched)
         # Process cancellations and freshness even while simulated ROS time is paused.
         self.create_timer(0.1, self.tick, clock=Clock(clock_type=ClockType.STEADY_TIME))
 
@@ -465,7 +474,29 @@ class FleetAdapter(Node):
         self.get_logger().info(f'ZONE_LANES locked={locked} closed={closed}')
         self.lane_ack.publish(String(data=json.dumps({'seq': seq, 'closed': closed})))
 
+    def on_schedule_startup(self, message):
+        if self.schedule_uuid is not None and self.schedule_uuid != message.node_uuid:
+            self.quarantine_schedule()
+        self.schedule_uuid = message.node_uuid
+
+    def quarantine_schedule(self):
+        if self.schedule_lost:
+            return
+        self.schedule_lost = True
+        self.schedule_ready = False
+        self.get_logger().error('SCHEDULE_QUARANTINE strict Adapter restart required')
+        for unit in self.units:
+            unit.invalidate_schedule()
+
     def tick(self):
+        if self.strict_traffic and not self.schedule_lost:
+            publishers = self.get_publishers_info_by_topic(SCHEDULE_STARTUP)
+            writer = tuple(publishers[0].endpoint_gid) if len(publishers) == 1 else None
+            if self.schedule_writer is not None and writer != self.schedule_writer:
+                self.quarantine_schedule()
+            elif writer is not None and self.schedule_uuid:
+                self.schedule_writer = writer
+                self.schedule_ready = True
         if self.strict_traffic and all(unit.update_handle is None for unit in self.units):
             now = time.monotonic()
             if not all(unit.backend_ready() and (

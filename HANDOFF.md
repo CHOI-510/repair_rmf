@@ -98,3 +98,19 @@ ros2 run repair_rmf adapter --ros-args \
 관측에서는 `TF_POSE fresh`, 두 시계의 시간축, odometry stale 및 clock pause 시 offline을 확인한다. ROS clock 역행 시 기존 RMF 시간축을 폐기하기 위해 Adapter를 재시작해야 한다. Schedule도 같은 새 시간축에서 시작한다. 관제 원장을 사용하는 실행은 기존 SQLite 경로 및 검증된 zone↔lane 파일을 `ownership_db`와 `zone_lanes_file`에 지정한다.
 
 Strict 실행의 전제는 두 로봇 각각에 승인된 `/<robot>/l2_itinerary`의 계획·revision·출발 시각·경유점을 실제로 실행하고 취소 종결을 보고하는 MoveTo 백엔드다. 기존 Nav2/Isaac MoveTo에 해당 계약을 구현하고 검증하기 전에는 위 관측 구성을 사용한다. Isaac 구동, TF·odom 실측 정합, sim reset 후 Nav2 복구, 실제 MoveTo의 itinerary 추종 및 정지 거리 검증은 GPU PC에서 남아 있다.
+
+### Schedule 단독 장애와 관제 연결 확인
+
+Schedule 단독 재시작을 포함한 후속 SHA, 번들, patch 및 증거는 `evidence/a02-sim165/portable`에 있다. 같은 domain 165 구성에서 Schedule이 UUID 또는 DDS writer를 바꾸면 strict Adapter가 해당 세션의 승인 및 미결 명령을 폐기한다. 새 Schedule에 미러가 동기화된 뒤에도 새 Direct 요청을 차단한다. 정지·Action 종결과 관제 원장 권한을 확인하고 Adapter를 새 세션으로 띄운다.
+
+실제 A01 관제 연결 실험에서 로봇 두 대의 소환 접수 후 첫 booking만 RMF에 제출됐다. 두 번째는 기존 단일 transit에서 대기했다. 기존 관제 구역 인터락과 예약 권한을 유지한 채 strict 동시 주행을 하려면, 관제에서 동시 transit 및 구역별 진입을 관리하는 계약이 필요하다.
+
+CPU 재현은 `repair-rmf:jazzy`의 격리 컨테이너에서 고정 A01 overlay를 source 하고 `ROS_DOMAIN_ID=165`, `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`, 전용 `ROS_HOME`, `PYTHONPATH=/rmf:/rmf/tools/l2:$PYTHONPATH`로 아래 시험을 실행한다.
+
+```bash
+python3 -u tools/l2/verify.py --sim-tf --scenario bidirectional --evidence /out/bidirectional
+python3 -u tools/l2/verify.py --sim-tf --scenario moving-replan --evidence /out/moving-replan
+python3 -u tools/l2/verify.py --sim-tf --scenario moving-cancel --evidence /out/moving-cancel
+python3 -u tools/l2/verify.py --sim-tf --scenario moving-clock-pause --evidence /out/moving-clock-pause
+python3 -u tools/l2/verify.py --sim-tf --scenario moving-schedule-restart --evidence /out/schedule-restart
+```

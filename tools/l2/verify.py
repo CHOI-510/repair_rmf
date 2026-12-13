@@ -39,7 +39,8 @@ from negotiation_trace import rounds
 BIDIRECTIONAL_STARTS = {'robot1': [-6.0, -2.0, 0.0], 'robot2': [6.0, -2.0, math.pi]}
 
 MOVING_SCENARIOS = {'moving-replan', 'moving-ack-delay', 'moving-terminal-hold', 'moving-lane-close',
-                    'moving-cancel', 'moving-offline', 'moving-reject', 'moving-clock-pause'}
+                    'moving-cancel', 'moving-offline', 'moving-reject', 'moving-clock-pause',
+                    'moving-schedule-restart'}
 PAIR_SCENARIOS = MOVING_SCENARIOS | {'bidirectional'}
 
 
@@ -61,7 +62,8 @@ def launch(uri, moving_variant, sim_tf):
     service = LaunchService(argv=[])
     service.include_launch_description(LaunchDescription([
         Node(package='rmf_traffic_ros2', executable='rmf_traffic_schedule',
-             parameters=[{'use_sim_time': sim_tf}]),
+             parameters=[{'use_sim_time': sim_tf}],
+             respawn=moving_variant == 'moving-schedule-restart', respawn_delay=0.5),
         *(ExecuteProcess(cmd=[sys.executable, '-u', str(HERE / 'timed_fake.py'),
                               '--ros-args', '-r', f'__ns:=/{robot}',
                               '-p', f'initial_pose:={BIDIRECTIONAL_STARTS[robot]}',
@@ -165,6 +167,8 @@ def verify(probe, logfile, scenario, observations, clock_pause=None):
         probe.wait(both_moving, 'both robots moving on their first active Actions', timeout=15)
         if scenario == 'moving-clock-pause':
             return verify_clock_pause(probe, logfile, poses, participants, clock_pause)
+        if scenario == 'moving-schedule-restart':
+            return verify_schedule_restart(probe, logfile, poses, participants)
         events = observations['negotiation']
         previous = {row['conflict_version'] for row in events}
         observations['trigger'] = dict(wall_ns=time.time_ns(), poses=dict(poses),
@@ -348,6 +352,31 @@ def verify_moving_rejection(probe, logfile, observations, participants, poses, n
                 cleanup_terminals={name: probe.terminal(f'bidirectional-{name}')['status'] for name in participants},
                 verdict='PASS')
 
+
+
+def verify_schedule_restart(probe, logfile, poses, participants):
+    starts = r'\[rmf_traffic_schedule-1\]: process started with pid \[(\d+)\]'
+    old = re.findall(starts, logfile.read_text())
+    assert len(old) == 1
+    os.kill(int(old[0]), signal.SIGKILL)
+    probe.wait(lambda: len(re.findall(starts, logfile.read_text())) == 2, 'Schedule respawn')
+    queries = r'Mirror handling new sync of [1-9]\d* queries from schedule node \[([^\]]+)\]'
+    probe.wait(lambda: len(set(re.findall(queries, logfile.read_text()))) == 2, 'RMF mirror re-sync')
+    for robot in participants:
+        probe.wait(lambda: f'[repair_rmf_bridge.{robot}]: ACTION_RESULT task=bidirectional-{robot} status=5'
+                   in logfile.read_text(), 'old Action canceled after Schedule restart', timeout=5)
+        assert probe.wait(lambda: probe.terminal(f'bidirectional-{robot}'), 'task canceled')['status'] == 'canceled'
+    probe.submit('r1_goal', accept=False)
+    stopped = dict(poses)
+    end = time.monotonic() + 1.0
+    while time.monotonic() < end:
+        rclpy.spin_once(probe.node, timeout_sec=0.05)
+        for robot in participants:
+            assert math.dist(poses[robot], stopped[robot]) <= 0.025
+            assert logfile.read_text().count(f'[repair_rmf_bridge.{robot}]: GOAL_ACCEPTED task=') == 1
+    return dict(scenario_id='moving-schedule-restart', verdict='PASS', participants=participants,
+                stopped_poses=stopped, new_direct_accepted=False,
+                schedule_pids=re.findall(starts, logfile.read_text()))
 
 
 def verify_clock_pause(probe, logfile, poses, participants, clock_pause):
@@ -583,13 +612,18 @@ def main():
         verify_bidirectional(result, observations, log.read_text())
     elif args.scenario in MOVING_SCENARIOS:
         result['run_id'] = args.evidence.name
-        if args.scenario in {'moving-cancel', 'moving-offline', 'moving-reject', 'moving-clock-pause'}:
+        if args.scenario in {'moving-cancel', 'moving-offline', 'moving-reject',
+                             'moving-clock-pause', 'moving-schedule-restart'}:
             result.update(clean_process_exits=4,
                           minimum_separation_m=observations['min_sampled_separation_m'],
                           graph_sha256=hashlib.sha256((HERE / 'config/bidirectional.yaml').read_bytes()).hexdigest(),
                           negotiation_rounds=observations['negotiation_rounds'])
             if args.scenario == 'moving-reject':
                 print('PASS moving rejection: both old Actions canceled and no replacement MoveTo')
+            elif args.scenario == 'moving-schedule-restart':
+                print('PASS Schedule restart: mirror re-synced, old Actions canceled, new Direct rejected')
+            elif args.scenario == 'moving-clock-pause':
+                print('PASS clock pause: both Actions canceled and no restart when clock resumed')
             else:
                 print(f'PASS {args.scenario}: affected robot did not restart during the fault')
         else:

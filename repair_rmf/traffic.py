@@ -49,7 +49,19 @@ class StrictTraffic:
 
     def backend_ready(self):
         # The strict backend must consume the authorized path, including waits.
-        return super().backend_ready() and self.plans.get_subscription_count() > 0
+        return (self.node.schedule_ready and super().backend_ready()
+                and self.plans.get_subscription_count() > 0)
+
+    def invalidate_schedule(self):
+        # Negotiation messages do not carry a Schedule UUID. Retire this session's approvals.
+        self.pending = None
+        self.itineraries = SchedulePlans()
+        self.agreements = NegotiatedPlans()
+        handle = self.update_handle.more() if self.update_handle else None
+        if self.motion is not None:
+            self.stop_motion(self.motion, 'schedule_lost')
+        if handle is not None and handle.current_task_id():
+            self.cancel_task(handle.current_task_id(), 'schedule_lost')
 
     def participant(self):
         handle = self.update_handle.more() if self.update_handle else None
@@ -68,6 +80,8 @@ class StrictTraffic:
         self.agreements.acknowledge(message)
 
     def on_itinerary(self, message):
+        if not self.node.schedule_ready:
+            return
         plan = self.itineraries.apply(message)
         participant = self.participant()
         if plan is None or participant is None or participant.id != message.participant:
@@ -79,7 +93,7 @@ class StrictTraffic:
             self.plans.publish(plan)
 
     def navigate(self, destination, execution):
-        if not execution.okay():
+        if not self.node.schedule_ready or not execution.okay():
             return
         if self.last_dispatched is not None and self.last_dispatched.is_same(execution.identifier):
             return

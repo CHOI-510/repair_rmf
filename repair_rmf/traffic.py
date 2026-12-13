@@ -1,9 +1,13 @@
 """Strict schedule authorization for a two-robot itinerary execution backend."""
+import json
 import math
 import time
 from dataclasses import dataclass, replace
+from uuid import uuid4
 
 from rclpy.qos import QoSProfile
+from std_msgs.msg import String
+from unique_identifier_msgs.msg import UUID
 from rmf_traffic_msgs.msg import (
     ItineraryClear, ItineraryDelay, ItinerarySet, NegotiationAck,
     NegotiationConclusion, NegotiationNotice,
@@ -22,6 +26,20 @@ class PendingMove:
     waiting: bool = False
 
 
+def path_deviation(pose, waypoints):
+    """XY distance to the authorized polyline, including zero-length waits."""
+    x, y = pose[:2]
+    points = [point['pose'][:2] for point in waypoints]
+    nearest = math.dist((x, y), points[0])
+    for (ax, ay), (bx, by) in zip(points, points[1:]):
+        dx, dy = bx - ax, by - ay
+        length_sq = dx * dx + dy * dy
+        if length_sq:
+            fraction = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / length_sq))
+            nearest = min(nearest, math.hypot(x - ax - fraction * dx, y - ay - fraction * dy))
+    return nearest
+
+
 class StrictTraffic:
     def __init__(self, node, name):
         super().__init__(node, name)
@@ -36,6 +54,10 @@ class StrictTraffic:
         self.itineraries = SchedulePlans()
         self.agreements = NegotiatedPlans()
         self.plans = node.create_publisher(ItinerarySet, f'/{name}/l2_itinerary', 10)
+        self.commands = None
+        if node.require_l2_command:
+            self.session = uuid4().hex
+            self.commands = node.create_publisher(String, f'/{name}/l2_command', 10)
         qos = QoSProfile(depth=100)
         for message_type, topic, callback in (
             (ItinerarySet, 'itinerary_set', self.on_itinerary),
@@ -49,8 +71,8 @@ class StrictTraffic:
 
     def backend_ready(self):
         # The strict backend must consume the authorized path, including waits.
-        return (self.node.schedule_ready and super().backend_ready()
-                and self.plans.get_subscription_count() > 0)
+        publisher = self.plans if self.commands is None else self.commands
+        return self.node.schedule_ready and super().backend_ready() and publisher.get_subscription_count() > 0
 
     def invalidate_schedule(self):
         # Negotiation messages do not carry a Schedule UUID. Retire this session's approvals.
@@ -86,7 +108,10 @@ class StrictTraffic:
         participant = self.participant()
         if plan is None or participant is None or participant.id != message.participant:
             return
-        if self.motion and (plan.plan != self.motion_plan or not plan.itinerary):
+        revision = self.itineraries.set_versions.get(participant.id)
+        if self.motion and (plan.plan != self.motion_plan or not plan.itinerary
+                            or (self.motion.command is not None
+                                and self.motion.command['set_revision'] != revision)):
             self.stop_motion(self.motion, 'rmf_replacement')
             return
         if plan.itinerary and self.agreements.approved_pair(participant.id, self.itineraries.set_versions):
@@ -118,7 +143,24 @@ class StrictTraffic:
             self.stopped_task = motion.task_id
             self.settle_after = None
             self.stationary_pose = None
+            if motion.command is not None:
+                command = {key: motion.command[key]
+                           for key in ('version', 'session', 'booking', 'robot', 'goal_uuid')}
+                try:
+                    self.commands.publish(String(data=json.dumps(dict(command, kind='revoke'))))
+                except Exception as error:
+                    self.get_logger().error(f'Itinerary revoke publication failed: {error}')
         super().stop_motion(motion, reason)
+
+    def send_goal(self, motion, goal, approved_segment):
+        if self.commands is None:
+            return super().send_goal(motion, goal, approved_segment)
+        goal_id = uuid4()
+        motion.command = dict(approved_segment, version=1, kind='authorize',
+                              session=self.session, booking=motion.task_id,
+                              robot=self.name, goal_uuid=goal_id.hex, target=motion.target)
+        self.commands.publish(String(data=json.dumps(motion.command, allow_nan=False)))
+        return self.action.send_goal_async(goal, goal_uuid=UUID(uuid=list(goal_id.bytes)))
 
     def confirm_stop(self):
         if not self.stop_unconfirmed or self.motion is not None:
@@ -182,13 +224,13 @@ class StrictTraffic:
         destination = move.destination
         start = self.pose[:2]
         segment = trajectory_segment(plan, destination.map, start, destination.xy)
-        departure = segment[0].time if segment else None
-        if departure is None and math.dist(start, destination.xy) <= 0.13:
-            departure = next((point.time for route in plan.itinerary if route.map == destination.map
-                              for point in route.trajectory.waypoints
-                              if math.dist(point.position[:2], destination.xy) <= 0.13), None)
-        if departure is None:
+        if segment is None and math.dist(start, destination.xy) <= 0.13:
+            segment = next(([point] for route in plan.itinerary if route.map == destination.map
+                            for point in route.trajectory.waypoints
+                            if math.dist(point.position[:2], destination.xy) <= 0.13), None)
+        if not segment:
             return
+        departure = segment[0].time
         now_ros_ns = self.get_clock().now().nanoseconds
         if now_ros_ns < departure:
             if not move.waiting:
@@ -209,13 +251,24 @@ class StrictTraffic:
             f'target={tuple(float(value) for value in destination.xy)}'
         )
         self.plans.publish(plan)
-        super().navigate(destination, move.execution)
+        approved_segment = None
+        if self.commands is not None:
+            approved_segment = dict(
+                participant=participant.id, plan=plan.plan, set_revision=revision,
+                itinerary_version=plan.itinerary_version, map=destination.map,
+                waypoints=[dict(ros_ns=p.time, pose=list(p.position)) for p in segment],
+            )
+        super().navigate(destination, move.execution, approved_segment=approved_segment)
         if self.motion is not None:
             self.motion_plan = plan.plan
             self.last_dispatched = move.execution.identifier
 
     def tick(self):
         super().tick()
+        motion = self.motion
+        if (motion is not None and not motion.stopping and motion.command is not None
+                and path_deviation(self.pose, motion.command['waypoints']) > self.node.l2_path_tolerance):
+            self.fail(motion, 'itinerary_path_deviation')
         self.confirm_stop()
         if self.pending is not None and time.monotonic() - self.pose_received > self.pose_timeout:
             move, self.pending = self.pending, None

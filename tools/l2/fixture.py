@@ -129,6 +129,8 @@ def main():
                      '-p', 'strict_traffic:=true',
                      '-p', 'allow_concurrent_motion:=true',
                      '-p', 'goal_timeout_sec:=30.0',
+                     *(['-p', 'require_l2_command:=true', '-p', 'l2_path_tolerance_m:=0.2']
+                       if '--command-v1' in scenarios else []),
                      *(['-p', 'use_sim_time:=true', '-p', 'pose_source:=tf']
                        if '--sim-tf' in scenarios else [])],
                signal_handler_options=SignalHandlerOptions.NO)

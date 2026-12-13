@@ -42,6 +42,7 @@ class Motion:
     handle: object = None
     result: object = None
     stopping: bool = False
+    command: dict | None = None
 
 
 def tf_detail(state):
@@ -226,7 +227,7 @@ class RobotUnit:
         self.update_handle.more().set_commission(commission)
         self.get_logger().info(f'DIRECT_TASKS {"enabled" if available else "disabled"} robot={self.name}')
 
-    def navigate(self, destination, execution):
+    def navigate(self, destination, execution, *, approved_segment=None):
         if not execution.okay():
             return
         task_id = self.update_handle.more().current_task_id()
@@ -265,14 +266,20 @@ class RobotUnit:
         self.motion = motion
         goal = MoveTo.Goal(x=target[0], y=target[1], yaw=target[2])
         try:
-            future = self.action.send_goal_async(goal)
+            future = self.send_goal(motion, goal, approved_segment)
         except Exception as error:
-            self.motion = None
-            self.cancel_task(task_id, 'goal_send_error')
+            if motion.command is not None:
+                self.fail(motion, 'goal_send_unknown')
+            else:
+                self.motion = None
+                self.cancel_task(task_id, 'goal_send_error')
             self.get_logger().error(str(error))
             return
         self.get_logger().info(f'NAVIGATE task={task_id} target={target}')
         future.add_done_callback(lambda response: self.on_goal(motion, response))
+
+    def send_goal(self, motion, goal, approved_segment):
+        return self.action.send_goal_async(goal)
 
     def on_goal(self, motion, future):
         try:
@@ -389,6 +396,14 @@ class FleetAdapter(Node):
         self.observe_only = bool(self.declare_parameter('observe_only', False).value)
         self.allow_concurrent = bool(self.declare_parameter('allow_concurrent_motion', False).value)
         self.strict_traffic = bool(self.declare_parameter('strict_traffic', False).value)
+        self.require_l2_command = self.declare_parameter('require_l2_command', False).value
+        if self.require_l2_command and not self.strict_traffic:
+            raise ValueError('require_l2_command requires strict_traffic')
+        self.l2_path_tolerance = self.declare_parameter('l2_path_tolerance_m', 0.0).value
+        if self.require_l2_command and not (
+            math.isfinite(self.l2_path_tolerance) and self.l2_path_tolerance > 0.0
+        ):
+            raise ValueError('require_l2_command requires a positive l2_path_tolerance_m')
         self.ownership_db = self.declare_parameter('ownership_db', '').value
         self.ownership_started_at = time.time()
         zone_lanes_file = self.declare_parameter('zone_lanes_file', '').value

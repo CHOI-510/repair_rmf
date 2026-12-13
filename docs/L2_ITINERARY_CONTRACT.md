@@ -22,3 +22,7 @@
 ## A01 최소 conformance fixture
 
 같은 UUID라도 authorize→revoke→늦은 Action은 0회 실행이다. 첫 실행의 목표와 같은 좌표로 다른 UUID를 전송해도 대응하는 authorize가 오기 전에는 0회 실행이다. fixture 첫 경유 구간은 시작 전 대기가 있으며, 마지막 구간 전에도 같은 좌표에서 대기한다. 새 승인으로 재개하는 경우 기존 Action이 실제 terminal이고 새 정지 관측이 먼저 있어야 한다.
+
+`strict_traffic:=true require_l2_command:=true l2_path_tolerance_m:=<검증한 m>`으로 v1을 선택한다. 기본 strict는 기존 TimedFake wire를 사용한다. v1에서는 command 토픽 구독 및 MoveTo 존재가 필요하며, Adapter는 실제 pose와 승인 polyline 사이의 XY 이탈을 넘으면 revoke·취소한다. 이 판단은 공간 검사다. 시간·정지 물리 검증은 backend가 담당한다.
+
+CPU 실험에서는 domain 165, LOCALHOST, 전용 ROS_HOME에서 `PYTHONPATH=/rmf:/rmf/tools/l2:$PYTHONPATH`로 `python3 tools/l2/verify.py --sim-tf --command-v1 --scenario moving-replan --evidence /out/command-v1`를 실행한다. `tools/l2/contracts/command_fake.py`는 A01이 비교할 수 있는 synthetic 예시다.

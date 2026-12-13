@@ -58,13 +58,14 @@ def publish_clock(node, pause, done):
         publisher.publish(message)
 
 
-def launch(uri, moving_variant, sim_tf):
+def launch(uri, moving_variant, sim_tf, command_v1=False):
     service = LaunchService(argv=[])
     service.include_launch_description(LaunchDescription([
         Node(package='rmf_traffic_ros2', executable='rmf_traffic_schedule',
              parameters=[{'use_sim_time': sim_tf}],
              respawn=moving_variant == 'moving-schedule-restart', respawn_delay=0.5),
-        *(ExecuteProcess(cmd=[sys.executable, '-u', str(HERE / 'timed_fake.py'),
+        *(ExecuteProcess(cmd=[sys.executable, '-u',
+                              str(HERE / ('contracts/command_fake.py' if command_v1 else 'timed_fake.py')),
                               '--ros-args', '-r', f'__ns:=/{robot}',
                               '-p', f'initial_pose:={BIDIRECTIONAL_STARTS[robot]}',
                               *(['-p', 'use_sim_time:=true', '-p', 'publish_tf_pose:=true'] if sim_tf else []),
@@ -74,6 +75,7 @@ def launch(uri, moving_variant, sim_tf):
           for robot in ('robot1', 'robot2')),
         ExecuteProcess(cmd=[sys.executable, '-u', str(HERE / 'fixture.py'), uri,
                             *(['--sim-tf'] if sim_tf else []),
+                            *(['--command-v1'] if command_v1 else []),
                             *(['--moving-replan', '--' + moving_variant] if moving_variant else [])]),
     ]))
     return service.run()
@@ -551,12 +553,15 @@ def main():
     parser.add_argument('--scenario', choices=sorted(PAIR_SCENARIOS), default='bidirectional')
     parser.add_argument('--evidence', type=Path, required=True)
     parser.add_argument('--sim-tf', action='store_true')
+    parser.add_argument('--command-v1', action='store_true')
     args = parser.parse_args()
     domain = '165' if args.sim_tf else '141'
     if (os.environ.get('ROS_DOMAIN_ID'), os.environ.get('ROS_AUTOMATIC_DISCOVERY_RANGE')) != (domain, 'LOCALHOST'):
         parser.error(f'requires isolated domain {domain} and LOCALHOST discovery')
     if args.scenario == 'moving-clock-pause' and not args.sim_tf:
         parser.error('moving-clock-pause requires --sim-tf')
+    if args.command_v1 and not args.sim_tf:
+        parser.error('--command-v1 requires --sim-tf')
     args.evidence.mkdir(parents=True, exist_ok=True)
     log = args.evidence / 'launch.log'
     rclpy.init()
@@ -588,7 +593,8 @@ def main():
         uri = f'ws://127.0.0.1:{listener.getsockname()[1]}/_internal'
         with log.open('x') as stream:
             process = subprocess.Popen([sys.executable, '-u', __file__, '--launch', uri,
-                                        args.scenario, *(['--sim-tf'] if args.sim_tf else [])],
+                                        args.scenario, *(['--sim-tf'] if args.sim_tf else []),
+                                        *(['--command-v1'] if args.command_v1 else [])],
                                        cwd=args.evidence,
                                        stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
             observations = {'negotiation': [], 'itinerary': [], 'pose': {'robot1': [], 'robot2': []}}
@@ -634,5 +640,5 @@ if __name__ == '__main__':
     if sys.argv[1:2] == ['--launch']:
         scenario = sys.argv[3]
         raise SystemExit(launch(sys.argv[2], scenario if scenario in MOVING_SCENARIOS else None,
-                                '--sim-tf' in sys.argv[4:]))
+                                '--sim-tf' in sys.argv[4:], '--command-v1' in sys.argv[4:]))
     main()

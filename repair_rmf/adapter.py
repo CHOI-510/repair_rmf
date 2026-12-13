@@ -12,6 +12,7 @@ import yaml
 from action_msgs.msg import GoalStatus
 from geometry_msgs.msg import PoseWithCovarianceStamped
 from rclpy.action import ActionClient
+from rclpy.clock import Clock, ClockType
 from rclpy.logging import get_logger
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile
@@ -74,7 +75,7 @@ class RobotUnit:
             raise RuntimeError(f'{name} missing from fleet configuration')
         self.action = ActionClient(node, MoveTo, f'/{name}/move_to')
         if node.pose_source == 'tf':
-            self.tf = tf_pose.attach(node, name)
+            self.tf = tf_pose.attach(node, name, require_odom=True)
         else:
             node.create_subscription(
                 PoseWithCovarianceStamped, f'/{name}/amcl_pose', self.on_pose, 10
@@ -124,7 +125,8 @@ class RobotUnit:
     def tick(self):
         now = time.monotonic()
         if self.tf:
-            reason = self.tf.stale_reason()
+            reason = ('clock_reset' if getattr(getattr(self, 'node', None), 'sim_time', False) and self.tf.clock_epoch
+                      else self.tf.stale_reason())
             if reason != self.stale_reason:
                 self.stale_reason = reason
                 detail = f' {tf_detail(self.tf)}' if reason else ''
@@ -132,7 +134,9 @@ class RobotUnit:
             if reason:
                 self.pose_received = -math.inf
             else:
-                self.pose, self.pose_received = self.tf.pose, now
+                self.pose = self.tf.pose
+                self.pose_received = self.tf.advanced
+                self.last_stamp_ns = round(self.tf.stamp * 1e9)
         ready = (
             not self.shutting_down
             and now - self.pose_received <= self.pose_timeout
@@ -390,11 +394,11 @@ class FleetAdapter(Node):
         self.pose_source = self.declare_parameter('pose_source', 'amcl').value
         if self.pose_source not in ('amcl', 'tf'):
             raise ValueError(f'pose_source must be amcl or tf: {self.pose_source}')
-        if self.get_parameter('use_sim_time').value:
-            raise ValueError('PoC 1 uses wall time for the fake server and RMF')
-        if self.strict_traffic and (len(names) != 2 or not self.allow_concurrent
-                                    or self.pose_source != 'amcl' or self.observe_only):
-            raise ValueError('strict_traffic requires two AMCL Fake robots and allow_concurrent_motion')
+        self.sim_time = self.get_parameter('use_sim_time').value
+        if self.sim_time and self.pose_source != 'tf':
+            raise ValueError('use_sim_time requires pose_source:=tf and a shared ROS clock with Schedule')
+        if self.strict_traffic and (len(names) != 2 or not self.allow_concurrent or self.observe_only):
+            raise ValueError('strict_traffic requires two robots, allow_concurrent_motion and an itinerary backend')
         if not names or len(set(names)) != len(names):
             raise ValueError(f'Invalid robots parameter: {names}')
         if not 0.0 < self.soc <= 1.0 or not all(
@@ -412,6 +416,8 @@ class FleetAdapter(Node):
         )
         if self.adapter is None:
             raise RuntimeError('RMF traffic schedule unavailable')
+        if self.sim_time:
+            self.adapter.node.use_sim_time()
         self.adapter.start()
         self.fleet = self.adapter.add_easy_fleet(self.config)
         if self.fleet is None:
@@ -424,7 +430,8 @@ class FleetAdapter(Node):
         except Exception:
             self.adapter.stop()
             raise
-        self.create_timer(0.1, self.tick)
+        # Process cancellations and freshness even while simulated ROS time is paused.
+        self.create_timer(0.1, self.tick, clock=Clock(clock_type=ClockType.STEADY_TIME))
 
     def setup_zone_lanes(self, path):
         """'' = 끔. 관제의 구역 잠금 스냅샷을 받아 lane 을 닫고, 적용한 상태를 ack 로 알린다."""
@@ -461,8 +468,10 @@ class FleetAdapter(Node):
     def tick(self):
         if self.strict_traffic and all(unit.update_handle is None for unit in self.units):
             now = time.monotonic()
-            if not all(now - unit.pose_received <= self.pose_timeout and unit.backend_ready()
-                       for unit in self.units):
+            if not all(unit.backend_ready() and (
+                (unit.tf.get() is not None and not (self.sim_time and unit.tf.clock_epoch))
+                if unit.tf else now - unit.pose_received <= self.pose_timeout
+            ) for unit in self.units):
                 return
         for unit in self.units:
             unit.tick()

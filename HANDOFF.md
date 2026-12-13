@@ -76,3 +76,25 @@ docker run --rm --network none --user "$(id -u):$(id -g)" \
     python3 -u /rmf/tests/control_restart_e2e.py /out/restart
   ' 2>&1 | tee "$out/console.log"
 ```
+
+## A02 sim-time TF 통합 후보 · GPU PC 인계
+
+기준 `6ab726f`, L1 sim-time 및 TF 동작 출처 `f04d7ec`. 후보 SHA와 번들은 `evidence/a02-sim165/candidate/HEAD.txt` 및 `a02-sim165.bundle`에 있다. GPU PC에서는 체크섬을 확인한 뒤 별도 경로에 번들을 clone한다.
+
+CPU 검증은 네트워크가 격리된 Jazzy 이미지, domain 165, LOCALHOST 및 전용 ROS_HOME을 사용했다. 실제 Open-RMF Schedule, 두 TF/Odometry TimedFake, 동일한 synthetic ROS clock에서 양보, 이동 중 계획 교체, 취소 및 진행하지 않는 `/clock`을 검증했다. [측정 및 남은 범위](docs/NEXT_STEPS.md)
+
+GPU PC 관측 실행은 아래 변수를 현재 checkout의 검증용 파일로 설정하고, 네임스페이스별 `tf`, `tf_static`, `odometry/filtered`, 최초 `amcl_pose`(map), 공유 `/clock`을 먼저 확인한다. Adapter 및 Schedule은 같은 ROS 시간을 사용해야 한다.
+
+```bash
+export ROS_DOMAIN_ID=165 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+export ROS_HOME="$(mktemp -d /tmp/a02-gpu-165.XXXXXXXX)"
+ros2 run rmf_traffic_ros2 rmf_traffic_schedule --ros-args -p use_sim_time:=true
+# 별도 셸에서 위 환경과 동일한 ROS_HOME 값을 사용한다.
+ros2 run repair_rmf adapter --ros-args \
+  -p use_sim_time:=true -p pose_source:=tf -p observe_only:=true \
+  -p robots:=robot1 -p graph_file:="$GRAPH_FILE" -p fleet_file:="$FLEET_FILE"
+```
+
+관측에서는 `TF_POSE fresh`, 두 시계의 시간축, odometry stale 및 clock pause 시 offline을 확인한다. ROS clock 역행 시 기존 RMF 시간축을 폐기하기 위해 Adapter를 재시작해야 한다. Schedule도 같은 새 시간축에서 시작한다. 관제 원장을 사용하는 실행은 기존 SQLite 경로 및 검증된 zone↔lane 파일을 `ownership_db`와 `zone_lanes_file`에 지정한다.
+
+Strict 실행의 전제는 두 로봇 각각에 승인된 `/<robot>/l2_itinerary`의 계획·revision·출발 시각·경유점을 실제로 실행하고 취소 종결을 보고하는 MoveTo 백엔드다. 기존 Nav2/Isaac MoveTo에 해당 계약을 구현하고 검증하기 전에는 위 관측 구성을 사용한다. Isaac 구동, TF·odom 실측 정합, sim reset 후 Nav2 복구, 실제 MoveTo의 itinerary 추종 및 정지 거리 검증은 GPU PC에서 남아 있다.

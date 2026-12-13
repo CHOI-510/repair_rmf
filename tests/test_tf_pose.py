@@ -39,7 +39,7 @@ def test_old_stamp_against_sim_time_is_stale():
 def test_rereading_the_same_transform_does_not_refresh():
     s, wall = fresh()
     wall.t += 2.0
-    s.on_clock(10.0)
+    s.on_clock(10.1)
     s.update(9.9, 1.0, 2.0, 0.0)
     assert s.stale_reason() == 'tf_not_advancing'
 
@@ -47,9 +47,25 @@ def test_rereading_the_same_transform_does_not_refresh():
 def test_stopped_clock():
     s, wall = fresh()
     wall.t += 2.0
+    s.on_clock(10.0)
     assert s.stale_reason() == 'clock_stopped'
 
 
 def test_clock_going_back_requires_localization_again():
     s, _ = fresh()
     assert s.on_clock(1.0) and s.stale_reason() == 'not_localized'
+    assert s.clock_epoch == 1
+
+
+def test_tf_requires_recent_odometry_when_enabled():
+    s, wall = fresh()
+    s.require_odom = True
+    assert s.stale_reason() == 'no_odom'
+    s.on_odom(9.9, 0.2, 0.0)
+    assert s.get() and s.moving()
+    wall.t += 0.1
+    s.on_clock(10.5)
+    s.update(10.5, 1.0, 2.0, 0.0)
+    assert s.stale_reason() == 'odom_stale'
+    s.on_odom(10.5, 0.0, 0.0)
+    assert s.get() and not s.moving()

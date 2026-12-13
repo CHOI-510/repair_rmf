@@ -38,6 +38,7 @@ class TrafficTest(TestCase):
         unit = SimpleNamespace(
             motion=object(), stop_unconfirmed=True, stopped_task='task', settle_after=None,
             stationary_pose=None, get_logger=Mock(), pose_timeout=1.0,
+            get_clock=lambda: SimpleNamespace(now=lambda: SimpleNamespace(nanoseconds=0)),
         )
         StrictTraffic.confirm_stop(unit)
         self.assertIsNone(unit.settle_after)
@@ -54,6 +55,15 @@ class TrafficTest(TestCase):
         StrictTraffic.confirm_stop(unit)
         self.assertTrue(unit.stop_unconfirmed)
         unit.last_stamp_ns += 250_000_000
+        unit.pose_received += 0.25
+        unit.tf = SimpleNamespace(moving=lambda: True, odom_advanced=unit.pose_received)
+        StrictTraffic.confirm_stop(unit)
+        self.assertTrue(unit.stop_unconfirmed)
+        unit.tf.moving = lambda: False
+        StrictTraffic.confirm_stop(unit)
+        self.assertTrue(unit.stop_unconfirmed)
+        unit.last_stamp_ns += 250_000_000
+        unit.pose_received += 0.25
         StrictTraffic.confirm_stop(unit)
         self.assertFalse(unit.stop_unconfirmed)
 

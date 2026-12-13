@@ -75,3 +75,10 @@ PoC 3 첫 관측 때 할 일: TF_POSE 전환 로그의 tf_stamp · sim_now · ag
 - 해제한 wire ID 재송신과 원장 밖 Direct ID는 관제를 종료한 뒤에도 Adapter에서 취소됐다. 두 경우 모두 추가 MoveTo와 pose 변화가 없었다. 현재 세션의 열린 ID를 복제해 다른 본문을 전송하는 경우, Schedule만 단독 재시작하는 경우, 운영 장비 및 실측 graph는 검증하지 않았다.
 - 원본은 로컬 [재시작 관측](../evidence/a02-resume.3uCZ9V1M/restart-packaged/recovery_observation.json), [최종 콘솔](../evidence/a02-resume.3uCZ9V1M/live-packaged.log), [보존 폴더](../evidence/a02-resume.3uCZ9V1M/portable/)에 있다.
 - 최종 패키지로 협동3 FSM 및 RMF 소환, 복귀, E-stop 정지와 재개를 다시 실행했다. 두 경로 모두 최종 pose와 Action 상태를 확인했고 RMF 경로는 completed 3건·canceled 1건이었다. 두 테스트의 정상 종료도 확인했다.
+
+## A02 · L1 sim-time TF와 strict L2 통합 · 2026-12-13
+
+- RMF itinerary 시각과 TF/odom stamp는 공유 ROS 시간, Action timeout·취소 후 정지 확인·센서 수신 watchdog은 monotonic 시간, SQLite 제출 세션 경계는 wall time을 사용한다. `use_sim_time`은 TF와 /clock, 초기 map localization, 최신 TF 및 odometry가 필요하다. clock 역행 시 해당 Adapter 세션은 offline으로 유지한다.
+- strict는 두 로봇의 itinerary 실행 백엔드와 동시 주행 명시 설정을 요구한다. 최신 협상 승인 revision, Action의 종결, 종료 이후 갱신된 TF와 낮은 odom 속도, 일정한 정지 pose를 모두 확인한 뒤 교체한다. 구역 잠금·명령 소유권·기본 FSM 권한 계약을 유지했다.
+- CPU/Fake domain 165의 실제 Jazzy Schedule에서 단위 14건, TF strict E2E 4건 PASS. 양방향 병목 2.278 m, 양보 1.193 ROS 초(정지 샘플 12개), 이동 중 계획 교체 2.259 m. 정상 두 시나리오가 모두 협상 승인 revision으로 완료됐고 관측한 협상은 3/3 resolved였다. 추가 취소 및 /clock 정지에서는 Action 취소와 재출발 차단을 확인했다.
+- GPU/Isaac 백엔드 자체와 운영 그래프에서는 실행하지 않았다. [GPU 인계](../HANDOFF.md)

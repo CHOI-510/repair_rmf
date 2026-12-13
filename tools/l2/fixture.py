@@ -54,7 +54,7 @@ def setup(node):
             response.message = 'requires two commissioned idle robots and a fresh fixture'
             return response
         pair_submitted = True
-        start = time.time_ns() // 1_000_000
+        start = node.get_clock().now().nanoseconds // 1_000_000
         for index, robot in enumerate(robots, 1):
             request = {
                 'category': 'compose',
@@ -128,7 +128,9 @@ def main():
                      '-p', 'robots:=robot1,robot2',
                      '-p', 'strict_traffic:=true',
                      '-p', 'allow_concurrent_motion:=true',
-                     '-p', 'goal_timeout_sec:=30.0'],
+                     '-p', 'goal_timeout_sec:=30.0',
+                     *(['-p', 'use_sim_time:=true', '-p', 'pose_source:=tf']
+                       if '--sim-tf' in scenarios else [])],
                signal_handler_options=SignalHandlerOptions.NO)
     rmf_adapter.init_rclcpp()
     if '--moving-ack-delay' in scenarios:

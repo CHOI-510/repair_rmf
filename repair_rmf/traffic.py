@@ -1,4 +1,4 @@
-"""Strict schedule authorization for the two-robot timed Fake backend."""
+"""Strict schedule authorization for a two-robot itinerary execution backend."""
 import math
 import time
 from dataclasses import dataclass, replace
@@ -29,6 +29,7 @@ class StrictTraffic:
         self.stop_unconfirmed = False
         self.stopped_task = None
         self.settle_after = None
+        self.settle_after_ros_ns = None
         self.stationary_pose = None
         self.last_dispatched = None
         self.motion_plan = None
@@ -111,12 +112,17 @@ class StrictTraffic:
         now = time.monotonic()
         if self.settle_after is None or now - self.pose_received > self.pose_timeout:
             self.settle_after = now
+            self.settle_after_ros_ns = self.get_clock().now().nanoseconds
+            self.stationary_pose = None
+            return
+        tf = getattr(self, 'tf', None)
+        if tf is not None and (tf.moving() or tf.odom_advanced <= self.settle_after):
             self.stationary_pose = None
             return
         if self.pose_received <= self.settle_after:
             return
         previous = self.stationary_pose
-        current = (self.last_stamp_ns, self.pose)
+        current = (self.last_stamp_ns, self.pose, self.pose_received)
         if previous is None:
             self.stationary_pose = current
             return
@@ -125,12 +131,13 @@ class StrictTraffic:
         if drift > 0.025 or turn > 0.025:
             self.stationary_pose = current
             return
-        if current[0] - previous[0] < 200_000_000:
+        if current[0] - previous[0] < 200_000_000 or current[2] - previous[2] < 0.2:
             return
         self.stop_unconfirmed = False
         self.get_logger().info(
             f'REPLAN_RESUME task={self.stopped_task} after_terminal_and_stationary_pose '
-            f'pose_stamps={previous[0]},{current[0]} drift={drift:.6f}'
+            f'pose_stamps={previous[0]},{current[0]} drift={drift:.6f} '
+            f'after_ros_ns={self.settle_after_ros_ns}'
         )
 
     def dispatch_pending(self):
@@ -168,16 +175,20 @@ class StrictTraffic:
                               if math.dist(point.position[:2], destination.xy) <= 0.13), None)
         if departure is None:
             return
-        if self.get_clock().now().nanoseconds < departure:
+        now_ros_ns = self.get_clock().now().nanoseconds
+        if now_ros_ns < departure:
             if not move.waiting:
                 self.get_logger().info(
-                    f'RMF_PLANNED_WAIT participant={participant.id} plan={plan.plan} until_ns={departure}'
+                    f'RMF_PLANNED_WAIT participant={participant.id} plan={plan.plan} '
+                    f'until_ns={departure} ros_ns={now_ros_ns}'
                 )
                 self.pending = replace(move, waiting=True)
             return
         self.pending = None
         if move.waiting:
-            self.get_logger().info(f'RMF_PLANNED_RESUME participant={participant.id} plan={plan.plan}')
+            self.get_logger().info(
+                f'RMF_PLANNED_RESUME participant={participant.id} plan={plan.plan} ros_ns={now_ros_ns}'
+            )
         revision = self.itineraries.set_versions[participant.id]
         self.get_logger().info(
             f'APPROVED_MOVE task={move.task_id} plan={plan.plan} set={revision} '
@@ -190,7 +201,11 @@ class StrictTraffic:
             self.last_dispatched = move.execution.identifier
 
     def tick(self):
-        self.confirm_stop()
         super().tick()
+        self.confirm_stop()
+        if self.pending is not None and time.monotonic() - self.pose_received > self.pose_timeout:
+            move, self.pending = self.pending, None
+            if move.execution.okay():
+                self.cancel_task(move.task_id, 'stale_pose')
         if self.participant() is not None:
             self.dispatch_pending()

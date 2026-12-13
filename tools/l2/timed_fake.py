@@ -3,10 +3,14 @@ import math
 import time
 
 import rclpy
+from geometry_msgs.msg import PoseWithCovarianceStamped, TransformStamped
+from nav_msgs.msg import Odometry
 from rclpy.executors import MultiThreadedExecutor
+from rclpy.qos import DurabilityPolicy, QoSProfile
 from repair_interfaces.action import MoveTo
 from repair_navigation.fake_move_to_server import FakeMoveTo
 from rmf_traffic_msgs.msg import ItinerarySet
+from tf2_msgs.msg import TFMessage
 
 from repair_rmf.schedule_gate import trajectory_segment
 
@@ -22,6 +26,38 @@ class TimedFake(FakeMoveTo):
         self.cancel_delay = self.declare_parameter('cancel_terminal_delay', 0.0).value
         self.plan = None
         self.create_subscription(ItinerarySet, 'l2_itinerary', self.receive_plan, 10)
+        self.tf_pose = self.declare_parameter('publish_tf_pose', False).value
+        if self.tf_pose:
+            self.tf_pub = self.create_publisher(TFMessage, 'tf', 10)
+            self.odom_pub = self.create_publisher(Odometry, 'odometry/filtered', 10)
+            latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+            self.localization_pub = self.create_publisher(PoseWithCovarianceStamped, 'amcl_pose', latched)
+            self.previous_measurement = None
+
+    def _publish(self):
+        if not self.tf_pose:
+            super()._publish()
+            return
+        now = self.get_clock().now()
+        transform = TransformStamped()
+        transform.header.stamp, transform.header.frame_id = now.to_msg(), 'map'
+        transform.child_frame_id = 'base_link'
+        x, y, yaw = self.x, self.y, self.yaw
+        transform.transform.translation.x, transform.transform.translation.y = x, y
+        transform.transform.rotation.z = math.sin(yaw / 2.0)
+        transform.transform.rotation.w = math.cos(yaw / 2.0)
+        self.tf_pub.publish(TFMessage(transforms=[transform]))
+        odom = Odometry(header=transform.header, child_frame_id='base_link')
+        if self.previous_measurement is None:
+            self.localization_pub.publish(PoseWithCovarianceStamped(header=transform.header))
+        else:
+            stamp, previous_x, previous_y, previous_yaw = self.previous_measurement
+            elapsed = (now.nanoseconds - stamp) / 1e9
+            if elapsed > 0:
+                odom.twist.twist.linear.x = math.hypot(x - previous_x, y - previous_y) / elapsed
+                odom.twist.twist.angular.z = math.remainder(yaw - previous_yaw, math.tau) / elapsed
+        self.previous_measurement = now.nanoseconds, x, y, yaw
+        self.odom_pub.publish(odom)
 
     def receive_plan(self, message):
         if self.plan is None or message.itinerary_version >= self.plan.itinerary_version:
@@ -41,7 +77,11 @@ class TimedFake(FakeMoveTo):
         start = (self.x, self.y)
         end = (target.x, target.y)
         if math.dist(start, end) <= 0.13:
-            return super()._execute(goal)
+            if goal.is_cancel_requested:
+                return self.finish_cancel(goal, None)
+            self.x, self.y, self.yaw = target.x, target.y, target.yaw
+            goal.succeed()
+            return MoveTo.Result(success=True)
         timeout = time.monotonic() + 2.0
         segment = None
         plan = None

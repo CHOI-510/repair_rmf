@@ -21,6 +21,8 @@ from rclpy.qos import QoSProfile
 import uvicorn
 import yaml
 from geometry_msgs.msg import PoseWithCovarianceStamped
+from rosgraph_msgs.msg import Clock
+from tf2_msgs.msg import TFMessage
 from std_srvs.srv import SetBool
 from rmf_traffic_msgs.msg import ItineraryClear, ItinerarySet, ItineraryDelay, NegotiationNotice, NegotiationConclusion, NegotiationProposal, NegotiationRejection, NegotiationAck, NegotiationForfeit
 from launch import LaunchDescription, LaunchService
@@ -37,30 +39,48 @@ from negotiation_trace import rounds
 BIDIRECTIONAL_STARTS = {'robot1': [-6.0, -2.0, 0.0], 'robot2': [6.0, -2.0, math.pi]}
 
 MOVING_SCENARIOS = {'moving-replan', 'moving-ack-delay', 'moving-terminal-hold', 'moving-lane-close',
-                    'moving-cancel', 'moving-offline', 'moving-reject'}
+                    'moving-cancel', 'moving-offline', 'moving-reject', 'moving-clock-pause'}
 PAIR_SCENARIOS = MOVING_SCENARIOS | {'bidirectional'}
 
 
-def launch(uri, moving_variant):
+def publish_clock(node, pause, done):
+    publisher = node.create_publisher(Clock, '/clock', 10)
+    stamp = 120_000_000_000
+    previous = time.monotonic_ns()
+    while not done.wait(0.02):
+        now = time.monotonic_ns()
+        if not pause.is_set():
+            stamp += now - previous
+        previous = now
+        message = Clock()
+        message.clock.sec, message.clock.nanosec = divmod(stamp, 10**9)
+        publisher.publish(message)
+
+
+def launch(uri, moving_variant, sim_tf):
     service = LaunchService(argv=[])
     service.include_launch_description(LaunchDescription([
-        Node(package='rmf_traffic_ros2', executable='rmf_traffic_schedule'),
+        Node(package='rmf_traffic_ros2', executable='rmf_traffic_schedule',
+             parameters=[{'use_sim_time': sim_tf}]),
         *(ExecuteProcess(cmd=[sys.executable, '-u', str(HERE / 'timed_fake.py'),
                               '--ros-args', '-r', f'__ns:=/{robot}',
                               '-p', f'initial_pose:={BIDIRECTIONAL_STARTS[robot]}',
+                              *(['-p', 'use_sim_time:=true', '-p', 'publish_tf_pose:=true'] if sim_tf else []),
                               *(['-p', 'require_new_plan_on_cancel:=true'] if moving_variant else []),
                               *(['-p', 'cancel_terminal_delay:=2.5']
                                 if moving_variant == 'moving-terminal-hold' and robot == 'robot2' else [])])
           for robot in ('robot1', 'robot2')),
         ExecuteProcess(cmd=[sys.executable, '-u', str(HERE / 'fixture.py'), uri,
+                            *(['--sim-tf'] if sim_tf else []),
                             *(['--moving-replan', '--' + moving_variant] if moving_variant else [])]),
     ]))
     return service.run()
 
 
-def verify(probe, logfile, scenario, observations):
+def verify(probe, logfile, scenario, observations, clock_pause=None):
     goals = {'robot1': (6.0, 2.0), 'robot2': (-6.0, 2.0)}
     poses = {}
+    received_at = {}
     subscriptions = []
     negotiation_types = {
         'notice': NegotiationNotice, 'conclusion': NegotiationConclusion,
@@ -86,17 +106,21 @@ def verify(probe, logfile, scenario, observations):
     for topic, cls in topic_types.items():
         subscriptions.append(probe.node.create_subscription(cls, topic, record, QoSProfile(depth=100)))
 
-    def pose(robot, message):
-        point = message.pose.pose.position
+    def pose(robot, point, stamp):
         poses[robot] = (point.x, point.y)
-        stamp = message.header.stamp
+        received_at[robot] = time.monotonic()
         observations['pose'][robot].append([stamp.sec * 10**9 + stamp.nanosec, point.x, point.y])
 
     for robot in goals:
-        subscriptions.append(probe.node.create_subscription(
-            PoseWithCovarianceStamped, f'/{robot}/amcl_pose',
-            lambda msg, robot=robot: pose(robot, msg), 10,
-        ))
+        if clock_pause is not None:
+            subscriptions.append(probe.node.create_subscription(
+                TFMessage, f'/{robot}/tf',
+                lambda msg, robot=robot: pose(robot, msg.transforms[0].transform.translation,
+                                             msg.transforms[0].header.stamp), 10))
+        else:
+            subscriptions.append(probe.node.create_subscription(
+                PoseWithCovarianceStamped, f'/{robot}/amcl_pose',
+                lambda msg, robot=robot: pose(robot, msg.pose.pose.position, msg.header.stamp), 10))
 
     def ready():
         log = logfile.read_text()
@@ -133,12 +157,14 @@ def verify(probe, logfile, scenario, observations):
                 if len(samples) < 2:
                     return False
                 last, prior = samples[-1], samples[-2]
-                if (time.time_ns() - last[0] > 300_000_000 or math.dist(last[1:], prior[1:]) <= 0.02
+                if (time.monotonic() - received_at[robot] > 0.3 or math.dist(last[1:], prior[1:]) <= 0.02
                         or math.dist(poses[robot], starts[robot]) <= 0.3):
                     return False
             return True
 
         probe.wait(both_moving, 'both robots moving on their first active Actions', timeout=15)
+        if scenario == 'moving-clock-pause':
+            return verify_clock_pause(probe, logfile, poses, participants, clock_pause)
         events = observations['negotiation']
         previous = {row['conflict_version'] for row in events}
         observations['trigger'] = dict(wall_ns=time.time_ns(), poses=dict(poses),
@@ -182,7 +208,7 @@ def verify(probe, logfile, scenario, observations):
 
 
 def traffic_waits(log):
-    """Native RMF traffic dependency waits, on the same clock as pose stamps."""
+    """Native RMF traffic dependency waits measured using wall log stamps."""
     pattern = r'\[INFO\] \[(\d+\.\d+)\] \[repair_fleet_adapter\]: \[repair/(robot[12])\] (done )?waiting for traffic'
     started = {}
     waits = []
@@ -265,15 +291,16 @@ def verify_bidirectional(result, observations, log):
     robot = yielding['robot']
     participant = result['participants'][robot]
     prefix = rf'\[(\d+\.\d+)\] \[repair_rmf_bridge\.{robot}\]: RMF_PLANNED_'
-    wait = re.search(prefix + rf'WAIT participant={participant} plan=(\d+) until_ns=(\d+)', log)
+    wait = re.search(prefix + rf'WAIT participant={participant} plan=(\d+) until_ns=(\d+) ros_ns=(\d+)', log)
     assert wait, log
-    resume = re.search(prefix + rf'RESUME participant={participant} plan={wait[2]}', log)
-    assert resume and float(resume[1]) * 1e9 >= int(wait[3]), resume
+    resume = re.search(prefix + rf'RESUME participant={participant} plan={wait[2]} ros_ns=(\d+)', log)
+    assert resume and int(resume[2]) >= int(wait[3]), resume
     samples = [sample for sample in observations['pose'][robot]
-               if float(wait[1]) * 1e9 <= sample[0] <= float(resume[1]) * 1e9]
+               if int(wait[4]) <= sample[0] <= int(resume[2])]
     assert len(samples) >= 3 and samples[-1][0] - samples[0][0] >= 200_000_000
     assert max(math.dist(sample[1:], yielding['start']) for sample in samples) <= 0.025
     yielding['planned_wait'] = dict(start_s=float(wait[1]), resumed_s=float(resume[1]),
+                                   ros_wait_s=(int(resume[2]) - int(wait[4])) / 1e9,
                                    stationary_pose_samples=len(samples))
     result.update(verdict='PASS', agreement=agreement, clean_process_exits=4,
                   min_sampled_separation_m=observations['min_sampled_separation_m'],
@@ -321,6 +348,33 @@ def verify_moving_rejection(probe, logfile, observations, participants, poses, n
                 cleanup_terminals={name: probe.terminal(f'bidirectional-{name}')['status'] for name in participants},
                 verdict='PASS')
 
+
+
+def verify_clock_pause(probe, logfile, poses, participants, clock_pause):
+    def event(robot, marker):
+        return f'[repair_rmf_bridge.{robot}]: {marker}' in logfile.read_text()
+
+    clock_pause.set()
+    try:
+        for robot in participants:
+            probe.wait(lambda: event(robot, 'TF_POSE clock_stopped'), 'paused clock watchdog', timeout=5)
+            probe.wait(lambda: event(robot, f'ACTION_RESULT task=bidirectional-{robot} status=5'),
+                       'Action canceled during pause', timeout=5)
+        stopped = dict(poses)
+    finally:
+        clock_pause.clear()
+    for robot in participants:
+        task = f'bidirectional-{robot}'
+        assert probe.wait(lambda: probe.terminal(task), 'paused task terminal')['status'] == 'canceled'
+        probe.wait(lambda: event(robot, 'POSE_STATUS restored'), 'TF restored after resume', timeout=5)
+    end = time.monotonic() + 1.0
+    while time.monotonic() < end:
+        rclpy.spin_once(probe.node, timeout_sec=0.05)
+        for robot in participants:
+            assert math.dist(poses[robot], stopped[robot]) <= 0.025
+            assert logfile.read_text().count(f'[repair_rmf_bridge.{robot}]: GOAL_ACCEPTED task=') == 1
+    return dict(scenario_id='moving-clock-pause', verdict='PASS', participants=participants,
+                stopped_poses=stopped, guarded_robot_move_to_count=1)
 
 
 def verify_moving_fault(probe, logfile, scenario, observations, participants, poses):
@@ -399,9 +453,9 @@ def verify_moving_replan(result, observations, log):
         assert [kind for _, kind, _ in events] == first + completed * (len(row['action_goal_uuids']) - 1), events
         assert events[2][2] == ' status=5 success=False', events
         assert float(events[1][0]) < trigger['wall_ns'] / 1e9 < float(events[2][0])
-        stable = re.search(r'pose_stamps=(\d+),(\d+) drift=(\S+)', events[3][2])
+        stable = re.search(r'pose_stamps=(\d+),(\d+) drift=(\S+) after_ros_ns=(\d+)', events[3][2])
         assert stable and int(stable[2]) - int(stable[1]) >= 200_000_000 and float(stable[3]) <= 0.025
-        assert int(stable[1]) > float(events[2][0]) * 1e9
+        assert int(stable[1]) >= int(stable[4])
         moves = []
         for i in range(4, len(events), 4):
             dispatched, accepted, terminal, pose = events[i:i + 4]
@@ -467,9 +521,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--scenario', choices=sorted(PAIR_SCENARIOS), default='bidirectional')
     parser.add_argument('--evidence', type=Path, required=True)
+    parser.add_argument('--sim-tf', action='store_true')
     args = parser.parse_args()
-    if (os.environ.get('ROS_DOMAIN_ID'), os.environ.get('ROS_AUTOMATIC_DISCOVERY_RANGE')) != ('141', 'LOCALHOST'):
-        parser.error('requires isolated domain 141 and LOCALHOST discovery')
+    domain = '165' if args.sim_tf else '141'
+    if (os.environ.get('ROS_DOMAIN_ID'), os.environ.get('ROS_AUTOMATIC_DISCOVERY_RANGE')) != (domain, 'LOCALHOST'):
+        parser.error(f'requires isolated domain {domain} and LOCALHOST discovery')
+    if args.scenario == 'moving-clock-pause' and not args.sim_tf:
+        parser.error('moving-clock-pause requires --sim-tf')
     args.evidence.mkdir(parents=True, exist_ok=True)
     log = args.evidence / 'launch.log'
     rclpy.init()
@@ -477,6 +535,13 @@ def main():
     with ExitStack() as cleanup:
         cleanup.callback(rclpy.try_shutdown)
         cleanup.callback(probe.node.destroy_node)
+        clock_pause = None
+        if args.sim_tf:
+            clock_pause, clock_done = threading.Event(), threading.Event()
+            clock_thread = threading.Thread(target=publish_clock, args=(probe.node, clock_pause, clock_done))
+            clock_thread.start()
+            cleanup.callback(clock_thread.join, 5)
+            cleanup.callback(clock_done.set)
         listener = cleanup.enter_context(socket.socket())
         listener.bind(('127.0.0.1', 0))
         server = uvicorn.Server(uvicorn.Config(
@@ -494,12 +559,13 @@ def main():
         uri = f'ws://127.0.0.1:{listener.getsockname()[1]}/_internal'
         with log.open('x') as stream:
             process = subprocess.Popen([sys.executable, '-u', __file__, '--launch', uri,
-                                        *([args.scenario] if args.scenario in MOVING_SCENARIOS else [])],
+                                        args.scenario, *(['--sim-tf'] if args.sim_tf else [])],
                                        cwd=args.evidence,
                                        stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
             observations = {'negotiation': [], 'itinerary': [], 'pose': {'robot1': [], 'robot2': []}}
             try:
-                result = verify(probe, log, args.scenario, observations)
+                result = verify(probe, log, args.scenario, observations, clock_pause)
+                result['pose_clock'] = 'ros_sim' if args.sim_tf else 'system'
             finally:
                 observations['negotiation_rounds'] = rounds(
                     observations['negotiation'], observations['itinerary'])
@@ -517,7 +583,7 @@ def main():
         verify_bidirectional(result, observations, log.read_text())
     elif args.scenario in MOVING_SCENARIOS:
         result['run_id'] = args.evidence.name
-        if args.scenario in {'moving-cancel', 'moving-offline', 'moving-reject'}:
+        if args.scenario in {'moving-cancel', 'moving-offline', 'moving-reject', 'moving-clock-pause'}:
             result.update(clean_process_exits=4,
                           minimum_separation_m=observations['min_sampled_separation_m'],
                           graph_sha256=hashlib.sha256((HERE / 'config/bidirectional.yaml').read_bytes()).hexdigest(),
@@ -532,5 +598,7 @@ def main():
 
 if __name__ == '__main__':
     if sys.argv[1:2] == ['--launch']:
-        raise SystemExit(launch(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None))
+        scenario = sys.argv[3]
+        raise SystemExit(launch(sys.argv[2], scenario if scenario in MOVING_SCENARIOS else None,
+                                '--sim-tf' in sys.argv[4:]))
     main()

@@ -67,7 +67,7 @@ def publish_clock(node, pause, done):
 
 
 def launch(uri, moving_variant, sim_tf, command_v1=False, v8_ledger=False):
-    service = LaunchService(argv=[])
+    service = LaunchService(argv=[], noninteractive=True)
     service.include_launch_description(LaunchDescription([
         Node(package='rmf_traffic_ros2', executable='rmf_traffic_schedule',
              parameters=[{'use_sim_time': sim_tf}],

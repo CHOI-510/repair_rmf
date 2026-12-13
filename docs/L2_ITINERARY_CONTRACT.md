@@ -1,0 +1,24 @@
+# A02 · strict itinerary 실행 계약
+
+## 현재 wire와 실행 권한
+
+`/<robot>/l2_itinerary`는 `rmf_traffic_msgs/msg/ItinerarySet`이다. 로봇 이름은 네임스페이스에 있고 메시지는 Schedule의 숫자 participant ID를 담는다. `plan`은 itinerary 계획 ID다. `itinerary_version`은 Set 이후 Delay 등을 반영한 materialized 버전이다. 협상 Ack가 승인하는 값은 마지막 **Set** revision이므로 materialized 버전과 구별한다. 전체 route에는 map, 위치·yaw 및 ROS time 기준 나노초 waypoint가 있다. 정지 waypoint의 반복과 그 사이 시간은 대기다. 기존 MoveTo에는 목적지 x/y/yaw와 Action UUID가 있고 booking·revision 정보는 이 두 wire에 공통으로 존재하지 않는다. 토픽 수신, 목적지 일치 또는 subscriber 수만으로 backend가 실행권을 얻지 않는다.
+
+## Nav2 연결용 명령 계약
+
+`/<robot>/l2_command`는 reliable, volatile `std_msgs/msg/String`의 JSON v1이다. `authorize` 한 건은 Adapter 세션, booking, 로봇, Action UUID, participant, plan, approved Set revision, materialized itinerary version, map, MoveTo 목표 및 해당 실행 구간을 함께 전달한다. `revoke`는 같은 세션·booking·로봇·UUID를 폐기한다. 최소 예시는 [wire fixture](../tools/l2/contracts/nav2-command-v1.json)다.
+
+- Action UUID는 하이픈 없는 소문자 32자리 hex다. 명령과 Action은 서로 다른 채널로 전달되므로 어느 쪽이 먼저 도착해도 된다. backend는 해당 UUID의 명령을 제한 시간 동안 기다리고, 로봇·목표·세션·UUID가 일치하는 경우 한 번만 실행한다. 타임아웃·누락·불일치 시 모션 없이 실패를 보고한다. 동일 목적지로 새 UUID가 들어온 경우에도 앞 UUID의 명령을 재사용할 수 없다.
+- `waypoints`는 이 Action의 순서 있는 실행 구간이다. 각 항목의 `ros_ns`는 공유 ROS 시계의 epoch 기준 ns이며 `pose`는 map의 `[x,y,yaw]`다. 첫 시각 전에 출발할 수 없다. 연속 좌표가 같아도 중간 대기를 지켜야 한다. 목표 중심점만 Nav2에 보내 전체 구간을 다시 계획하는 방식은 계약을 충족하지 않는다. 경유점·대기·통과 lane을 유지할 수 없으면 정지하고 Action을 ABORTED로 끝낸다.
+- 실행 중 승인 변경은 새 UUID를 갖는 새 실행으로 처리한다. 기존 UUID의 revoke, 취소, Action terminal, terminal 이후 새 TF·odom 및 최소 200 ms 정지 확인이 순서대로 필요하다. 늦은 성공/취소 응답이 새 UUID의 상태를 바꿀 수 없다. revoke는 취소 요청과 함께 처리하며 액션이 늦게 도착해도 폐기된 UUID를 활성화할 수 없다. 취소 ACK만으로 terminal을 간주하지 않는다.
+- `l2_itinerary`는 Schedule 관측과 기존 TimedFake용이다. v1 backend는 `l2_command`에 첨부된 구간만 사용한다. Delay 메시지를 근거로 이미 활성화한 v1 구간을 임의로 바꿀 수 없다. 기존 구간의 경로 또는 대기 조건을 유지할 수 없으면 backend가 정지·ABORTED를 보고한다.
+- Backend는 로컬 monotonic watchdog과 활동 중 ROS 시간 역행/정지 감지가 필요하다. 정지·이탈 판정과 속도 제한은 Nav2 backend가 맡는다. Adapter는 TF/odom freshness, Action timeout·실패 및 Schedule 변경을 검사한다. Adapter는 backend의 실제 경로 추종이나 물리 정지를 대신 증명하지 않는다. 경로 이탈 허용 오차는 실측 구성에서 정하며 예시 fixture는 계약 동작만 검증한다.
+- TF/odom이 stale이면 Adapter는 새 실행을 막고 진행 중 Action을 취소한다. clock reset 또는 Schedule UUID/writer 변화 시 세션을 격리하고 이전 승인으로 재개하지 않는다. 종료 미확정 슬롯은 계속 보유한다. 실장비에서 backend가 통신을 잃어도 로컬 정지가 동작하는지 별도 검증이 필요하다.
+
+## DB v8 신호의 범위
+
+`rmf_execution_grants`의 row는 wire booking당 한 번 소비하는 최종 XY 실행권이다. 이 승인에는 RMF plan revision, segment, Action UUID 또는 재발급 세대가 없다. strict의 중간 경유점과 교체 Action에 v8 단일 grant를 그대로 사용할 수 없다. 최종 목표가 같아도 물리 재출발에는 새 실행권이 필요하다. 관제의 예약 권한은 기존 `ownership_db` 조회로 유지하고, v8 one-shot 실행권을 쓰는 모드는 별도로 제한한다.
+
+## A01 최소 conformance fixture
+
+같은 UUID라도 authorize→revoke→늦은 Action은 0회 실행이다. 첫 실행의 목표와 같은 좌표로 다른 UUID를 전송해도 대응하는 authorize가 오기 전에는 0회 실행이다. fixture 첫 경유 구간은 시작 전 대기가 있으며, 마지막 구간 전에도 같은 좌표에서 대기한다. 새 승인으로 재개하는 경우 기존 Action이 실제 terminal이고 새 정지 관측이 먼저 있어야 한다.

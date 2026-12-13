@@ -1,0 +1,37 @@
+{
+  "authorize": {
+    "version": 1,
+    "kind": "authorize",
+    "session": "1dfddb63313e49dcbfbbc75d502930f0",
+    "booking": "repair-control-fixture",
+    "robot": "robot1",
+    "goal_uuid": "00000000000000000000000000000071",
+    "participant": 0,
+    "plan": 12,
+    "set_revision": 17,
+    "itinerary_version": 19,
+    "map": "L1",
+    "target": [3.0, 0.0, 0.0],
+    "waypoints": [
+      {"ros_ns": 122000000000, "pose": [0.0, 0.0, 0.0]},
+      {"ros_ns": 123000000000, "pose": [0.0, 0.0, 0.0]},
+      {"ros_ns": 125000000000, "pose": [1.0, 0.0, 0.0]},
+      {"ros_ns": 126000000000, "pose": [1.0, 0.0, 0.0]},
+      {"ros_ns": 130000000000, "pose": [3.0, 0.0, 0.0]}
+    ]
+  },
+  "revoke": {
+    "version": 1,
+    "kind": "revoke",
+    "session": "1dfddb63313e49dcbfbbc75d502930f0",
+    "booking": "repair-control-fixture",
+    "robot": "robot1",
+    "goal_uuid": "00000000000000000000000000000071"
+  },
+  "cases": {
+    "no_motion_before_ros_ns": 123000000000,
+    "hold_second_waypoint_ros_ns": [125000000000, 126000000000],
+    "unbound_goal_uuid": "00000000000000000000000000000072",
+    "expected_motion_for_unbound_or_revoked_goal": false
+  }
+}

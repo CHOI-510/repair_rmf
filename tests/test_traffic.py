@@ -11,7 +11,7 @@ from repair_rmf.traffic import PendingMove, StrictTraffic
 
 class TrafficTest(TestCase):
     def test_nonterminal_result_keeps_stopping_action(self):
-        motion = SimpleNamespace(stopping=True, task_id='task')
+        motion = SimpleNamespace(stopping=True, task_id='task', command=None)
         unit = SimpleNamespace(motion=motion, get_logger=Mock())
         result = Future()
         result.set_result(SimpleNamespace(

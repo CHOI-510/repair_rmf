@@ -21,7 +21,7 @@ class PoseStatusTest(unittest.TestCase):
     def test_stale_tf_blocks_enrollment_and_logs_diagnostics(self):
         tf = TfPose(wall=lambda: 100.0)
         unit = SimpleNamespace(
-            tf=tf, stale_reason='', pose=None, pose_received=42.0, pose_timeout=1.0,
+            name='robot1', tf=tf, stale_reason='', pose=None, pose_received=42.0, pose_timeout=1.0,
             shutting_down=False, update_handle=None, get_logger=Mock(),
         )
         FakeFleet.tick(unit)

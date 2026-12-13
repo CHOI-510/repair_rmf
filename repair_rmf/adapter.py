@@ -20,7 +20,7 @@ from repair_interfaces.action import MoveTo
 
 from std_msgs.msg import String
 
-from repair_rmf import tf_pose
+from repair_rmf import ownership, tf_pose
 from repair_rmf.traffic import StrictTraffic
 from repair_rmf.zone_lanes import ZoneLanes
 
@@ -224,6 +224,14 @@ class RobotUnit:
         if not execution.okay():
             return
         task_id = self.update_handle.more().current_task_id()
+        ledger = getattr(getattr(self, 'node', None), 'ownership_db', '')
+        if ledger:
+            allowed, reason = ownership.owned(
+                ledger, task_id, self.name, started_at=self.node.ownership_started_at)
+            if not allowed:
+                self.get_logger().warning(f'REFUSED task={task_id} robot={self.name} {reason}')
+                self.cancel_task(task_id, reason.split(':')[0])
+                return
         if self.motion:
             if not self.motion.execution.identifier.is_same(execution.identifier):
                 previous = self.motion
@@ -375,6 +383,8 @@ class FleetAdapter(Node):
         self.observe_only = bool(self.declare_parameter('observe_only', False).value)
         self.allow_concurrent = bool(self.declare_parameter('allow_concurrent_motion', False).value)
         self.strict_traffic = bool(self.declare_parameter('strict_traffic', False).value)
+        self.ownership_db = self.declare_parameter('ownership_db', '').value
+        self.ownership_started_at = time.time()
         zone_lanes_file = self.declare_parameter('zone_lanes_file', '').value
         names = [n.strip() for n in str(self.declare_parameter('robots', 'robot1').value).split(',') if n.strip()]
         self.pose_source = self.declare_parameter('pose_source', 'amcl').value
@@ -433,6 +443,10 @@ class FleetAdapter(Node):
         try:
             data = json.loads(msg.data)
             seq, locked = data['seq'], data['zones']
+            if isinstance(locked, dict):
+                if any(not isinstance(owner, str) or not owner for owner in locked.values()):
+                    raise ValueError('invalid zone owner')
+                locked = list(locked)
             if type(seq) is not int or not isinstance(locked, list) or any(
                 not isinstance(zone, str) for zone in locked
             ):

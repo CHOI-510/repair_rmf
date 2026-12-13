@@ -8,6 +8,7 @@ import os
 import re
 import signal
 import socket
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -17,19 +18,26 @@ from pathlib import Path
 
 import rclpy
 from rosidl_runtime_py.convert import message_to_ordereddict
-from rclpy.qos import QoSProfile
+from rclpy.qos import DurabilityPolicy, QoSProfile
 import uvicorn
 import yaml
+from action_msgs.msg import GoalStatusArray
 from geometry_msgs.msg import PoseWithCovarianceStamped
+from nav_msgs.msg import Odometry
 from rosgraph_msgs.msg import Clock
 from tf2_msgs.msg import TFMessage
+from std_msgs.msg import String
 from std_srvs.srv import SetBool
-from rmf_traffic_msgs.msg import ItineraryClear, ItinerarySet, ItineraryDelay, NegotiationNotice, NegotiationConclusion, NegotiationProposal, NegotiationRejection, NegotiationAck, NegotiationForfeit
+from rmf_traffic_msgs.msg import ItineraryClear, ItinerarySet, ItineraryDelay, ScheduleIdentity, NegotiationNotice, NegotiationConclusion, NegotiationProposal, NegotiationRejection, NegotiationAck, NegotiationForfeit
 from launch import LaunchDescription, LaunchService
 from launch.actions import ExecuteProcess
 from launch_ros.actions import Node
 
 HERE = Path(__file__).resolve().parent
+FOLLOW_FIXTURE = os.environ.get('L2_FOLLOW_FIXTURE')
+EXPECTED_EXITS = 6 if FOLLOW_FIXTURE else 4
+RECORDER_URI = os.environ.get('L2_RECORDER_URI')
+RECORDER_PREFLIGHT = os.environ.get('L2_RECORDER_PREFLIGHT')
 sys.path.insert(0, str(HERE.parents[1] / 'tests'))
 from poc1_e2e import Probe
 from schedule_gate import initial_plan_separation, minimum_separation
@@ -40,7 +48,7 @@ BIDIRECTIONAL_STARTS = {'robot1': [-6.0, -2.0, 0.0], 'robot2': [6.0, -2.0, math.
 
 MOVING_SCENARIOS = {'moving-replan', 'moving-ack-delay', 'moving-terminal-hold', 'moving-lane-close',
                     'moving-cancel', 'moving-offline', 'moving-reject', 'moving-clock-pause',
-                    'moving-schedule-restart', 'moving-path-deviation'}
+                    'moving-schedule-restart', 'moving-path-deviation', 'moving-lease-loss'}
 PAIR_SCENARIOS = MOVING_SCENARIOS | {'bidirectional'}
 
 
@@ -65,18 +73,25 @@ def launch(uri, moving_variant, sim_tf, command_v1=False, v8_ledger=False):
              parameters=[{'use_sim_time': sim_tf}],
              respawn=moving_variant == 'moving-schedule-restart', respawn_delay=0.5),
         *(ExecuteProcess(cmd=[sys.executable, '-u',
-                              str(HERE / ('contracts/command_fake.py' if command_v1 else 'timed_fake.py')),
+                              *([FOLLOW_FIXTURE, '--schedule-fake'] if FOLLOW_FIXTURE else
+                                 [str(HERE / ('contracts/command_fake.py' if command_v1 else 'timed_fake.py'))]),
                               '--ros-args', '-r', f'__ns:=/{robot}',
                               '-p', f'initial_pose:={BIDIRECTIONAL_STARTS[robot]}',
-                              *(['-p', 'use_sim_time:=true', '-p', 'publish_tf_pose:=true'] if sim_tf else []),
-                              *(['-p', 'require_new_plan_on_cancel:=true'] if moving_variant else []),
+                              *(['-p', 'use_sim_time:=true'] if sim_tf else []),
+                              *(['-p', 'publish_tf_pose:=true'] if sim_tf and not FOLLOW_FIXTURE else []),
+                              *(['-p', 'require_new_plan_on_cancel:=true'] if moving_variant and not FOLLOW_FIXTURE else []),
                               *(['-p', 'cancel_terminal_delay:=2.5']
                                 if moving_variant == 'moving-terminal-hold' and robot == 'robot2' else [])])
           for robot in ('robot1', 'robot2')),
+        *(Node(package='repair_navigation', executable='move_to_server', namespace=robot,
+               parameters=[{'use_sim_time': True, 'l2_fake_execution': True}],
+               remappings=[('/tf', f'/{robot}/tf'), ('/tf_static', f'/{robot}/tf_static')])
+          for robot in ('robot1', 'robot2') if FOLLOW_FIXTURE),
         ExecuteProcess(cmd=[sys.executable, '-u', str(HERE / 'fixture.py'), uri,
                             *(['--sim-tf'] if sim_tf else []),
                             *(['--command-v1'] if command_v1 else []),
                             *(['--v8-ledger'] if v8_ledger else []),
+                            *(['--departure-delay'] if FOLLOW_FIXTURE and not moving_variant else []),
                             *(['--moving-replan', '--' + moving_variant] if moving_variant else [])]),
     ]))
     return service.run()
@@ -116,6 +131,35 @@ def verify(probe, logfile, scenario, observations, clock_pause=None):
         received_at[robot] = time.monotonic()
         observations['pose'][robot].append([stamp.sec * 10**9 + stamp.nanosec, point.x, point.y])
 
+    if FOLLOW_FIXTURE:
+        latched = QoSProfile(depth=10, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+
+        def observe(stream, message):
+            observation = (json.loads(message.data) if isinstance(message, String)
+                           else message_to_ordereddict(message))
+            observations.setdefault(stream, []).append(
+                dict(received_ns=time.time_ns(), data=observation))
+
+        subscriptions.append(probe.node.create_subscription(
+            ScheduleIdentity, '/rmf_traffic/schedule_startup',
+            lambda msg: observe('schedule_identity', msg), latched))
+        def odometry(robot, message):
+            p = message.pose.pose.position
+            stamp = message.header.stamp
+            observations.setdefault('odom', {}).setdefault(robot, []).append(
+                [stamp.sec * 10**9 + stamp.nanosec, p.x, p.y])
+
+        for robot in goals:
+            subscriptions.append(probe.node.create_subscription(
+                Odometry, f'/{robot}/odometry/filtered', lambda msg, r=robot: odometry(r, msg), 10))
+            subscriptions.append(probe.node.create_subscription(
+                String, f'/{robot}/l2_command', lambda msg: observe('commands', msg), 50))
+            for endpoint in ('move_to', 'l2_follow_path_fake'):
+                action = f'/{robot}/{endpoint}'
+                subscriptions.append(probe.node.create_subscription(
+                    GoalStatusArray, action + '/_action/status',
+                    lambda msg, stream=action: observe(stream, msg), latched))
+
     for robot in goals:
         if clock_pause is not None:
             subscriptions.append(probe.node.create_subscription(
@@ -146,6 +190,11 @@ def verify(probe, logfile, scenario, observations, clock_pause=None):
                 for endpoint in probe.node.get_publishers_info_by_topic(topic)]
         for topic in observations['traffic_topics']
     }
+    if RECORDER_PREFLIGHT:
+        probe.wait(lambda: Path(RECORDER_PREFLIGHT).is_file() and
+                   json.loads(Path(RECORDER_PREFLIGHT).read_text())['verdict'] == 'PASS',
+                   'A04 preflight', timeout=12)
+        observations['a04_pre_dispatch'] = json.loads(Path(RECORDER_PREFLIGHT).read_text())
     starts = dict(poses)
     requested = time.time()
     client = probe.node.create_client(SetBool, '/l2/test_bidirectional_pair')
@@ -161,7 +210,7 @@ def verify(probe, logfile, scenario, observations, clock_pause=None):
                 samples = observations['pose'][robot]
                 if len(samples) < 2:
                     return False
-                last, prior = samples[-1], samples[-2]
+                last, prior = samples[-1], samples[-3 if FOLLOW_FIXTURE and len(samples) >= 3 else -2]
                 if (time.monotonic() - received_at[robot] > 0.3 or math.dist(last[1:], prior[1:]) <= 0.02
                         or math.dist(poses[robot], starts[robot]) <= 0.3):
                     return False
@@ -178,6 +227,8 @@ def verify(probe, logfile, scenario, observations, clock_pause=None):
         previous = {row['conflict_version'] for row in events}
         observations['trigger'] = dict(wall_ns=time.time_ns(), poses=dict(poses),
                                        previous_conflicts=sorted(previous))
+        if FOLLOW_FIXTURE and scenario in {'moving-cancel', 'moving-offline', 'moving-lease-loss'}:
+            return verify_moving_fault(probe, logfile, scenario, observations, participants, poses)
         future = client.call_async(SetBool.Request(data=True))
         probe.wait(future.done, 'moving conflict injection')
         assert future.result().success, future.result().message
@@ -288,7 +339,7 @@ def verify_bidirectional(result, observations, log):
             match = re.fullmatch(r' plan=(\d+) set=(\d+) target=(.*)', approved)
             assert match and int(match[1]) == ack['matched_plan_id']
             assert int(match[2]) == ack['itinerary_version']
-            assert terminal == ' status=4 success=True', terminal
+            assert terminal.removesuffix(accepted) == ' status=4 success=True', terminal
             moves.append(dict(plan=int(match[1]), itinerary_version=int(match[2]),
                               target=ast.literal_eval(match[3]), uuid=accepted.removeprefix(' uuid='),
                               terminal_status=4, completed_pose=ast.literal_eval(pose.removeprefix(' pose='))))
@@ -311,7 +362,7 @@ def verify_bidirectional(result, observations, log):
     yielding['planned_wait'] = dict(start_s=float(wait[1]), resumed_s=float(resume[1]),
                                    ros_wait_s=(int(resume[2]) - int(wait[4])) / 1e9,
                                    stationary_pose_samples=len(samples))
-    result.update(verdict='PASS', agreement=agreement, clean_process_exits=4,
+    result.update(verdict='PASS', agreement=agreement, clean_process_exits=EXPECTED_EXITS,
                   min_sampled_separation_m=observations['min_sampled_separation_m'],
                   initial_plan_min_separation_m=initial)
     print(f'PASS bidirectional agreement, approved Actions, pose and both RMF tasks; '
@@ -378,6 +429,12 @@ def verify_path_deviation(probe, logfile, participants):
                 participants=participants, new_move_to_goals=0)
 
 
+def stopped_action(log, robot, task):
+    statuses = '[56]' if FOLLOW_FIXTURE else '5'
+    return re.search(rf'\[repair_rmf_bridge\.{robot}\]: ACTION_RESULT task={task} status={statuses} success=False',
+                     log)
+
+
 def verify_schedule_restart(probe, logfile, poses, participants):
     starts = r'\[rmf_traffic_schedule-1\]: process started with pid \[(\d+)\]'
     old = re.findall(starts, logfile.read_text())
@@ -387,8 +444,8 @@ def verify_schedule_restart(probe, logfile, poses, participants):
     queries = r'Mirror handling new sync of [1-9]\d* queries from schedule node \[([^\]]+)\]'
     probe.wait(lambda: len(set(re.findall(queries, logfile.read_text()))) == 2, 'RMF mirror re-sync')
     for robot in participants:
-        probe.wait(lambda: f'[repair_rmf_bridge.{robot}]: ACTION_RESULT task=bidirectional-{robot} status=5'
-                   in logfile.read_text(), 'old Action canceled after Schedule restart', timeout=5)
+        probe.wait(lambda: stopped_action(logfile.read_text(), robot, f'bidirectional-{robot}'),
+                   'old Action terminated after Schedule restart', timeout=5)
         assert probe.wait(lambda: probe.terminal(f'bidirectional-{robot}'), 'task canceled')['status'] == 'canceled'
     probe.submit('r1_goal', accept=False)
     stopped = dict(poses)
@@ -411,8 +468,8 @@ def verify_clock_pause(probe, logfile, poses, participants, clock_pause):
     try:
         for robot in participants:
             probe.wait(lambda: event(robot, 'TF_POSE clock_stopped'), 'paused clock watchdog', timeout=5)
-            probe.wait(lambda: event(robot, f'ACTION_RESULT task=bidirectional-{robot} status=5'),
-                       'Action canceled during pause', timeout=5)
+            probe.wait(lambda: stopped_action(logfile.read_text(), robot, f'bidirectional-{robot}'),
+                       'Action terminated during pause', timeout=5)
         stopped = dict(poses)
     finally:
         clock_pause.clear()
@@ -435,9 +492,35 @@ def verify_moving_fault(probe, logfile, scenario, observations, participants, po
     task = 'bidirectional-robot2'
     marker = '[repair_rmf_bridge.robot2]: '
     before = logfile.read_text()
+    if FOLLOW_FIXTURE:
+        def reservation(stage):
+            with sqlite3.connect((logfile.parent / 'strict-v8.db').as_uri() + '?mode=ro', uri=True) as db:
+                row = db.execute(
+                    'SELECT r.released_at, g.consumed_at FROM rmf_requests r '
+                    'JOIN rmf_execution_grants g USING(wire_request_id) '
+                    'WHERE r.wire_request_id=? AND r.robot_id=?', (task, robot)).fetchone()
+            assert row == (None, None), row
+            observations.setdefault('reservation', []).append(
+                dict(stage=stage, received_ns=time.time_ns(), booking=task, robot=robot,
+                     released_at=row[0], consumed_at=row[1]))
+        reservation('before_cancel')
     assert before.count(marker + 'GOAL_ACCEPTED task=') == 1
     pid = None
-    if scenario == 'moving-offline':
+    if scenario == 'moving-lease-loss':
+        client = probe.node.create_client(SetBool, '/l2/test_lease_loss')
+        assert client.wait_for_service(timeout_sec=5)
+        future = client.call_async(SetBool.Request(data=True))
+        probe.wait(future.done, 'lease loss injection')
+        assert future.result().success
+        probe.wait(lambda: 'Itinerary authorization revoked or lease expired' in logfile.read_text(),
+                   'backend local lease watchdog')
+    elif scenario == 'moving-offline' and FOLLOW_FIXTURE:
+        client = probe.node.create_client(SetBool, '/robot2/qa_pause_tf')
+        assert client.wait_for_service(timeout_sec=5)
+        future = client.call_async(SetBool.Request(data=True))
+        probe.wait(future.done, 'TF stale injection')
+        assert future.result().success
+    elif scenario == 'moving-offline':
         match = re.search(r'\[python3-3\]: process started with pid \[(\d+)\]', before)
         assert match, 'robot2 Fake process not found'
         pid = int(match[1])
@@ -446,11 +529,16 @@ def verify_moving_fault(probe, logfile, scenario, observations, participants, po
         request = probe.send({'type': 'cancel_task_request', 'task_id': task})
         assert probe.wait(lambda: probe.responses.get(request), 'moving cancel acknowledgment')['success']
     try:
-        if pid is not None:
+        if scenario == 'moving-offline':
             probe.wait(lambda: marker + 'POSE_STATUS offline' in logfile.read_text(), 'moving peer offline')
-        if pid is None:
+        if scenario in {'moving-cancel', 'moving-lease-loss'}:
             assert probe.wait(lambda: probe.terminal(task), 'canceled task terminal')['status'] == 'canceled'
+        if FOLLOW_FIXTURE:
+            probe.wait(lambda: stopped_action(logfile.read_text(), robot, task), 'MoveTo terminal')
+            assert f'[{robot}.l2_schedule_fake]: FOLLOW_CANCELED' in logfile.read_text()
         settled = poses[robot]
+        odom_before = observations.get('odom', {}).get(robot, [None])[-1]
+        odom_count = len(observations.get('odom', {}).get(robot, ()))
         until = time.monotonic() + 1.0
         while time.monotonic() < until:
             rclpy.spin_once(probe.node, timeout_sec=0.05)
@@ -459,6 +547,11 @@ def verify_moving_fault(probe, logfile, scenario, observations, participants, po
     finally:
         if pid is not None:
             os.kill(pid, signal.SIGCONT)
+    if FOLLOW_FIXTURE:
+        samples = observations['odom'][robot][odom_count:]
+        assert len(samples) >= 5 and samples[-1][0] - odom_before[0] >= 500_000_000, samples
+        assert max(math.dist(sample[1:], odom_before[1:]) for sample in samples) <= 0.025
+        reservation('after_stationary_window')
     observed_status = {name: probe.tasks.get(f'bidirectional-{name}', {}).get('status')
                        for name in participants}
     cleanup_moving_tasks(probe, participants)
@@ -504,7 +597,7 @@ def verify_moving_replan(result, observations, log):
         first = ['APPROVED_MOVE', 'GOAL_ACCEPTED', 'ACTION_RESULT', 'REPLAN_RESUME']
         completed = ['APPROVED_MOVE', 'GOAL_ACCEPTED', 'ACTION_RESULT', 'MOVE_COMPLETE']
         assert [kind for _, kind, _ in events] == first + completed * (len(row['action_goal_uuids']) - 1), events
-        assert events[2][2] == ' status=5 success=False', events
+        assert events[2][2].removesuffix(events[1][2]) == ' status=5 success=False', events
         assert float(events[1][0]) < trigger['wall_ns'] / 1e9 < float(events[2][0])
         stable = re.search(r'pose_stamps=(\d+),(\d+) drift=(\S+) after_ros_ns=(\d+)', events[3][2])
         assert stable and int(stable[2]) - int(stable[1]) >= 200_000_000 and float(stable[3]) <= 0.025
@@ -514,7 +607,7 @@ def verify_moving_replan(result, observations, log):
             dispatched, accepted, terminal, pose = events[i:i + 4]
             plan = re.fullmatch(r' plan=(\d+) set=(\d+) target=(.*)', dispatched[2])
             assert plan and int(plan[1]) == ack['matched_plan_id'] and int(plan[2]) == ack['itinerary_version'], events
-            assert terminal[2] == ' status=4 success=True'
+            assert terminal[2].removesuffix(accepted[2]) == ' status=4 success=True'
             moves.append(dict(dispatched_s=dispatched[0], efc_plan_id=int(plan[1]),
                               itinerary_revision=int(plan[2]), uuid=accepted[2].removeprefix(' uuid='),
                               terminal_s=terminal[0], target=ast.literal_eval(plan[3]), completed_pose=ast.literal_eval(pose[2].removeprefix(' pose='))))
@@ -549,7 +642,7 @@ def verify_moving_replan(result, observations, log):
     assert {event['type'] for event in signals} == {
         'NegotiationNotice', 'NegotiationAck', 'NegotiationConclusion'
     }
-    result.update(verdict='PASS', clean_process_exits=4, trigger=trigger, agreement=agreement,
+    result.update(verdict='PASS', clean_process_exits=EXPECTED_EXITS, trigger=trigger, agreement=agreement,
                   negotiation_signals=signals,
                   graph_sha256=hashlib.sha256((HERE / 'config/bidirectional.yaml').read_bytes()).hexdigest(),
                   minimum_separation_m=minimum, separation_threshold_m=threshold,
@@ -579,8 +672,15 @@ def main():
     parser.add_argument('--v8-ledger', action='store_true')
     args = parser.parse_args()
     domain = '165' if args.sim_tf else '141'
+    if FOLLOW_FIXTURE:
+        domain = os.environ.get('ROS_DOMAIN_ID', '')
+        if (not domain.isdecimal() or not (187 <= int(domain) <= 199 or domain == "164" and RECORDER_URI)
+                or not os.environ.get('ROS_HOME') or not (args.sim_tf and args.command_v1 and args.v8_ledger)):
+            parser.error('FollowPath integration requires domain 187–199, ROS_HOME and all three flags')
     if (os.environ.get('ROS_DOMAIN_ID'), os.environ.get('ROS_AUTOMATIC_DISCOVERY_RANGE')) != (domain, 'LOCALHOST'):
         parser.error(f'requires isolated domain {domain} and LOCALHOST discovery')
+    if args.scenario == 'moving-lease-loss' and not FOLLOW_FIXTURE:
+        parser.error('moving-lease-loss requires L2_FOLLOW_FIXTURE')
     if args.scenario == 'moving-clock-pause' and not args.sim_tf:
         parser.error('moving-clock-pause requires --sim-tf')
     if args.command_v1 and not args.sim_tf:
@@ -605,8 +705,23 @@ def main():
             cleanup.callback(clock_done.set)
         listener = cleanup.enter_context(socket.socket())
         listener.bind(('127.0.0.1', 0))
+        async def receive(scope, read, send):
+            if not RECORDER_URI or scope['type'] != 'websocket':
+                await probe.receive(scope, read, send)
+                return
+            from websockets.asyncio.client import connect
+
+            async with connect(RECORDER_URI) as recorder:
+                async def relay():
+                    event = await read()
+                    if event['type'] == 'websocket.receive':
+                        await recorder.send(event.get('text') or event['bytes'])
+                    return event
+
+                await probe.receive(scope, relay, send)
+
         server = uvicorn.Server(uvicorn.Config(
-            probe.receive, interface='asgi3', ws='wsproto', lifespan='off', log_level='warning'
+            receive, interface='asgi3', ws='wsproto', lifespan='off', log_level='warning'
         ))
         thread = threading.Thread(target=server.run, kwargs={'sockets': [listener]}, daemon=True)
         thread.start()
@@ -640,15 +755,15 @@ def main():
                     stop_launch(process)
                 finally:
                     observations['clean_process_exits'] = log.read_text().count('process has finished cleanly')
-                    (args.evidence / 'observations.json').write_text(json.dumps(observations, indent=2) + '\n')
-    assert log.read_text().count('process has finished cleanly') == 4, log
+                    (args.evidence / 'observations.json').write_text(json.dumps(observations, indent=2, default=list) + '\n')
+    assert log.read_text().count('process has finished cleanly') == EXPECTED_EXITS, log
     if args.scenario == 'bidirectional':
         verify_bidirectional(result, observations, log.read_text())
     elif args.scenario in MOVING_SCENARIOS:
         result['run_id'] = args.evidence.name
         if args.scenario in {'moving-cancel', 'moving-offline', 'moving-reject',
-                             'moving-clock-pause', 'moving-schedule-restart', 'moving-path-deviation'}:
-            result.update(clean_process_exits=4,
+                             'moving-clock-pause', 'moving-schedule-restart', 'moving-path-deviation', 'moving-lease-loss'}:
+            result.update(clean_process_exits=EXPECTED_EXITS,
                           minimum_separation_m=observations['min_sampled_separation_m'],
                           graph_sha256=hashlib.sha256((HERE / 'config/bidirectional.yaml').read_bytes()).hexdigest(),
                           negotiation_rounds=observations['negotiation_rounds'])

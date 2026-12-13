@@ -36,3 +36,7 @@ Adapter는 Action의 최종 상태를 확인한 뒤 위치·yaw가 각각 0.025 
 A01 `d82af4f`의 zero-context 패치는 `9577cee`에서 적용 도구가 성공하더라도 Adapter 구문 오류를 만든다. 별도 `local/a02-nav2-v8-candidate` 브랜치로 관련 부분을 이식했다. `require_move_permit:=true`는 `ownership_db`와 direct 모드를 요구한다. 동시 direct는 A01의 분리 Fake AMCL 범위와 동일한 permit heartbeat를 사용한다. permit은 SQLite 트랜잭션에서 권한·로봇·목표·분리 범위를 확인하고 한 번 소비한다.
 
 실제 A01 DB v8 스키마와 원장 API를 사용하는 strict fixture는 `--v8-ledger`를 추가한다. 이 시험은 기존 booking 예약을 읽는 strict 경로와 v8 one-shot 실행권 경로를 각각 검증한다. strict 경로에서 one-shot grant는 소비되지 않는다. 한 booking의 여러 경유점·교체 Action을 DB로 실행 승인하려면 A01에서 revision/segment 및 재발급을 표현하는 별도 grant 계약이 필요하다.
+
+## B03 strict MoveTo 연동
+
+B03 백엔드는 기존 UUID 결합과 함께 `schedule_id`, 증가하는 `command_sequence`와 동일 authorize의 주기적 갱신을 요구한다. 이 실행에서는 `ownership_db`가 필수다. v8 booking 소유권은 승인 전과 갱신 중에 검사한다. 예약과 direct 실행권의 DB 쓰기는 관제 및 기존 direct 경로가 소유한다. Strict 명령의 MoveTo yaw는 해당 Schedule 구간의 마지막 waypoint 방향이다. A04용 로봇 로그는 기존 이름으로 rosout에 올라가고 `ACTION_RESULT` 뒤에 UUID가 붙는다. 이전 단독 v1 fixture도 v8 원장을 사용하려면 `--v8-ledger`를 함께 지정한다.

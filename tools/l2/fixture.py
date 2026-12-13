@@ -1,6 +1,7 @@
 """Fixture-only controls around the production Adapter."""
 import sys
 import time
+from datetime import timedelta
 from pathlib import Path
 
 import rclpy
@@ -41,6 +42,34 @@ class QATrafficRobot(TrafficRobot):
     def tick(self):
         self.release_qa_acks()
         super().tick()
+
+
+class QADepartureDelayRobot(TrafficRobot):
+    """Exercise an actual Schedule Delay before the first authorized dispatch."""
+
+    delay_version = None
+
+    def dispatch_pending(self):
+        participant = self.participant()
+        if self.delay_version is None:
+            if (self.pending is None or self.pending.plan_id != participant.current_plan_id
+                    or not self.agreements.approved_pair(participant.id, self.itineraries.set_versions)):
+                return super().dispatch_pending()
+            self.delay_version = self.itineraries.versions[participant.id] + 1
+            participant.delay += timedelta(seconds=2)
+            self.get_logger().info(f'QA_DEPARTURE_DELAY version={self.delay_version} seconds=2')
+            return
+        if self.itineraries.versions.get(participant.id, -1) < self.delay_version:
+            return
+        super().dispatch_pending()
+
+
+class QALeaseLossRobot(TrafficRobot):
+    qa_mute_command = False
+
+    def publish_command(self, motion):
+        if not self.qa_mute_command:
+            super().publish_command(motion)
 
 
 def setup(node):
@@ -105,6 +134,17 @@ def setup(node):
             seed_timer.cancel()
             inject_conflict(node.adapter, robots, 'INJECT_INITIAL_CONFLICT')
 
+    if '--moving-lease-loss' in sys.argv:
+        def cut_lease(_request, response):
+            robot = robots[1]
+            response.success = robot.motion is not None and robot.motion.handle is not None
+            if response.success:
+                robot.qa_mute_command = True
+                robot.get_logger().info('QA_COMMAND_LEASE_MUTED')
+            return response
+
+        node.create_service(SetBool, '/l2/test_lease_loss', cut_lease)
+
     seed_timer = node.create_timer(0.2, seed_conflict)
     node.create_service(SetBool, '/l2/test_bidirectional_pair', request_pair)
     if '--moving-replan' in sys.argv[2:]:
@@ -159,6 +199,10 @@ def main():
     rmf_adapter.init_rclcpp()
     if '--moving-ack-delay' in scenarios:
         FleetAdapter.traffic_unit = QATrafficRobot
+    elif '--moving-lease-loss' in scenarios:
+        FleetAdapter.traffic_unit = QALeaseLossRobot
+    elif '--departure-delay' in scenarios:
+        FleetAdapter.traffic_unit = QADepartureDelayRobot
     spin(FleetAdapter, setup)
 
 

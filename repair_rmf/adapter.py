@@ -14,7 +14,6 @@ from action_msgs.msg import GoalStatus
 from geometry_msgs.msg import PoseWithCovarianceStamped
 from rclpy.action import ActionClient
 from rclpy.clock import Clock, ClockType
-from rclpy.logging import get_logger
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from rclpy.signals import SignalHandlerOptions
@@ -63,6 +62,7 @@ class RobotUnit:
 
     def __init__(self, node, name):
         self.node, self.name = node, name
+        self.logger = node.get_logger().get_child(name)
         self.inbox = queue.SimpleQueue()
         self.motion = None
         self.update_handle = None
@@ -94,7 +94,7 @@ class RobotUnit:
     shutting_down = property(lambda self: self.node.shutting_down)
 
     def get_logger(self):
-        return get_logger(f'{self.node.get_name()}.{self.name}')
+        return self.logger
 
     def get_clock(self):
         return self.node.get_clock()
@@ -252,6 +252,10 @@ class RobotUnit:
             self.cancel_task(task_id, 'another_robot_moving')
             return
         target = tuple(float(value) for value in destination.position)
+        if approved_segment is not None:
+            # EFC's intermediate goal yaw may describe the next lane. The
+            # authorized segment ends at the Schedule's arrival heading.
+            target = (*target[:2], approved_segment['waypoints'][-1]['pose'][2])
         if (
             getattr(self, 'observe_only', False)
             or not self.available
@@ -322,6 +326,7 @@ class RobotUnit:
             return
         self.get_logger().info(
             f'ACTION_RESULT task={motion.task_id} status={response.status} success={response.result.success}'
+            + (f' uuid={motion.command["goal_uuid"]}' if motion.command is not None else '')
         )
         terminal = response.status in (
             GoalStatus.STATUS_SUCCEEDED, GoalStatus.STATUS_CANCELED, GoalStatus.STATUS_ABORTED
@@ -415,6 +420,8 @@ class FleetAdapter(Node):
         ):
             raise ValueError('require_l2_command requires a positive l2_path_tolerance_m')
         self.ownership_db = self.declare_parameter('ownership_db', '').value
+        if self.require_l2_command and not self.ownership_db:
+            raise ValueError('require_l2_command requires ownership_db')
         self.require_move_permit = self.declare_parameter('require_move_permit', False).value
         if self.require_move_permit and (not self.ownership_db or self.strict_traffic):
             raise ValueError('require_move_permit requires ownership_db and direct (non-strict) motion')

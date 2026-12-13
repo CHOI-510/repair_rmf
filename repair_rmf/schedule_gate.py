@@ -1,9 +1,9 @@
 """Versioned RMF itineraries and strict negotiation approvals."""
 
 
-def trajectory_segment(itinerary, level, start, target, tolerance=0.13):
+def trajectory_segment(itinerary, level, start, target, tolerance=0.13, *, start_yaw=None):
     """Find a forward segment by endpoint, retaining the planned wait at start."""
-    from math import dist
+    from math import dist, remainder, tau
 
     for route in itinerary.itinerary:
         if route.map != level:
@@ -12,8 +12,12 @@ def trajectory_segment(itinerary, level, start, target, tolerance=0.13):
         points = route.trajectory.waypoints
         for index, waypoint in enumerate(points):
             xy = waypoint.position[:2]
-            if dist(xy, start) <= tolerance:
-                leaving = index
+            at_start = dist(xy, start) <= tolerance
+            if at_start:
+                if start_yaw is None:
+                    leaving = index
+                elif leaving is None and abs(remainder(waypoint.position[2] - start_yaw, tau)) <= 0.12:
+                    leaving = index
             elif leaving is not None and dist(xy, target) <= tolerance:
                 return points[leaving:index + 1]
     return None

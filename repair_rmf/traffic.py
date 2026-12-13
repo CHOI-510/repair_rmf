@@ -13,6 +13,7 @@ from rmf_traffic_msgs.msg import (
     NegotiationConclusion, NegotiationNotice,
 )
 
+from repair_rmf import ownership
 from repair_rmf.schedule_gate import NegotiatedPlans, SchedulePlans, trajectory_segment
 
 
@@ -59,6 +60,8 @@ class StrictTraffic:
         self.commands = None
         if node.require_l2_command:
             self.session = uuid4().hex
+            self.command_sequence = 0
+            self.command_sent_at = 0.0
             self.commands = node.create_publisher(String, f'/{name}/l2_command', 10)
         qos = QoSProfile(depth=100)
         for message_type, topic, callback in (
@@ -147,7 +150,7 @@ class StrictTraffic:
             self.stationary_pose = None
             if motion.command is not None:
                 command = {key: motion.command[key]
-                           for key in ('version', 'session', 'booking', 'robot', 'goal_uuid')}
+                           for key in ('version', 'session', 'booking', 'robot', 'goal_uuid', 'schedule_id')}
                 try:
                     self.commands.publish(String(data=json.dumps(dict(command, kind='revoke'))))
                 except Exception as error:
@@ -159,12 +162,18 @@ class StrictTraffic:
             return super().send_goal(motion, goal, approved_segment)
         goal_id = uuid4()
         issued = self.get_clock().now().nanoseconds
+        self.command_sequence += 1
         motion.command = dict(approved_segment, version=1, kind='authorize',
                               session=self.session, booking=motion.task_id,
                               robot=self.name, goal_uuid=goal_id.hex, target=motion.target,
+                              schedule_id=self.node.schedule_uuid, command_sequence=self.command_sequence,
                               issued_ros_ns=issued, start_by_ros_ns=issued + 1_000_000_000)
-        self.commands.publish(String(data=json.dumps(motion.command, allow_nan=False)))
+        self.publish_command(motion)
         return self.action.send_goal_async(goal, goal_uuid=UUID(uuid=list(goal_id.bytes)))
+
+    def publish_command(self, motion):
+        self.commands.publish(String(data=json.dumps(motion.command, allow_nan=False)))
+        self.command_sent_at = time.monotonic()
 
     def confirm_stop(self):
         if not self.stop_unconfirmed or self.motion is not None:
@@ -227,7 +236,10 @@ class StrictTraffic:
             return
         destination = move.destination
         start = self.pose[:2]
-        segment = trajectory_segment(plan, destination.map, start, destination.xy)
+        segment = trajectory_segment(
+            plan, destination.map, start, destination.xy,
+            start_yaw=self.pose[2] if self.commands is not None else None,
+        )
         if segment is None and math.dist(start, destination.xy) <= 0.13:
             segment = next(([point] for route in plan.itinerary if route.map == destination.map
                             for point in route.trajectory.waypoints
@@ -276,6 +288,15 @@ class StrictTraffic:
         if (motion is not None and not motion.stopping and motion.command is not None
                 and path_deviation(self.pose, motion.command['waypoints']) > self.node.l2_path_tolerance):
             self.fail(motion, 'itinerary_path_deviation')
+        if (motion is not None and not motion.stopping and motion.command is not None
+                and time.monotonic() - self.command_sent_at >= 0.2):
+            allowed, reason = ownership.owned(
+                self.node.ownership_db, motion.task_id, self.name,
+                started_at=self.node.ownership_started_at)
+            if not allowed:
+                self.fail(motion, reason.split(':')[0])
+            elif self.node.schedule_ready:
+                self.publish_command(motion)
         self.confirm_stop()
         if self.pending is not None and time.monotonic() - self.pose_received > self.pose_timeout:
             move, self.pending = self.pending, None

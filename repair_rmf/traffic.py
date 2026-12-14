@@ -256,6 +256,24 @@ class StrictTraffic:
                 )
                 self.pending = replace(move, waiting=True)
             return
+        if self.commands is not None:
+            # Check the unchanged Schedule window before assigning a new Action UUID.
+            for begin, end in zip(segment, segment[1:]):
+                if end.time > now_ros_ns:
+                    break
+                stationary = math.dist(begin.position[:2], end.position[:2]) <= 1e-6
+                turn = abs(math.remainder(end.position[2] - begin.position[2], math.tau))
+                observed = (math.dist(start, end.position[:2]) <= 0.10
+                            and abs(math.remainder(self.pose[2] - end.position[2], math.tau)) <= 0.12)
+                if stationary and (turn <= 0.03 or observed):
+                    continue
+                self.pending = None
+                self.get_logger().warning(
+                    f'EXPIRED_APPROVED_MOVE task={move.task_id} plan={plan.plan} '
+                    f'end_ns={end.time} ros_ns={now_ros_ns}; requesting RMF replan'
+                )
+                handle.replan()
+                return
         self.pending = None
         if move.waiting:
             self.get_logger().info(

@@ -1,3 +1,4 @@
+import time
 from concurrent.futures import Future
 from types import SimpleNamespace
 from unittest import TestCase
@@ -76,3 +77,26 @@ class TrafficTest(TestCase):
         )
         StrictTraffic.dispatch_pending(unit)
         self.assertIsNone(unit.pending)
+
+    def test_expired_approved_motion_requests_rmf_replan_without_dispatch(self):
+        destination = SimpleNamespace(map='shop', xy=(1.0, 0.0))
+        move = PendingMove(destination, Mock(okay=lambda: True), 'task', 7, time.monotonic())
+        handle = Mock(current_task_id=lambda: 'task')
+        points = [SimpleNamespace(time=10, position=(0.0, 0.0, 0.0)),
+                  SimpleNamespace(time=20, position=(1.0, 0.0, 0.0))]
+        route = SimpleNamespace(map='shop', trajectory=SimpleNamespace(waypoints=points))
+        plan = SimpleNamespace(plan=7, itinerary=[route])
+        unit = SimpleNamespace(
+            pending=move, update_handle=SimpleNamespace(more=lambda: handle),
+            participant=lambda: SimpleNamespace(id=1, current_plan_id=7),
+            available=True, motion=None, stop_unconfirmed=False, goal_timeout=30.0,
+            agreements=Mock(), plans=Mock(), commands=Mock(), get_logger=Mock(),
+            itineraries=SimpleNamespace(plans={1: plan}, set_versions={1: 2}),
+            pose=(0.0, 0.0, 0.0),
+            get_clock=lambda: SimpleNamespace(now=lambda: SimpleNamespace(nanoseconds=20)),
+        )
+        StrictTraffic.dispatch_pending(unit)
+        self.assertIsNone(unit.pending)
+        handle.replan.assert_called_once_with()
+        unit.plans.publish.assert_not_called()
+        unit.commands.publish.assert_not_called()

@@ -31,6 +31,7 @@ LEVEL = 'L1'
 SCHEDULE_STARTUP = '/rmf_traffic/schedule_startup'
 POSE_TOLERANCE_M = 0.12
 YAW_TOLERANCE_RAD = 0.12
+REPLACE_TIMEOUT_SEC = 15.0  # 교체 전 이전 MoveTo 종결을 기다리는 한도
 
 
 @dataclass
@@ -65,6 +66,7 @@ class RobotUnit:
         self.logger = node.get_logger().get_child(name)
         self.inbox = queue.SimpleQueue()
         self.motion = None
+        self.pending = None  # (destination, execution, task_id, deadline) after a same-task replan
         self.update_handle = None
         self.pose = None
         self.pose_received = -math.inf
@@ -191,9 +193,12 @@ class RobotUnit:
             elif kind == 'stop':
                 if self.motion and self.motion.execution.identifier.is_same(data):
                     self.stop_motion(self.motion, 'rmf_stop')
+                if self.pending and self.pending[1].identifier.is_same(data):
+                    self.pending = None
             else:
                 self.get_logger().error(f'Unsupported custom action: {data}')
                 self.cancel_task(self.update_handle.more().current_task_id(), 'unsupported_action')
+        self.start_pending(now)
         motion = self.motion
         if motion and motion.result and not motion.stopping and fresh:
             x, y, yaw = self.pose
@@ -210,6 +215,20 @@ class RobotUnit:
         if state is not None:
             activity = self.motion.execution.identifier if self.motion and not self.motion.stopping else None
             self.update_handle.update(state, activity)
+
+    def start_pending(self, now):
+        """Send the replacement only after the previous Action reached a terminal state."""
+        if self.pending is None:
+            return
+        destination, execution, task_id, deadline = self.pending
+        if self.motion is None and self.available:
+            self.pending = None
+            if self.update_handle.more().current_task_id() == task_id:
+                self.navigate(destination, execution)
+        elif now >= deadline:
+            # The unconfirmed previous motion keeps its slot; only the task is given up.
+            self.pending = None
+            self.cancel_task(task_id, 'replace_stop_timeout')
 
     def sync_pose_status(self, fresh):
         """RMF keeps republishing the last location with a new time, so mark it unusable."""
@@ -243,8 +262,15 @@ class RobotUnit:
         if self.motion:
             if not self.motion.execution.identifier.is_same(execution.identifier):
                 previous = self.motion
-                self.fail(previous, 'overlapping_activity')
-                if task_id != previous.task_id:
+                if task_id == previous.task_id:
+                    # Replan of the running task (e.g. after negotiation): keep the
+                    # task, hold the newest activity until the previous goal ends.
+                    deadline = (self.pending[3] if getattr(self, 'pending', None)
+                                else time.monotonic() + REPLACE_TIMEOUT_SEC)
+                    self.pending = (destination, execution, task_id, deadline)
+                    self.stop_motion(previous, 'replaced')
+                else:
+                    self.fail(previous, 'overlapping_activity')
                     self.cancel_task(task_id, 'overlapping_activity')
             return
         if (not getattr(getattr(self, 'node', None), 'allow_concurrent', True)

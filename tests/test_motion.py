@@ -58,6 +58,39 @@ class MotionGuardTest(unittest.TestCase):
         response.result.assert_not_called()
         self.assertIs(node.motion, current)
 
+    def test_same_task_replan_is_held_until_previous_goal_ends(self):
+        previous = Motion(execution(object()), 'task1', (1, 2, 0), 55)
+        node = SimpleNamespace(
+            motion=previous, pending=None, available=True, stop_motion=Mock(),
+            fail=Mock(), cancel_task=Mock(), navigate=Mock(),
+            update_handle=SimpleNamespace(
+                more=lambda: SimpleNamespace(current_task_id=lambda: 'task1')
+            ),
+        )
+        replacement = execution(object())
+        FakeFleet.navigate(node, 'destination', replacement)
+        node.stop_motion.assert_called_once_with(previous, 'replaced')
+        node.cancel_task.assert_not_called()
+        node.fail.assert_not_called()
+        deadline = node.pending[3]
+        FakeFleet.start_pending(node, deadline - 1)
+        node.navigate.assert_not_called()  # previous Action is not terminal yet
+        node.motion = None
+        FakeFleet.start_pending(node, deadline - 1)
+        node.navigate.assert_called_once_with('destination', replacement)
+        self.assertIsNone(node.pending)
+
+    def test_replacement_gives_up_the_task_when_stop_is_unconfirmed(self):
+        previous = Motion(execution(object()), 'task1', (1, 2, 0), 55, stopping=True)
+        node = SimpleNamespace(
+            motion=previous, available=False, cancel_task=Mock(), navigate=Mock(),
+            pending=('destination', execution(object()), 'task1', 10.0),
+        )
+        FakeFleet.start_pending(node, 10.0)
+        node.cancel_task.assert_called_once_with('task1', 'replace_stop_timeout')
+        node.navigate.assert_not_called()
+        self.assertIs(node.motion, previous)
+
     def test_stop_before_action_acceptance_retains_slot(self):
         command = Motion(execution(object()), 'task', (1, 2, 0), 55)
         node = SimpleNamespace(

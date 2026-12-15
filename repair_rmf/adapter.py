@@ -334,10 +334,12 @@ class RobotUnit:
         motion = Motion(execution, task_id, target, time.monotonic() + self.goal_timeout)
         self.motion = motion
         enabled = getattr(self.node, 'move_mode_enabled', False)
-        kind = None
+        kind = final = None
+        name = getattr(destination, 'name', None)
         if enabled and ledger:
-            kind = classify_move(getattr(destination, 'name', None), ownership.final_destination(
-                ledger, task_id, self.name, started_at=self.node.ownership_started_at))
+            final = ownership.final_destination(
+                ledger, task_id, self.name, started_at=self.node.ownership_started_at)
+            kind = classify_move(name, final)
         mode = move_mode(enabled, kind)
         goal = MoveTo.Goal(x=target[0], y=target[1], yaw=target[2], mode=mode)
         try:
@@ -350,7 +352,8 @@ class RobotUnit:
                 self.cancel_task(task_id, 'goal_send_error')
             self.get_logger().error(str(error))
             return
-        self.get_logger().info(f'NAVIGATE task={task_id} target={target}')
+        self.get_logger().info(
+            f'NAVIGATE task={task_id} target={target} name={name!r} final={final!r} mode={mode!r}')
         future.add_done_callback(lambda response: self.on_goal(motion, response))
 
     def send_goal(self, motion, goal, approved_segment):

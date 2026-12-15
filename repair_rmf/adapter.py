@@ -72,6 +72,7 @@ class RobotUnit:
         self.pose_received = -math.inf
         self.last_stamp_ns = -1
         self.available = False
+        self.dispatched = False  # L3-B: RMF Dispatcher 입찰 참가 (accept_dispatched_tasks)
         self.observe_applied = False
         self.reported_offline = False
         self.stale_reason = ''
@@ -183,7 +184,7 @@ class RobotUnit:
                 self.fail(self.motion, 'goal_timeout')
         accepting = ready and not self.observe_only and not (self.motion and self.motion.stopping)
         accepting = accepting and not getattr(self, 'stop_unconfirmed', False)
-        if accepting != self.available:
+        if accepting != self.available or (accepting and self.dispatch_allowed()) != self.dispatched:
             self.set_available(accepting)
         # Handles received from RMF threads are consumed only by this executor.
         while not self.inbox.empty():
@@ -238,14 +239,20 @@ class RobotUnit:
         self.update_handle.more().override_status(None if fresh else 'offline')
         self.get_logger().warning(f'POSE_STATUS {"restored" if fresh else "offline (stale pose)"}')
 
+    def dispatch_allowed(self):
+        """L3-B: accept_dispatched_tasks:=true 이고 관제가 보낸 최근 dispatch_eligible 에 이 로봇이 있을 때만."""
+        return getattr(self.node, 'accept_dispatched', False) and self.name in getattr(self.node, 'dispatch_eligible', ())
+
     def set_available(self, available):
         self.available = available
+        self.dispatched = available and self.dispatch_allowed()
         commission = self.update_handle.more().commission()
-        commission.accept_dispatched_tasks = False
+        commission.accept_dispatched_tasks = self.dispatched
         commission.accept_direct_tasks = available
         commission.perform_idle_behavior = False
         self.update_handle.more().set_commission(commission)
-        self.get_logger().info(f'DIRECT_TASKS {"enabled" if available else "disabled"} robot={self.name}')
+        self.get_logger().info(f'DIRECT_TASKS {"enabled" if available else "disabled"} '
+                               f'DISPATCH {"enabled" if self.dispatched else "disabled"} robot={self.name}')
 
     def navigate(self, destination, execution, *, approved_segment=None):
         if not execution.okay():
@@ -453,6 +460,11 @@ class FleetAdapter(Node):
             raise ValueError('require_move_permit requires ownership_db and direct (non-strict) motion')
         self.ownership_started_at = time.time()
         zone_lanes_file = self.declare_parameter('zone_lanes_file', '').value
+        # L3-B (기본 꺼짐): RMF Dispatcher 입찰 · 관제가 /repair_rmf/dispatch_eligible 로 참가 로봇을 정한다
+        self.accept_dispatched = bool(self.declare_parameter('accept_dispatched_tasks', False).value)
+        self.dispatch_eligible = frozenset()
+        if self.accept_dispatched and not self.ownership_db:
+            raise ValueError('accept_dispatched_tasks requires ownership_db')
         names = [n.strip() for n in str(self.declare_parameter('robots', 'robot1').value).split(',') if n.strip()]
         self.pose_source = self.declare_parameter('pose_source', 'amcl').value
         if self.pose_source not in ('amcl', 'tf'):
@@ -497,6 +509,9 @@ class FleetAdapter(Node):
             unit_type = self.traffic_unit if self.strict_traffic else RobotUnit
             self.units = [unit_type(self, name) for name in names]
             self.setup_zone_lanes(zone_lanes_file)
+            if self.accept_dispatched:
+                latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+                self.create_subscription(String, '/repair_rmf/dispatch_eligible', self.on_dispatch_eligible, latched)
         except Exception:
             self.adapter.stop()
             raise
@@ -509,6 +524,17 @@ class FleetAdapter(Node):
             self.create_subscription(ScheduleIdentity, SCHEDULE_STARTUP, self.on_schedule_startup, latched)
         # Process cancellations and freshness even while simulated ROS time is paused.
         self.create_timer(0.1, self.tick, clock=Clock(clock_type=ClockType.STEADY_TIME))
+
+    def on_dispatch_eligible(self, msg):
+        """관제 스냅샷 {"seq": n, "eligible": [robot, ...]}. 없는 로봇 · 깨진 메시지는 입찰에서 뺀다 (fail-closed)."""
+        try:
+            data = json.loads(msg.data)
+            eligible = frozenset(str(r) for r in data['eligible'])
+        except (ValueError, KeyError, TypeError):
+            eligible = frozenset()
+        if eligible != self.dispatch_eligible:
+            self.dispatch_eligible = eligible
+            self.get_logger().info(f'DISPATCH_ELIGIBLE {sorted(eligible)}')
 
     def setup_zone_lanes(self, path):
         """'' = 끔. 관제의 구역 잠금 스냅샷을 받아 lane 을 닫고, 적용한 상태를 ack 로 알린다."""

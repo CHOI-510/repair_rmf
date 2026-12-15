@@ -34,6 +34,20 @@ YAW_TOLERANCE_RAD = 0.12
 REPLACE_TIMEOUT_SEC = 15.0  # 교체 전 이전 MoveTo 종결을 기다리는 한도
 
 
+MOVE_MODES = ('TRANSIT', 'WAIT', 'FINAL')
+
+
+def move_mode(enabled, kind=None):
+    """MoveTo.mode. 끔 = '' (기존 동작). 켬 = kind(TRANSIT/WAIT/FINAL), 구분 정보가 없으면 FINAL.
+
+    RMF EasyFullControl 의 Destination/CommandExecution 에서 경유·대기·최종을 구분하는
+    필드를 확인하지 못해 navigate() 는 kind 를 넘기지 않고 FINAL 로 둔다.
+    """
+    if not enabled:
+        return ''
+    return kind if kind in MOVE_MODES else 'FINAL'
+
+
 @dataclass
 class Motion:
     execution: object
@@ -311,7 +325,8 @@ class RobotUnit:
                 return
         motion = Motion(execution, task_id, target, time.monotonic() + self.goal_timeout)
         self.motion = motion
-        goal = MoveTo.Goal(x=target[0], y=target[1], yaw=target[2])
+        mode = move_mode(getattr(self.node, 'move_mode_enabled', False))
+        goal = MoveTo.Goal(x=target[0], y=target[1], yaw=target[2], mode=mode)
         try:
             future = self.send_goal(motion, goal, approved_segment)
         except Exception as error:
@@ -442,6 +457,7 @@ class FleetAdapter(Node):
         self.pose_timeout = float(self.declare_parameter('pose_timeout_sec', 1.0).value)
         self.goal_timeout = float(self.declare_parameter('goal_timeout_sec', 12.0).value)
         self.observe_only = bool(self.declare_parameter('observe_only', False).value)
+        self.move_mode_enabled = bool(self.declare_parameter('move_mode_enabled', False).value)
         self.allow_concurrent = bool(self.declare_parameter('allow_concurrent_motion', False).value)
         self.strict_traffic = bool(self.declare_parameter('strict_traffic', False).value)
         self.require_l2_command = self.declare_parameter('require_l2_command', False).value

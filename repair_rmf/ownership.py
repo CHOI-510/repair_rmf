@@ -40,6 +40,23 @@ def owned(db_path, task_id, robot_id, *, started_at):
     return (True, '') if row else (False, 'not_owned_by_control')
 
 
+def final_destination(db_path, task_id, robot_id, *, started_at):
+    """원장의 최종 목적지 이름. 못 찾거나 읽을 수 없으면 None."""
+    try:
+        uri = f'{Path(db_path).resolve().as_uri()}?mode=ro'
+        con = sqlite3.connect(uri, uri=True, timeout=0.5)
+        try:
+            row = con.execute(
+                "SELECT destination FROM rmf_requests WHERE (wire_request_id=? OR booking_id=?) "
+                "AND robot_id IN (?, '*') AND released_at IS NULL AND submitted_at>=?",
+                (task_id, task_id, robot_id, started_at)).fetchone()
+        finally:
+            con.close()
+    except (sqlite3.Error, OSError, ValueError):
+        return None
+    return row[0] if row and row[0] else None
+
+
 def consume_move_permit(db_path, task_id, robot_id, started_at, pose, target, partitioned):
     """Atomically authorize one physical goal for a Direct booking."""
     try:

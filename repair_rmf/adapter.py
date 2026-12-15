@@ -48,6 +48,14 @@ def move_mode(enabled, kind=None):
     return kind if kind in MOVE_MODES else 'FINAL'
 
 
+def classify_move(name, final):
+    """destination.name 이 최종 목적지와 다르면 TRANSIT. 이름·최종 목적지 불명이면 FINAL.
+
+    같은 이름을 경유하는 경우는 구분할 수 없어 FINAL 이 된다. WAIT 는 navigate 가 오지 않는다.
+    """
+    return 'TRANSIT' if name and final and name != final else 'FINAL'
+
+
 @dataclass
 class Motion:
     execution: object
@@ -325,7 +333,12 @@ class RobotUnit:
                 return
         motion = Motion(execution, task_id, target, time.monotonic() + self.goal_timeout)
         self.motion = motion
-        mode = move_mode(getattr(self.node, 'move_mode_enabled', False))
+        enabled = getattr(self.node, 'move_mode_enabled', False)
+        kind = None
+        if enabled and ledger:
+            kind = classify_move(getattr(destination, 'name', None), ownership.final_destination(
+                ledger, task_id, self.name, started_at=self.node.ownership_started_at))
+        mode = move_mode(enabled, kind)
         goal = MoveTo.Goal(x=target[0], y=target[1], yaw=target[2], mode=mode)
         try:
             future = self.send_goal(motion, goal, approved_segment)

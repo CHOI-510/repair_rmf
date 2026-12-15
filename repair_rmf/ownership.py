@@ -17,13 +17,22 @@ WHERE wire_request_id=? AND robot_id=? AND released_at IS NULL AND submitted_at>
 """
 
 
+# L3-B: 관제가 robot 미정('*')으로 보낸 dispatch_task_request. booking id 는 Dispatcher 가 만든다
+# (compose.dispatch-N ≠ 요청 id) → 관제가 응답에서 기록한 booking_id 로 찾고, 배정 전('*')이거나 이 로봇일 때만.
+DISPATCH_QUERY = """
+SELECT 1 FROM rmf_requests
+WHERE booking_id=? AND robot_id IN (?, '*') AND phase='accepted' AND released_at IS NULL AND submitted_at>=?
+"""
+
+
 def owned(db_path, task_id, robot_id, *, started_at):
     """Allow current Adapter submissions. An earlier session's open rows are recovery holds."""
     try:
         uri = f'{Path(db_path).resolve().as_uri()}?mode=ro'
         con = sqlite3.connect(uri, uri=True, timeout=0.5)
         try:
-            row = con.execute(QUERY, (task_id, robot_id, started_at)).fetchone()
+            row = (con.execute(QUERY, (task_id, robot_id, started_at)).fetchone()
+                   or con.execute(DISPATCH_QUERY, (task_id, robot_id, started_at)).fetchone())
         finally:
             con.close()
     except (sqlite3.Error, OSError, ValueError) as error:
